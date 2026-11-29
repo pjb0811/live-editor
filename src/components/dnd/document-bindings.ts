@@ -1,10 +1,10 @@
-import { getKeyBindings } from '~/utils/ast/binding';
 import {
   type DocumentValueFailure,
   readDocumentObject,
-} from '~/utils/ast/document-value';
-import { isFunctionBindingSource } from '~/utils/ast/function-source';
+} from '~/utils/ast/document/settings';
+import { getKeyBindings } from '~/utils/ast/read/binding';
 import type { BindingKeyMap } from '~/utils/ast/types';
+import { isFunctionBindingSource } from '~/utils/ast/values/function-source';
 
 import type { LiveMessages } from '../context/messages';
 import { type PanelBindingData, toBindingFields } from './panel-binding';

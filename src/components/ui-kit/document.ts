@@ -1,4 +1,4 @@
-import type { DocumentOptions } from '~/utils/ast/document';
+import type { DocumentOptions } from '~/utils/ast/document/parse';
 import { createDocument } from '~/utils/sections';
 
 // The imports `uiKitPaletteSections` expect in the document.

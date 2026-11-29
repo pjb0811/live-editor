@@ -4,14 +4,15 @@ import type { Section } from '~/types';
 import {
   type DocumentOptions,
   type DocumentProblem,
-  type SectionOptions,
-  createSectionPreviewCache,
-  generateSectionPreview,
-  getSections,
   inspectDocument,
   parseDocument,
-  replaceDocumentSections,
-} from './ast/document';
+} from './ast/document/parse';
+import {
+  createSectionPreviewCache,
+  generateSectionPreview,
+} from './ast/document/preview';
+import { replaceDocumentSections } from './ast/document/replace';
+import { type SectionOptions, getSections } from './ast/document/sections';
 
 export const extractSections = (
   code: string,
@@ -80,8 +81,5 @@ export const checkDocument = (
 // preview between calls (#131). Keep one instance per editor, as `Live.Dnd`
 // does.
 export { createSectionPreviewCache };
-export type {
-  DocumentOptions,
-  DocumentProblem,
-  SectionOptions,
-} from './ast/document';
+export type { DocumentOptions, DocumentProblem } from './ast/document/parse';
+export type { SectionOptions } from './ast/document/sections';

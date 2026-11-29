@@ -20,8 +20,8 @@ import {
 
 import { PALETTE_SECTIONS } from '~/constants';
 import type { Section } from '~/types';
-import type { DocumentProblem } from '~/utils/ast/document';
-import { updateDocumentValue } from '~/utils/ast/document-value';
+import type { DocumentProblem } from '~/utils/ast/document/parse';
+import { updateDocumentValue } from '~/utils/ast/document/settings';
 import { type BindingOptions } from '~/utils/ast/types';
 
 import canvasStyles from './canvas/canvas.module.css';

@@ -1,9 +1,12 @@
+import { type BindingRenderMap } from '~/utils/ast/types';
 import {
   isFunctionBindingSource,
   isFunctionExpressionSource,
-} from '~/utils/ast/function-source';
-import { type BindingRenderMap } from '~/utils/ast/types';
-import { canLosslesslyEvaluateSource, parseValue } from '~/utils/ast/value';
+} from '~/utils/ast/values/function-source';
+import {
+  canLosslesslyEvaluateSource,
+  parseValue,
+} from '~/utils/ast/values/value';
 
 import {
   type PanelBinding,

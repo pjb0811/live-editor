@@ -1,4 +1,5 @@
 import { useLiveMessages } from '~/components/context/messages';
+import { type DataAttrNode } from '~/utils/ast/types';
 import {
   getEditableSource,
   isEditablePrimitive,
@@ -6,13 +7,12 @@ import {
   setEditableExpression,
   setEditableSource,
   setEditableValue,
-} from '~/utils/ast/editable-value';
+} from '~/utils/ast/values/editable-value';
 import {
   isFunctionBindingSource,
   isFunctionSource,
-} from '~/utils/ast/function-source';
-import { type DataAttrNode } from '~/utils/ast/types';
-import { parseValue } from '~/utils/ast/value';
+} from '~/utils/ast/values/function-source';
+import { parseValue } from '~/utils/ast/values/value';
 import { cn } from '~/utils/cn';
 
 import styles from './fields/fields.module.css';

@@ -1,14 +1,14 @@
 import * as t from '@babel/types';
 import { nanoid } from 'nanoid';
 
-import { findEditableChildren } from '~/utils/ast/binding';
-import { extract } from '~/utils/ast/extract';
+import { findEditableChildren } from '~/utils/ast/read/binding';
+import { extract } from '~/utils/ast/read/extract';
 import { type BindingOptions, type DataAttrNode } from '~/utils/ast/types';
 import {
   extractNodeValue,
   extractObjectProperties,
   parseArrayExpression,
-} from '~/utils/ast/value';
+} from '~/utils/ast/values/value';
 
 // One item of the array source as parsed, before the panel bindings are
 // built on it. `id` is a fresh id for this parse; `useDndItems` keeps the

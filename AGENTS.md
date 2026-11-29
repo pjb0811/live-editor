@@ -56,25 +56,13 @@ live-editor/
 │  │  ├─ detect-typescript.ts # 코드가 TypeScript인지 판별
 │  │  ├─ cache.ts           # 바운디드 LRU 캐시
 │  │  ├─ selection.ts       # 다중 선택 헬퍼
-│  │  ├─ ast/               # Babel AST 조작 유틸 (파이프라인 단계별 분리, index.ts는 재수출 배럴)
-│  │  │  ├─ types.ts        # DataAttrNode, BindingItem 등 타입 정의
-│  │  │  ├─ helpers.ts      # wrap/unwrap/attrValue/generateCode (여러 단계 공용)
-│  │  │  ├─ jsx-name.ts     # getJSXTagName() — JSX 태그 이름 해석 (섹션 탐색·추출 공용)
-│  │  │  ├─ binding.ts      # parseBinding(), getCurrentValue(), findEditableChildren()
-│  │  │  ├─ value.ts        # AST에서 JS 값 읽기 (evaluateLiteral, parseValue, extractNodeValue 등)
-│  │  │  ├─ editable-value.ts # 객체·배열 값의 편집 가능한 리프 (flattenEditableValue, setEditableValue)
-│  │  │  ├─ value-expression.ts # JS 값 → AST 표현식 (valueToExpression, createNodeFromValue)
-│  │  │  ├─ extract.ts      # raw JSX 문자열 → DataAttrNode 트리 (extract())
-│  │  │  ├─ document.ts     # 문서 파싱/섹션 분리/미리보기 생성 (traverse)
-│  │  │  ├─ children.ts     # 자식 JSX 소스 구간 편집 (이동/삭제/복제/추가)
-│  │  │  ├─ array-source.ts # 밀집 배열 구간/쉼표 보존 편집
-│  │  │  ├─ items.ts        # 배열 아이템 편집 (추가/이동/삭제)
-│  │  │  ├─ patch.ts        # 소스 스팬 기반 부분 편집 적용 (applyEdits)
-│  │  │  ├─ update.ts       # 값 → AST 반영 (update(), updateAll()) — 바인딩 찾기·가드·속성 편집 단계
-│  │  │  ├─ edit-source.ts  # update의 소스 편집기 (innerText/innerHTML/richtext/속성 추가·수정·삭제)
-│  │  │  ├─ validate.ts     # 바인딩 값 검증
-│  │  │  ├─ function-source.ts # type: 'function' 값(함수 식·참조) 판별 — 실행하지 않음
-│  │  │  └─ tree.ts         # replaceIds()/fillIds()/clone()
+│  │  ├─ ast/               # Babel AST 조작 유틸. 역할별 폴더, 하위 폴더에는 배럴 없음 (index.ts는 공개 재수출 배럴)
+│  │  │  ├─ types.ts, helpers.ts, jsx-name.ts, patch.ts, traverse.ts # 공용: 타입, wrap/unwrap/generateCode, 태그 이름, 소스 구간 편집(applyEdits), Babel traverse
+│  │  │  ├─ document/       # 문서 단위: parse(파싱·캐시·컨테이너·섹션 탐색), sections(getSections, fillSectionIds), replace(섹션 교체·이동 짝짓기), preview(섹션 미리보기와 캐시), settings(문서 설정 객체 읽기·쓰기)
+│  │  │  ├─ read/           # 읽기: extract(raw JSX → DataAttrNode 트리), binding(바인딩 해석, getCurrentValue)
+│  │  │  ├─ write/          # 쓰기: update(update(), updateAll() — 바인딩 찾기·가드·속성 편집), edit-source(innerText/innerHTML/richtext/속성 편집기)
+│  │  │  ├─ values/         # 값: value(AST → JS 값), editable-value(객체·배열의 편집 가능한 리프), value-expression(JS 값 → 표현식), function-source(함수 값 판별, 실행 안 함), validate(바인딩 값 검증)
+│  │  │  └─ structure/      # 구조 편집: items(배열 아이템), array-source(밀집 배열 구간), children(자식 JSX 구간), tree(id 재발급·채우기, clone)
 │  │  └─ tailwind/          # Tailwind 관련 유틸
 │  ├─ constants/            # index.ts: 상수, 정규식, 기본 템플릿 / palette-sections.ts: 기본 팔레트 섹션 (PALETTE_SECTIONS, 일반 요소와 Tailwind 클래스, 모듈 불필요)
 │  ├─ types/index.ts        # TypeScript 타입 정의
@@ -177,7 +165,7 @@ TypeScript와 Vite/Vitest 설정에 같은 별칭을 사용합니다.
 - `compile(code, modules)` — 바운디드 LRU 캐시 (최대 50개)
 - Babel의 TypeScript/React 프리셋과 CommonJS 모듈 변환으로 변환하고 호스트에서 모듈 실행. 모든 문서를 TypeScript로 파싱하고(#713), ES5로 낮추는 `env` 프리셋은 쓰지 않음(#717)
 - 캐시 일치 조건: 원본 코드 + 정렬한 모듈 이름·값 스냅샷. 객체/함수는 참조, 원시값은 `Object.is`로 비교하며 서로 다른 모듈 조합도 50개 LRU 한도 안에서 별도 보관
-- 문서 파싱 캐시와 섹션 미리보기 캐시는 `src/utils/ast/document.ts`에서 관리
+- 문서 파싱 캐시는 `src/utils/ast/document/parse.ts`, 섹션 미리보기 캐시는 `src/utils/ast/document/preview.ts`에서 관리
 
 ---
 

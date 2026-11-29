@@ -2,9 +2,10 @@ import { parseExpression } from '@babel/parser';
 import * as t from '@babel/types';
 import { describe, expect, it } from 'vitest';
 
-import { getSections, parseDocument } from './document';
-import { extract } from './extract';
+import { parseDocument } from './document/parse';
+import { getSections } from './document/sections';
 import { getJSXTagName } from './jsx-name';
+import { extract } from './read/extract';
 
 const openingOf = (code: string) => {
   const node = parseExpression(code, { plugins: ['jsx'] });

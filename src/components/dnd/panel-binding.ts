@@ -3,9 +3,7 @@ import {
   getCurrentValue,
   getStructuredValue,
   readNodeBindings,
-} from '~/utils/ast/binding';
-import { objectEntrySources } from '~/utils/ast/editable-value';
-import { isFunctionExpressionSource } from '~/utils/ast/function-source';
+} from '~/utils/ast/read/binding';
 import {
   type BindingItem,
   type BindingOption,
@@ -15,7 +13,9 @@ import {
   type BindingWidget,
   type DataAttrNode,
 } from '~/utils/ast/types';
-import { canLosslesslyEvaluateSource } from '~/utils/ast/value';
+import { objectEntrySources } from '~/utils/ast/values/editable-value';
+import { isFunctionExpressionSource } from '~/utils/ast/values/function-source';
+import { canLosslesslyEvaluateSource } from '~/utils/ast/values/value';
 
 // Commits one field by its element's `data-id`. Used by `DndPanel` and
 // `Field` (#308).

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { useLiveMessages } from '~/components/context/messages';
-import { validateBindingValue } from '~/utils/ast/validate';
+import { validateBindingValue } from '~/utils/ast/values/validate';
 
 import type { PanelBinding } from '../../panel-binding';
 import { useFieldIds } from './field-ids';
