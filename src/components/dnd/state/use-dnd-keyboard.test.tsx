@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Section } from '~/types';
 
 import { useDndKeyboard } from './use-dnd-keyboard';
+import type { SectionActions } from './use-section-actions';
 
 const sections: Section[] = ['a', 'b', 'c'].map(id => ({
   id,
@@ -12,22 +13,35 @@ const sections: Section[] = ['a', 'b', 'c'].map(id => ({
   code: '<section />',
 }));
 
-const setup = (
-  overrides: Partial<Parameters<typeof useDndKeyboard>[0]> = {},
-) => {
-  const selectOnly = vi.fn();
-  const move = vi.fn();
-  const options = {
-    sections,
-    selectedId: null,
-    selectedIndex: -1,
-    selectOnly,
-    move,
-    copy: vi.fn(),
-    requestDelete: vi.fn(),
-    ...overrides,
+const setup = ({
+  actions: overrides = {},
+  ...options
+}: Partial<Omit<Parameters<typeof useDndKeyboard>[0], 'actions'>> & {
+  actions?: Partial<SectionActions>;
+} = {}) => {
+  const mocks = {
+    select: vi.fn(),
+    toggle: vi.fn(),
+    add: vi.fn(),
+    move: vi.fn(),
+    moveTo: vi.fn(),
+    reorder: vi.fn(),
+    duplicate: vi.fn(),
+    remove: vi.fn(),
+    edit: vi.fn(),
+    editDocument: vi.fn(),
   };
-  const { result } = renderHook(() => useDndKeyboard(options));
+  const actions = Object.assign(mocks, overrides) as typeof mocks;
+  const { result, rerender } = renderHook(() =>
+    useDndKeyboard({
+      sections,
+      selectedId: null,
+      selectedIndex: -1,
+      actions,
+      ...options,
+    }),
+  );
+
   const nodes = Object.fromEntries(
     sections.map(section => {
       const node = document.createElement('div');
@@ -39,59 +53,96 @@ const setup = (
     }),
   );
 
-  return { result, nodes, selectOnly, move };
+  return { result, rerender, nodes, actions };
 };
 
 describe('useDndKeyboard', () => {
   it('moves selection and focus to the section the key names', () => {
-    const { result, selectOnly, nodes } = setup();
+    const { result, actions, nodes } = setup();
 
     result.current.onNavigate('a', 'next');
     result.current.onNavigate('a', 'last');
 
-    expect(selectOnly.mock.calls).toEqual([['b'], ['c']]);
+    expect(actions.select.mock.calls).toEqual([['b'], ['c']]);
     expect(nodes.c!.focus).toHaveBeenCalled();
   });
 
   it('stays put past either end and for an unknown section', () => {
-    const { result, selectOnly } = setup();
+    const { result, actions } = setup();
 
     result.current.onNavigate('a', 'previous');
     result.current.onNavigate('c', 'next');
     result.current.onNavigate('a', 'first');
     result.current.onNavigate('missing', 'next');
 
-    expect(selectOnly).not.toHaveBeenCalled();
+    expect(actions.select).not.toHaveBeenCalled();
   });
 
-  it('moves focus to the next section after a Delete, or the previous for the last', () => {
-    const requestDelete = vi.fn((_id: string, onDeleted?: () => void) =>
-      onDeleted?.(),
+  it('moves focus to the next section after a remove, or the previous for the last', () => {
+    const remove = vi.fn((_id: string, onRemoved?: () => void) =>
+      onRemoved?.(),
     );
-    const { result, nodes } = setup({ requestDelete });
+    const { result, nodes } = setup({ actions: { remove } });
 
     result.current.onDeleteKey('b');
     expect(nodes.c!.focus).toHaveBeenCalledTimes(1);
 
-    result.current.onDeleteKey('c');
+    result.current.canvasActions.remove('c');
     expect(nodes.b!.focus).toHaveBeenCalledTimes(1);
   });
 
-  it('focuses the section only when a move button reaches an end (#505)', () => {
-    const { result, move, nodes } = setup();
+  // Focus stays where it is while it's still inside the moved section, and
+  // goes to the section once it's lost or on a disabled button (#505, #805).
+  it('keeps focus on the moved section after the next render', () => {
+    const { result, rerender, actions, nodes } = setup();
+    const button = document.createElement('button');
 
-    result.current.onMoveButton('c', 'up');
-    expect(nodes.c!.focus).not.toHaveBeenCalled();
+    document.body.append(nodes.b!);
+    nodes.b!.append(button);
+    button.focus();
 
-    result.current.onMoveButton('b', 'up');
-    result.current.onMoveButton('b', 'down');
+    result.current.canvasActions.move('b', 'up');
+    rerender();
+    expect(actions.move).toHaveBeenLastCalledWith('b', 'up');
+    expect(nodes.b!.focus).not.toHaveBeenCalled();
 
-    expect(move.mock.calls).toEqual([
-      ['c', 'up'],
-      ['b', 'up'],
-      ['b', 'down'],
-    ]);
-    expect(nodes.b!.focus).toHaveBeenCalledTimes(2);
+    button.disabled = true;
+    result.current.canvasActions.move('b', 'up');
+    rerender();
+    expect(nodes.b!.focus).toHaveBeenCalled();
+
+    vi.mocked(nodes.b!.focus).mockClear();
+    button.disabled = false;
+    button.blur();
+    result.current.canvasActions.move('b', 'down');
+    rerender();
+    expect(nodes.b!.focus).toHaveBeenCalled();
+
+    nodes.b!.remove();
+  });
+
+  // The copy has no node until it renders, which may be a render later.
+  it('focuses the copy once it renders after a duplicate', () => {
+    const duplicate = vi.fn(() => 'copy');
+    const { result, rerender, actions, nodes } = setup({
+      actions: { duplicate },
+    });
+
+    result.current.onCopyKey('a');
+    expect(actions.duplicate).toHaveBeenCalledWith('a');
+
+    rerender();
+    expect(nodes.a!.focus).not.toHaveBeenCalled();
+
+    const copy = document.createElement('div');
+
+    copy.focus = vi.fn();
+    result.current.sectionNodes.register('copy')(copy);
+    rerender();
+    expect(copy.focus).toHaveBeenCalledTimes(1);
+
+    rerender();
+    expect(copy.focus).toHaveBeenCalledTimes(1);
   });
 
   it('announces drags by section name and position', () => {

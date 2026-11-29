@@ -14,12 +14,14 @@ export interface DndSectionToolbarArgs {
   // `true` while the document doesn't parse. The actions below then refuse
   // and call `onBlockedEdit`, as the built-in buttons do.
   readOnly: boolean;
-  // Moves the section one place, and keeps focus on it at either end.
+  // Moves the section one place. Focus goes to the section when the move
+  // leaves it nowhere else, such as on a button the move disabled.
   moveUp: () => void;
   moveDown: () => void;
-  // Copies the section below itself and selects the copy.
+  // Copies the section below itself, and selects and focuses the copy.
   duplicate: () => void;
-  // Deletes the section after `onBeforeDelete`, if any, allows it.
+  // Deletes the section after `onBeforeDelete`, if any, allows it, and
+  // focuses the section that takes its place.
   remove: () => void;
 }
 

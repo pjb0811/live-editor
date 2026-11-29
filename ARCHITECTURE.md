@@ -312,8 +312,11 @@ regions through context.
 ```text
 Dnd (dnd.tsx)
 ├─ useSectionDocument   sections, previews, selection, document-level commits   (① above)
-├─ useDeleteFlow        asks onBeforeDelete, then removes
-├─ useDndKeyboard       sensors, keyboard navigation, screen-reader announcements
+├─ useSectionActions    the one set of section actions (select, add, move, duplicate,
+│                       remove through useDeleteFlow's onBeforeDelete, edit) that every
+│                       entry point calls: toolbar, keyboard, panel, palette, drag, hooks
+├─ useDndKeyboard       sensors, keyboard navigation, screen-reader announcements, and
+│                       canvasActions: the same actions plus where focus goes on the canvas
 ├─ useInspectorState    the element picker: hover highlight, pick → select + onNodePick
 ├─ useEditErrors        where an edit error goes, and the messages it is written in
 ├─ useSectionEditing    fields memo (read path) and commitChanges (② above)
@@ -458,10 +461,6 @@ Any change to what the package exports updates
 #805 tracks a restructure into a pure core, one engine and the UI. What it
 still has to fix:
 
-- **One action, several entry points.** Moving a section goes through
-  `panel.onMoveUp`, the toolbar's `onMoveButton`, the keyboard's `onMoveKey`
-  and `useDndSections().move`, each handling focus and selection a little
-  differently. Delete and copy are split the same way.
 - **`dnd.tsx` builds every API object by hand.** It joins sixteen hooks and
   passes five objects to the regions.
 - **"Item" means four things** in the public API (see the glossary), and
