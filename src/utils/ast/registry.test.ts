@@ -5,11 +5,11 @@ import {
   getKeyBindings,
   getRegistryBindings,
   isComponentTagName,
-} from './binding';
-import { getChildrenSignatures } from './children';
-import { extract } from './extract';
+} from './read/binding';
+import { extract } from './read/extract';
+import { getChildrenSignatures } from './structure/children';
 import type { BindingKeyMap, BindingRegistry } from './types';
-import { update, updateAll } from './update';
+import { update, updateAll } from './write/update';
 
 // A binding registry gives every element of a component the same bindings,
 // so the markup only carries a `data-id` (#509).

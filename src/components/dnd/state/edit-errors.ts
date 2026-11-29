@@ -2,8 +2,8 @@ import { useCallback } from 'react';
 
 import { useLatest } from '@jbpark/use-hooks';
 
-import type { DocumentProblem } from '~/utils/ast/document';
-import type { UpdateFailure } from '~/utils/ast/update';
+import type { DocumentProblem } from '~/utils/ast/document/parse';
+import type { UpdateFailure } from '~/utils/ast/write/update';
 
 import { type LiveMessages, useLiveMessages } from '../../context/messages';
 import { type DndEditError, toastEditError } from '../edit-options';

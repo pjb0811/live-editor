@@ -49,21 +49,21 @@ the meanings the code uses.
 
 ### The document
 
-| Term                    | Meaning                                                                                                                                                                            | Where                                                |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| **Document**            | The whole source string: a module whose default export is a React component (usually `App`). Held as `code` in `PreviewContext`, or as the host's `value`.                         | `components/context/states.ts`                       |
-| **Container**           | The element whose `<section>` children are the editable sections. Found by id, `app-container` unless `containerId` says otherwise.                                                | `DEFAULT_CONTAINER_ID` in `constants/index.ts`       |
-| **Section**             | One `<section>` directly inside the container. In code it's `Section { id, name, code }`: `id` from its `data-id`, `name` from `data-name` (or a fallback), `code` its JSX source. | `types/index.ts`                                     |
-| **Section preview**     | The document with the container holding _only one_ section. Each canvas slot compiles its own preview, so one broken section can't take down the others.                           | `generateSectionPreviews` in `utils/ast/document.ts` |
-| **Problem** / **stale** | Why a document can't be read (`parse-error` or `container-not-found`). While it doesn't parse, the canvas and panel show the _last version that did_ and are `stale`: read-only.   | `inspectDocument`, `useSectionDocument`              |
+| Term                    | Meaning                                                                                                                                                                            | Where                                                        |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Document**            | The whole source string: a module whose default export is a React component (usually `App`). Held as `code` in `PreviewContext`, or as the host's `value`.                         | `components/context/states.ts`                               |
+| **Container**           | The element whose `<section>` children are the editable sections. Found by id, `app-container` unless `containerId` says otherwise.                                                | `DEFAULT_CONTAINER_ID` in `constants/index.ts`               |
+| **Section**             | One `<section>` directly inside the container. In code it's `Section { id, name, code }`: `id` from its `data-id`, `name` from `data-name` (or a fallback), `code` its JSX source. | `types/index.ts`                                             |
+| **Section preview**     | The document with the container holding _only one_ section. Each canvas slot compiles its own preview, so one broken section can't take down the others.                           | `generateSectionPreviews` in `utils/ast/document/preview.ts` |
+| **Problem** / **stale** | Why a document can't be read (`parse-error` or `container-not-found`). While it doesn't parse, the canvas and panel show the _last version that did_ and are `stale`: read-only.   | `inspectDocument`, `useSectionDocument`                      |
 
 ### Elements and bindings
 
 | Term              | Meaning                                                                                                                                                                                                                                                                                                                                                                                           | Where                                                    |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| **`data-id`**     | An element's identity. It links a DOM element in the preview to its JSX in the source, and is the address every edit uses. Every section gets a unique one (`fillSectionIds`). Inside a section, an empty `data-id=""` is filled deterministically from the section's id (`fillIdsFrom`), so the canvas and the panel agree on it; an element with no `data-id` attribute at all can't be edited. | `utils/ast/tree.ts`                                      |
+| **`data-id`**     | An element's identity. It links a DOM element in the preview to its JSX in the source, and is the address every edit uses. Every section gets a unique one (`fillSectionIds`). Inside a section, an empty `data-id=""` is filled deterministically from the section's id (`fillIdsFrom`), so the canvas and the panel agree on it; an element with no `data-id` attribute at all can't be edited. | `utils/ast/structure/tree.ts`                            |
 | **Node**          | `DataAttrNode`: one JSX element as `extract()` reads it — tag name, attributes, text, children, and its resolved bindings. Not a DOM node.                                                                                                                                                                                                                                                        | `utils/ast/types.ts`                                     |
-| **Binding**       | `BindingItem`: a declaration that one _property_ of an element is editable, with a `label`, a `type` and constraints. Comes from the element's `data-binding`, or `data-binding-key` → `bindingKeys`, or the component's entry in `bindings`, in that order.                                                                                                                                      | `resolveBindings` in `utils/ast/binding.ts`              |
+| **Binding**       | `BindingItem`: a declaration that one _property_ of an element is editable, with a `label`, a `type` and constraints. Comes from the element's `data-binding`, or `data-binding-key` → `bindingKeys`, or the component's entry in `bindings`, in that order.                                                                                                                                      | `resolveBindings` in `utils/ast/read/binding.ts`         |
 | **Property**      | What a binding edits. Either an attribute name (`src`, `title`, `data-size`) or one of four special names: `innerText`, `innerHTML`, `children`, `items`.                                                                                                                                                                                                                                         | `BINDING_PROP` in `constants/index.ts`                   |
 | **Panel binding** | `PanelBinding`: one binding flattened for the panel, with its current `value`, its source text `rawValue`, and an `onChange` that commits. What `useDndPanel().bindings` returns.                                                                                                                                                                                                                 | `components/dnd/panel-binding.ts`                        |
 | **Field**         | The control the panel draws for one panel binding. `getFieldKind` picks which one (text, number, color, Items editor, ...); `renderField` can replace it.                                                                                                                                                                                                                                         | `components/dnd/panel/field.tsx`, `fields/field-kind.ts` |
@@ -195,8 +195,8 @@ Two things make this work:
 
 Files: `components/dnd/state/use-section-document.ts` (top half),
 `components/dnd/state/use-section-editing.ts` (the `fields` memo), `components/dnd/canvas/renderer.tsx`, `components/preview/stable-component.ts`,
-`components/dnd/panel-binding.ts`, `utils/ast/document.ts`,
-`utils/ast/extract.ts`.
+`components/dnd/panel-binding.ts`, `utils/ast/document/`,
+`utils/ast/read/extract.ts`.
 
 ## Write path: three levels of commit
 
@@ -250,7 +250,7 @@ is a different list passed to the same `commit`.
 
 In `components/dnd/state/use-section-editing.ts`. One panel edit, or several as one commit
 (`onNodesChange`), becomes a call to `updateAll` on the selected section's
-code. `update()` (`utils/ast/update.ts`):
+code. `update()` (`utils/ast/write/update.ts`):
 
 1. Parses the section and finds the element whose `data-id` matches.
 2. `findBinding`: resolves its bindings (the same three sources `extract`
@@ -282,12 +282,12 @@ the element's JSX children.
 - **`useDndItems`** (`components/dnd/panel/items/use-dnd-items.ts`) parses the array
   (`items-source.ts`), gives each row a stable identity across edits
   (`item-identity.ts`) and its panel bindings (`item-bindings.ts`), and turns
-  each action into an edit of the array's source (`utils/ast/items.ts`, `array-source.ts`). The new
+  each action into an edit of the array's source (`utils/ast/structure/items.ts`, `array-source.ts`). The new
   array source goes to the binding's `onChange`, which is level ②.
 - **`useDndChildren`** (`components/dnd/panel/children/use-dnd-children.ts`) describes
   the action (move, duplicate, delete, add) and its targets, and sends that to
   level ② as the `children` property's value. `update()` hands it to
-  `editChildrenSource` (`utils/ast/children.ts`), which checks it against the
+  `editChildrenSource` (`utils/ast/structure/children.ts`), which checks it against the
   current source before applying it.
 - **Nested bindings.** JSX inside an array item (`{ label: <b data-id="x" ... /> }`)
   is invisible to the top-level `extract()`, which doesn't walk into attribute
@@ -347,17 +347,19 @@ Dnd (dnd.tsx)
 
 ## The AST layer
 
-`utils/ast/` reads and edits JSX source with `@babel/standalone`. The files
-follow the pipeline:
+`utils/ast/` reads and edits JSX source with `@babel/standalone`. Its files
+sit in one folder per role, and the folders import in one direction only:
+shared ← `values/` ← `read/` ← `structure/` ← `write/`, with `document/` using
+`values/` and `structure/` (#805).
 
-| Stage     | Files                                                                                  | What they do                                                                                                                                                    |
-| --------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shared    | `types.ts`, `helpers.ts`, `jsx-name.ts`                                                | Types; `wrap`/`unwrap` (parse a JSX fragment as a program and back), `generateCode`; tag names as written                                                       |
-| Document  | `document.ts`, `tree.ts`                                                               | Parse the document (cached), find the container and sections, splice section lists back in, build section previews; fill and replace `data-id`s                 |
-| Read      | `extract.ts`, `binding.ts`, `value.ts`, `editable-value.ts`                            | JSX → `DataAttrNode[]`; resolve and parse bindings; read a literal's value without evaluating code; list and replace an object or array value's editable leaves |
-| Write     | `update.ts`, `edit-source.ts`, `value-expression.ts`, `function-source.ts`, `patch.ts` | Find the element and binding, check the edit, produce source spans (building expressions from values), apply them                                               |
-| Structure | `items.ts`, `array-source.ts`, `children.ts`                                           | Edit array literals and JSX children while keeping everything else byte-identical                                                                               |
-| Check     | `validate.ts`                                                                          | `validateBindingValue`: required, min/max, pattern, url, date                                                                                                   |
+| Folder        | Files                                                                                       | What they do                                                                                                                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared (root) | `types.ts`, `helpers.ts`, `jsx-name.ts`, `patch.ts`, `traverse.ts`                          | Types; `wrap`/`unwrap` (parse a JSX fragment as a program and back), `generateCode`; tag names as written; `applyEdits`, which writes source spans; Babel's `traverse`                                                                  |
+| `document/`   | `parse.ts`, `sections.ts`, `replace.ts`, `preview.ts`, `settings.ts`                        | Parse the document (cached) and find the container and sections; list sections and fill their ids; replace the section list, matching moved sections by `data-id`; build section previews; read and edit the document's settings object |
+| `read/`       | `extract.ts`, `binding.ts`                                                                  | JSX → `DataAttrNode[]`; resolve and parse bindings                                                                                                                                                                                      |
+| `write/`      | `update.ts`, `edit-source.ts`                                                               | Find the element and binding, check the edit, produce source spans                                                                                                                                                                      |
+| `values/`     | `value.ts`, `editable-value.ts`, `value-expression.ts`, `function-source.ts`, `validate.ts` | Read a literal's value without evaluating code; list and replace an object or array value's editable leaves; build expressions from values; recognize function values; `validateBindingValue`                                           |
+| `structure/`  | `items.ts`, `array-source.ts`, `children.ts`, `tree.ts`                                     | Edit array literals and JSX children while keeping everything else byte-identical; fill and renew `data-id`s                                                                                                                            |
 
 Rules every change here follows (also in [the AST skill](./.claude/skills/ast/SKILL.md)):
 
@@ -372,8 +374,8 @@ Rules every change here follows (also in [the AST skill](./.claude/skills/ast/SK
   page lists what's supported.
 - **Pair `wrap()` with `unwrap()`** when parsing a JSX fragment, and only there.
 - **Import module files, not the barrel.** `utils/ast/index.ts` is the public
-  entry and holds only the public API. Library code imports `./update`,
-  `./extract`, and so on, so an internal helper never needs to be exported.
+  entry and holds only the public API. Library code imports module files
+  such as `~/utils/ast/write/update`, so an internal helper never needs to be exported.
   `check-api-surface` compares the public exports with a snapshot.
 
 ## Compiling and rendering
@@ -428,21 +430,35 @@ provider to unmount clears them (`utils/editor-caches.ts`).
 
 ## Where to start for common changes
 
-| You want to...                                            | Start in                                                                                                               |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Support a new authored syntax in a field                  | `utils/ast/edit-source.ts` and `update.ts` (write) and `extract.ts` / `value.ts` (read); then the Editable Syntax page |
-| Add a binding `type` or change which control a field gets | `BINDING_TYPES` in `utils/ast/types.ts`, `panel/fields/field-kind.ts`, `panel/field.tsx`                               |
-| Change what a section operation does                      | `dnd/state/use-section-document.ts`                                                                                    |
-| Change how panel edits commit                             | `commitChanges` in `dnd/state/use-section-editing.ts`                                                                  |
-| Change array or children editing                          | `panel/items/use-dnd-items.ts` / `children/use-dnd-children.ts`, `utils/ast/items.ts` / `children.ts`                  |
-| Expose something to custom panels                         | `DndPanel` in `dnd/types.ts`, then `dnd/index.ts` and the public API snapshot                                          |
-| Change preview isolation or sizing                        | `components/frame/`                                                                                                    |
-| Add UI text                                               | `components/context/messages.ts` and the Korean set                                                                    |
+| You want to...                                            | Start in                                                                                                                                 |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Support a new authored syntax in a field                  | `utils/ast/write/edit-source.ts` and `update.ts` (write) and `read/extract.ts` / `values/value.ts` (read); then the Editable Syntax page |
+| Add a binding `type` or change which control a field gets | `BINDING_TYPES` in `utils/ast/types.ts`, `panel/fields/field-kind.ts`, `panel/field.tsx`                                                 |
+| Change what a section operation does                      | `dnd/state/use-section-document.ts`                                                                                                      |
+| Change how panel edits commit                             | `commitChanges` in `dnd/state/use-section-editing.ts`                                                                                    |
+| Change array or children editing                          | `panel/items/use-dnd-items.ts` / `children/use-dnd-children.ts`, `utils/ast/structure/items.ts` / `children.ts`                          |
+| Expose something to custom panels                         | `DndPanel` in `dnd/types.ts`, then `dnd/index.ts` and the public API snapshot                                                            |
+| Change preview isolation or sizing                        | `components/frame/`                                                                                                                      |
+| Add UI text                                               | `components/context/messages.ts` and the Korean set                                                                                      |
 
 Any change to what the package exports updates
 `.github/scripts/api-surface.snapshot.json` (`pnpm check-api-surface --update`).
 
 ## Known rough edges
 
-None listed right now. When you find a place where the structure is harder
-to follow than it needs to be, add it here as a candidate for cleanup.
+#805 tracks a restructure into a pure core, one engine and the UI. What it
+still has to fix:
+
+- **One action, several entry points.** Moving a section goes through
+  `panel.onMoveUp`, the toolbar's `onMoveButton`, the keyboard's `onMoveKey`
+  and `useDndSections().move`, each handling focus and selection a little
+  differently. Delete and copy are split the same way.
+- **Edit logic inside a hook.** `use-section-document.ts` holds the section
+  operations, so they can only be tested through React.
+- **`dnd.tsx` builds every API object by hand.** It joins sixteen hooks and
+  passes five objects to the regions.
+- **"Item" means four things** in the public API (see the glossary), and
+  `useDndPanel()` and `useDndSections()` overlap.
+
+When you find another place where the structure is harder to follow than it
+needs to be, add it here as a candidate for cleanup.

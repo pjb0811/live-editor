@@ -3,7 +3,7 @@ import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { clearEditorCaches, compile } from '~/utils';
-import { parseDocument } from '~/utils/ast/document';
+import { parseDocument } from '~/utils/ast/document/parse';
 
 import ContextProvider from './context';
 

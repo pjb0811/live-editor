@@ -1,9 +1,9 @@
 import { createContext, useContext } from 'react';
 
 import { showErrorToast } from '~/components/chrome/toast';
-import type { DocumentValueFailure } from '~/utils/ast/document-value';
+import type { DocumentValueFailure } from '~/utils/ast/document/settings';
 import type { BindingOptions } from '~/utils/ast/types';
-import type { UpdateFailure } from '~/utils/ast/update';
+import type { UpdateFailure } from '~/utils/ast/write/update';
 
 import type { PanelBinding } from './panel-binding';
 import type { FieldProps } from './panel/types';

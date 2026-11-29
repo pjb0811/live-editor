@@ -4,7 +4,7 @@ import {
   type ChildrenAction,
   type ChildrenEdit,
   getChildrenSignatures,
-} from '~/utils/ast/children';
+} from '~/utils/ast/structure/children';
 import { type DataAttrNode } from '~/utils/ast/types';
 import { moveSelectedIndices } from '~/utils/selection';
 

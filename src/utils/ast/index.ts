@@ -18,32 +18,35 @@ export type {
   BindingWidget,
   DataAttrNode,
 } from './types';
-export { findEditableChildren } from './binding';
+export { findEditableChildren } from './read/binding';
 export type {
   EditablePathSegment,
   EditablePrimitive,
   EditableValueEntry,
-} from './editable-value';
-export { parseValue } from './value';
-export { flattenEditableValue, setEditableValue } from './editable-value';
-export { extract } from './extract';
-export type {
-  DocumentOptions,
-  DocumentProblem,
-  SectionOptions,
-} from './document';
-export { update, updateAll } from './update';
+} from './values/editable-value';
+export { parseValue } from './values/value';
+export {
+  flattenEditableValue,
+  setEditableValue,
+} from './values/editable-value';
+export { extract } from './read/extract';
+export type { DocumentOptions, DocumentProblem } from './document/parse';
+export type { SectionOptions } from './document/sections';
+export { update, updateAll } from './write/update';
 export type {
   UpdateAllResult,
   UpdateEntry,
   UpdateFailure,
   UpdateResult,
-} from './update';
-export { getChildrenSignatures } from './children';
-export type { ChildrenAction, ChildrenEdit } from './children';
+} from './write/update';
+export { getChildrenSignatures } from './structure/children';
+export type { ChildrenAction, ChildrenEdit } from './structure/children';
 export type {
   ValidationMessages,
   ValidationOptions,
   ValidationResult,
-} from './validate';
-export { defaultValidationMessages, validateBindingValue } from './validate';
+} from './values/validate';
+export {
+  defaultValidationMessages,
+  validateBindingValue,
+} from './values/validate';

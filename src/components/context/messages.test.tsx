@@ -13,7 +13,7 @@ import { useDndPanel } from '~/components/dnd/layout-context';
 import Children from '~/components/dnd/panel/children/children';
 import LiveError from '~/components/error';
 import Guard from '~/components/error/guard';
-import { extract } from '~/utils/ast/extract';
+import { extract } from '~/utils/ast/read/extract';
 import { createDocument, replaceSections } from '~/utils/sections';
 
 import ContextProvider from './context';

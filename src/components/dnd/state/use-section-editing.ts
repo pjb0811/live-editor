@@ -1,11 +1,11 @@
 import { useEffect, useMemo } from 'react';
 
 import type { Section } from '~/types';
-import { extract } from '~/utils/ast/extract';
 import { assertJsxParses } from '~/utils/ast/helpers';
-import { fillIdsFrom } from '~/utils/ast/tree';
+import { extract } from '~/utils/ast/read/extract';
+import { fillIdsFrom } from '~/utils/ast/structure/tree';
 import { type BindingOptions, type DataAttrNode } from '~/utils/ast/types';
-import { updateAll } from '~/utils/ast/update';
+import { updateAll } from '~/utils/ast/write/update';
 
 import { type LiveMessages } from '../../context/messages';
 import type { DndEditError } from '../edit-options';

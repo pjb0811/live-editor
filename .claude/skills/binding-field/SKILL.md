@@ -22,9 +22,9 @@ description: "Adding a binding type (BINDING_TYPES) or a binding field/constrain
 ### 타입을 추가할 때
 
 1. `src/utils/ast/types.ts`의 `BINDING_TYPES`.
-2. 값이 문자열이면 `src/utils/ast/binding.ts`의 `STRING_VALUED_TYPES`. 빠뜨리면 숫자처럼 보이는 문자열이 숫자로 읽히고 써집니다.
+2. 값이 문자열이면 `src/utils/ast/read/binding.ts`의 `STRING_VALUED_TYPES`. 빠뜨리면 숫자처럼 보이는 문자열이 숫자로 읽히고 써집니다.
 3. 읽기·쓰기에 특수 처리가 필요하면 `binding.ts`의 `getCurrentValue`/`getStructuredValue`, `edit-source.ts`와 `update.ts`의 `editProperty`(`ast` 스킬).
-4. 검증이 있으면 `src/utils/ast/validate.ts`. 메시지는 `ui-messages` 스킬.
+4. 검증이 있으면 `src/utils/ast/values/validate.ts`. 메시지는 `ui-messages` 스킬.
 5. 내장 컨트롤: `src/components/dnd/panel/fields/field-kind.ts`의 `FieldKind`와 `getFieldKind`(순서가 곧 우선순위), `field.tsx`의 분기. placeholder가 필요하면 `messages.panel`.
 
 ### 필드(제약)를 추가할 때

@@ -9,11 +9,7 @@ import {
 import { nanoid } from 'nanoid';
 
 import { useLiveMessages } from '~/components/context/messages';
-import { canStructurallyEditArray } from '~/utils/ast/array-source';
-import {
-  isFunctionBindingSource,
-  isFunctionExpressionSource,
-} from '~/utils/ast/function-source';
+import { canStructurallyEditArray } from '~/utils/ast/structure/array-source';
 import {
   appendArrayItem,
   duplicateArrayItems,
@@ -22,9 +18,13 @@ import {
   removeArrayItems,
   updateArrayItemProperty,
   updateArrayItemValue,
-} from '~/utils/ast/items';
+} from '~/utils/ast/structure/items';
 import { type BindingRenderMap } from '~/utils/ast/types';
-import { parseArrayExpression } from '~/utils/ast/value';
+import {
+  isFunctionBindingSource,
+  isFunctionExpressionSource,
+} from '~/utils/ast/values/function-source';
+import { parseArrayExpression } from '~/utils/ast/values/value';
 import { moveSelectedIndices } from '~/utils/selection';
 
 import { useDndEditOptions } from '../../edit-options';

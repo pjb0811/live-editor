@@ -4,16 +4,12 @@ import { arrayMove } from '@dnd-kit/sortable';
 import { usePendingCommit } from '@jbpark/use-hooks';
 
 import type { Section } from '~/types';
-import {
-  type DocumentProblem,
-  type SectionOptions,
-} from '~/utils/ast/document';
-import {
-  fillSectionIds,
-  inspectDocument,
-  replaceDocumentSections,
-} from '~/utils/ast/document';
-import { copySectionCode, writtenIds } from '~/utils/ast/tree';
+import { type DocumentProblem } from '~/utils/ast/document/parse';
+import { inspectDocument } from '~/utils/ast/document/parse';
+import { replaceDocumentSections } from '~/utils/ast/document/replace';
+import { type SectionOptions } from '~/utils/ast/document/sections';
+import { fillSectionIds } from '~/utils/ast/document/sections';
+import { copySectionCode, writtenIds } from '~/utils/ast/structure/tree';
 import { createSectionPreviewCache, extractSections } from '~/utils/sections';
 
 import { usePreview } from '../../context/states';

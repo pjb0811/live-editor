@@ -3,8 +3,8 @@ import { render, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { type DataAttrNode, extract } from '~/utils/ast';
-import { parseBinding } from '~/utils/ast/binding';
-import { fillIds } from '~/utils/ast/tree';
+import { parseBinding } from '~/utils/ast/read/binding';
+import { fillIds } from '~/utils/ast/structure/tree';
 
 import {
   type PanelBinding,

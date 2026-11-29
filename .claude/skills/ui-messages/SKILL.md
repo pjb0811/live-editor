@@ -11,7 +11,7 @@ description: "Adding or changing live-editor's UI text (LiveMessages, Validation
 
 1. **타입과 영어 기본값**
    - 일반 문구: `src/components/context/messages.ts`의 `LiveMessages` 인터페이스와 `defaultMessages`.
-   - 검증 문구: `src/utils/ast/validate.ts`의 `ValidationMessages`와 `defaultValidationMessages`. `LiveMessages.validation`이 이 타입입니다.
+   - 검증 문구: `src/utils/ast/values/validate.ts`의 `ValidationMessages`와 `defaultValidationMessages`. `LiveMessages.validation`이 이 타입입니다.
    - 값이 들어가는 문구는 함수로 둡니다(`max: max => ...`). 번역이 어순을 정할 수 있게 하려는 것입니다.
 2. **한국어 세트 두 곳**: dev 앱의 `src/pages/shared/ko-messages.ts`(`KO_MESSAGES`)와 문서 `website/docs/localization.mdx`의 "A complete Korean set"(`koMessages`). 둘 다 전체 `LiveMessages` 타입이라 키를 빠뜨리면 dev 앱은 타입 체크에서 실패합니다. 문서 쪽은 타입 체크가 없으므로 아래 비교로 확인합니다.
 3. **새 그룹**이면 `localization.mdx`의 그룹 표에도 한 줄을 넣습니다.

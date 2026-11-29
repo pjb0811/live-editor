@@ -16,8 +16,8 @@ import type {
 } from '@uiw/react-codemirror';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { update } from '~/utils/ast/update';
-import { evaluateLiteral } from '~/utils/ast/value';
+import { evaluateLiteral } from '~/utils/ast/values/value';
+import { update } from '~/utils/ast/write/update';
 
 import { type DndEditError, DndEditOptionsContext } from '../edit-options';
 import type { PanelBinding } from '../panel-binding';

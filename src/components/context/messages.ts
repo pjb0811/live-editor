@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 import {
   type ValidationMessages,
   defaultValidationMessages,
-} from '~/utils/ast/validate';
+} from '~/utils/ast/values/validate';
 
 // Every piece of text the editor shows or announces, grouped by where it
 // appears (#524). Text with values in it is a function, so a translation

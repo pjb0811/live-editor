@@ -4,8 +4,8 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_TEMPLATE, PALETTE_SECTIONS } from '../constants';
-import { clearDocumentParseCache, parseDocument } from './ast/document';
-import { clearExtractCache, extract } from './ast/extract';
+import { clearDocumentParseCache, parseDocument } from './ast/document/parse';
+import { clearExtractCache, extract } from './ast/read/extract';
 import { registerEditorSession } from './editor-caches';
 import {
   clearCompilationCache,
