@@ -7,7 +7,7 @@ import CustomPalettePanelDemo from '../../demos/custom-palette-panel/custom-pale
 import { EditorView, ModeSwitch, type ViewMode } from './shared/editor-view';
 
 // The docs demo for custom regions, mounted as is: a custom palette built on
-// `DraggableItem`, panels built on `useDndPanel()`, `Field`, `useDndItems()`
+// `PaletteSection`, panels built on `useDndPanel()`, `Field`, `useDndItems()`
 // and `useDndChildren()`, and a layout of its own. Reusing it keeps the docs
 // example and this check from drifting apart. The page holds the document,
 // so the Editor view shows the same code the demo edits.

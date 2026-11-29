@@ -242,6 +242,69 @@ const renderTwoSections = () => {
   };
 };
 
+// The 6.7 names, with the deprecated ones still filled in until 7.0 (#805).
+describe('renamed fields', () => {
+  const card = (id: string) => ({
+    id,
+    name: id,
+    code: `<section data-id="${id}" />`,
+  });
+
+  const renderWith = (props: Partial<Parameters<typeof Dnd>[0]>) => {
+    let palette: DndPalette | undefined;
+    let panel: DndPanel | undefined;
+
+    const Probe = () => {
+      palette = useDndPalette();
+      panel = useDndPanel();
+
+      return null;
+    };
+
+    const utils = render(
+      <PreviewContext.Provider value={{ code: '', setCode: vi.fn() }}>
+        <Dnd
+          value={documentWith(
+            '<section data-id="s1" data-name="First"><p>1</p></section>',
+          )}
+          {...props}
+        >
+          <Canvas />
+          <Probe />
+        </Dnd>
+      </PreviewContext.Provider>,
+    );
+
+    return { utils, palette: () => palette!, panel: () => panel! };
+  };
+
+  it('offers paletteSections, and still the deprecated items', () => {
+    expect(
+      renderWith({ paletteSections: [card('p')] }).palette().sections,
+    ).toEqual([card('p')]);
+    expect(renderWith({ items: [card('i')] }).palette().sections).toEqual([
+      card('i'),
+    ]);
+    expect(
+      renderWith({ paletteSections: [card('p')], items: [card('i')] }).palette()
+        .items,
+    ).toEqual([card('p')]);
+  });
+
+  it('names the selected section section, and still item', () => {
+    const { utils, panel } = renderWith({});
+
+    act(() =>
+      utils.container
+        .querySelector<HTMLElement>('[aria-roledescription="sortable"]')!
+        .click(),
+    );
+
+    expect(panel().section?.id).toBe('s1');
+    expect(panel().item).toBe(panel().section);
+  });
+});
+
 describe('panel commits against the latest document', () => {
   it('keeps a newer edit to another section when a binding commits', () => {
     const { onChange, getData, rerenderWith } = renderTwoSections();

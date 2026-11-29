@@ -5,8 +5,8 @@ import { ChevronDown, ChevronUp, Trash } from 'lucide-react';
 
 import Context from '~/components/context';
 import Dnd, {
-  DraggableItem,
   Field,
+  PaletteSection,
   type PanelBinding,
   type PanelNodeChange,
   getFieldKind,
@@ -17,6 +17,7 @@ import Dnd, {
   useDndLayout,
   useDndPalette,
   useDndPanel,
+  useDndSections,
   withPanelCommit,
 } from '~/components/dnd';
 import {
@@ -540,12 +541,13 @@ type PanelMode = 'custom' | 'wrap' | 'headless';
 
 type LayoutMode = 'built-in' | 'stacked';
 
-// The palette, replaced end to end. `useDndPalette()` hands over the items
-// and the `onAdd` that drops one onto the canvas; `Live.Dnd.DraggableItem`
-// keeps the dnd-kit wiring, so this only decides what an item looks like.
+// The palette, replaced end to end. `useDndPalette()` hands over the
+// sections and the `onAdd` that drops one onto the canvas;
+// `Live.Dnd.PaletteSection` keeps the dnd-kit wiring, so this only decides
+// what a section looks like.
 // `isMobile` comes from `useDndLayout()` — the same signal the built-in
 // palette uses to decide that a tap should add rather than start a drag.
-// A palette item's look, shared with the card that follows the pointer.
+// A palette section's look, shared with the card that follows the pointer.
 const paletteCardClass = cn(
   'cursor-grab rounded-lg',
   'border border-dashed border-blue-300',
@@ -553,33 +555,33 @@ const paletteCardClass = cn(
   'text-sm font-medium text-blue-700',
 );
 
-// `Live.Dnd`'s `renderPaletteOverlay`: the dragged item looks like the
+// `Live.Dnd`'s `renderPaletteOverlay`: the dragged section looks like the
 // palette's own, not the built-in card. Defined outside render, as the other
 // callbacks are (#780).
-const renderPaletteCard = (item: Section) => (
-  <div className={cn(paletteCardClass, 'shadow-md')}>{item.name}</div>
+const renderPaletteCard = (section: Section) => (
+  <div className={cn(paletteCardClass, 'shadow-md')}>{section.name}</div>
 );
 
 const MyPalette = () => {
-  const { items, onAdd } = useDndPalette();
+  const { sections, onAdd } = useDndPalette();
   const { isMobile } = useDndLayout();
 
   return (
     <div className="h-full space-y-2 overflow-y-auto p-2">
-      {items.map(item => (
-        <DraggableItem key={item.id} item={item}>
+      {sections.map(section => (
+        <PaletteSection key={section.id} section={section}>
           {({ ref, dragProps, isDragging }) => (
             <div
               ref={ref}
               {...dragProps}
-              onClick={isMobile ? () => onAdd(item) : undefined}
-              onDoubleClick={() => onAdd(item)}
+              onClick={isMobile ? () => onAdd(section) : undefined}
+              onDoubleClick={() => onAdd(section)}
               className={cn(paletteCardClass, isDragging && 'opacity-50')}
             >
-              {item.name}
+              {section.name}
             </div>
           )}
-        </DraggableItem>
+        </PaletteSection>
       ))}
     </div>
   );
@@ -590,18 +592,11 @@ const MyPalette = () => {
 // validation message, `useDndItems` keeps a selection — without this
 // having to hoist any of it.
 const MyPanel = ({ mode }: { mode: PanelMode }) => {
-  const {
-    item,
-    onDelete,
-    onMoveUp,
-    onMoveDown,
-    canMoveUp,
-    canMoveDown,
-    bindings,
-    onNodeChange,
-  } = useDndPanel();
+  const { section, bindings, onNodeChange } = useDndPanel();
+  // Moving and deleting are section actions, the same for any section.
+  const { move, canMove, remove } = useDndSections();
 
-  if (!item) {
+  if (!section) {
     return (
       <p className="p-4 text-sm text-gray-500">
         Select a section on the canvas.
@@ -612,27 +607,27 @@ const MyPanel = ({ mode }: { mode: PanelMode }) => {
   return (
     <div className="h-full space-y-3 overflow-y-auto p-4">
       <div className="flex items-center justify-between">
-        <span className="font-semibold">{item.name}</span>
+        <span className="font-semibold">{section.name}</span>
         <div className="flex items-center gap-1">
           <Button
             size="small"
             icon={<ChevronUp />}
-            disabled={!canMoveUp}
-            onClick={onMoveUp}
+            disabled={!canMove(section.id, 'up')}
+            onClick={() => move(section.id, 'up')}
             aria-label="Move section up"
           />
           <Button
             size="small"
             icon={<ChevronDown />}
-            disabled={!canMoveDown}
-            onClick={onMoveDown}
+            disabled={!canMove(section.id, 'down')}
+            onClick={() => move(section.id, 'down')}
             aria-label="Move section down"
           />
           <Button
             danger
             size="small"
             icon={<Trash />}
-            onClick={() => onDelete(item.id)}
+            onClick={() => remove(section.id)}
             aria-label="Delete section"
           />
         </div>
@@ -797,7 +792,7 @@ const StackedLayout = ({
 // region behind that layout is reachable as data — `useDndPalette()`,
 // `useDndPanel()`, `useDndLayout()` — so a replacement is an ordinary
 // component rather than a callback. Drag-and-drop keeps working through the
-// exported `DraggableItem`, and `useDndPanel()`'s `bindings` (one per editable
+// exported `PaletteSection`, and `useDndPanel()`'s `bindings` (one per editable
 // field) keep custom controls committing through the same AST-update pipeline.
 //
 // The "Wrap built-in" mode shows the other end of the range: keep

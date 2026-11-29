@@ -37,7 +37,7 @@ const DndDemo = () => {
           value={value}
           renderField={uiKitFields}
           onChange={setValue}
-          items={ITEMS}
+          paletteSections={ITEMS}
           frame={{ mode: 'shadow', syncStyle: true }}
           dynamicTailwind
         />

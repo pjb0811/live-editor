@@ -243,7 +243,7 @@ Direct callers of `compile()` can call `clearCompilationCache()` from `@jbpark/l
 ### Other exports
 
 - **`Live.Error`** (`LiveError`) — the error display component `Live.Preview`'s `showError` renders compile/runtime errors through internally (`title`, `message`, `onReset` props). Exposed in case you want to render the same error UI yourself. (Unrelated to the property panel's own edit-validation errors, which surface through a `ui-kit` `Toast` instead.)
-- **`LiveRenderer`** — an alias of `Live.Preview`/`LivePreview`, same component, same props.
+- **`LiveRenderer`** — deprecated since 6.7 and removed in 7.0: an alias of `Live.Preview`/`LivePreview`, same component, same props. Use `LivePreview`.
 - **`useLiveHistory`** — the document with undo and redo across `Live.Dnd` and `Live.Editor`, and the Cmd/Ctrl+Z shortcuts. See [Undo and redo](./editor-mode.mdx#undo-and-redo). Also in `@jbpark/live-editor/provider`.
 - **`LiveProvider`** — the named export for what `Live` itself is (the shared-context provider). `import Live from '@jbpark/live-editor'` and `import { LiveProvider } from '@jbpark/live-editor'` are the same component.
 

@@ -49,21 +49,22 @@
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | **`data-id`**        | 요소의 식별자. 미리보기의 DOM 요소와 소스의 JSX를 연결하며, 모든 편집이 이 주소로 대상을 찾습니다. 섹션은 모두 고유한 id를 받습니다(`fillSectionIds`). 섹션 안에서는 비어 있는 `data-id=""`를 섹션 id를 바탕으로 결정적으로 채우므로(`fillIdsFrom`) 캔버스와 패널이 같은 id를 봅니다. `data-id` 속성이 아예 없는 요소는 편집할 수 없습니다. | `utils/ast/structure/tree.ts`                            |
 | **Node** (노드)      | `DataAttrNode`. `extract()`가 읽은 JSX 요소 하나로, 태그 이름·속성·텍스트·자식·해석된 바인딩을 담습니다. DOM 노드가 아닙니다.                                                                                                                                                                                                               | `utils/ast/types.ts`                                     |
-| **Binding** (바인딩) | `BindingItem`. 요소의 _property_ 하나를 편집할 수 있다는 선언으로, `label`, `type`, 제약 조건을 가집니다. 요소의 `data-binding` → `data-binding-key`가 가리키는 `bindingKeys` 항목 → 컴포넌트의 `bindings` 항목 순으로 찾습니다.                                                                                                            | `utils/ast/read/binding.ts`의 `resolveBindings`          |
+| **Binding** (바인딩) | `Binding`. 요소의 _property_ 하나를 편집할 수 있다는 선언으로, `label`, `type`, 제약 조건을 가집니다. 요소의 `data-binding` → `data-binding-key`가 가리키는 `bindingKeys` 항목 → 컴포넌트의 `bindings` 항목 순으로 찾습니다.                                                                                                                | `utils/ast/read/binding.ts`의 `resolveBindings`          |
 | **Property**         | 바인딩이 편집하는 대상. 속성 이름(`src`, `title`, `data-size`)이거나 네 가지 특별한 이름 `innerText`, `innerHTML`, `children`, `items` 중 하나입니다.                                                                                                                                                                                       | `constants/index.ts`의 `BINDING_PROP`                    |
 | **Panel binding**    | `PanelBinding`. 패널용으로 펼친 바인딩 하나로, 현재 `value`, 소스 텍스트 `rawValue`, 그리고 commit하는 `onChange`를 가집니다. `useDndPanel().bindings`가 돌려주는 것이 이것입니다.                                                                                                                                                          | `components/dnd/panel-binding.ts`                        |
 | **Field** (필드)     | 패널이 panel binding 하나에 그리는 컨트롤. `getFieldKind`가 종류(텍스트, 숫자, 색상, Items 편집기 등)를 고르고, `renderField`로 바꿀 수 있습니다.                                                                                                                                                                                           | `components/dnd/panel/field.tsx`, `fields/field-kind.ts` |
 
-### "item"은 네 가지 뜻입니다
+### "item"은 배열 항목을 뜻합니다
 
-공개 API는 "item"을 서로 다른 네 가지에 씁니다. 내부 코드는 그중 첫째와 넷째를 "section"이라고 부르며, 공개 이름은 major 버전 전까지 그대로 둡니다.
+"item"은 필드에 바인딩된 배열 리터럴의 원소 하나를 뜻합니다: `useDndItems`, `Items`, `SortableItems`, `items.ts`, `items` property.
 
-| 보이는 곳                                                               | 뜻                                                                                                |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `Live.Dnd`의 `items` prop, `DndPalette.items`, `Live.Dnd.DraggableItem` | **팔레트 항목**: 캔버스로 끌어 놓는 섹션 템플릿. 타입은 `Section`. 내부에서는 `PALETTE_SECTIONS`. |
-| `BindingItem`                                                           | **바인딩** (위 참고).                                                                             |
-| `useDndItems`, `Items`, `SortableItems`, `items.ts`, `items` property   | **배열 항목**: 필드에 바인딩된 배열 리터럴의 원소 하나.                                           |
-| `DndPanel.item`                                                         | **선택된 섹션**.                                                                                  |
+공개 API가 "item"이라고 부르던 나머지 세 가지는 6.7에서 이름을 바꿨고, 예전 이름은 7.0에서 없앱니다(#805).
+
+| deprecated 이름                                                         | 새 이름                                                             | 뜻                                                                                                |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `Live.Dnd`의 `items` prop, `DndPalette.items`, `Live.Dnd.DraggableItem` | `paletteSections`, `DndPalette.sections`, `Live.Dnd.PaletteSection` | **팔레트 섹션**: 캔버스로 끌어 놓는 섹션 템플릿. 타입은 `Section`. 내부에서는 `PALETTE_SECTIONS`. |
+| `BindingItem`                                                           | `Binding`                                                           | **바인딩** (위 참고).                                                                             |
+| `DndPanel.item`                                                         | `DndPanel.section`                                                  | **선택된 섹션**.                                                                                  |
 
 ### 그 바깥의 편집기
 
@@ -328,6 +329,6 @@ code ─► compile(code, modules)          utils/compile.ts
 
 #805에서 순수 core, 하나의 engine, UI로 나누는 재구성을 진행합니다. 아직 남은 것은 다음과 같습니다.
 
-- **"Item"이 공개 API에서 네 가지 뜻으로 쓰이고**(용어집 참고), `useDndPanel()`과 `useDndSections()`의 역할이 겹칩니다.
+- **6.7의 deprecated 이름**(용어집 참고)과, 이제 `useDndSections()`가 맡는 `DndPanel`의 섹션 동작(`onDelete`, `onMoveUp`, `onMoveDown`, `canMoveUp`, `canMoveDown`)이 남아 있습니다. 7.0에서 없앱니다.
 
 구조가 필요 이상으로 따라가기 어려운 곳을 또 발견하면 정리 후보로 여기에 추가합니다.

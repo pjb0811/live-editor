@@ -32,7 +32,7 @@ There are two ways in, and they compose:
   breakout
 />
 
-Drag in the demo's **Hero** item and select it to see its "Background
+Drag in the demo's **Hero** section and select it to see its "Background
 Style" field — an object-shaped binding with no declared `type` at all —
 rendered as one input per key instead of an opaque string, by inferring
 structure from the parsed value rather than requiring it upfront. Try
@@ -175,6 +175,7 @@ the section toolbar does:
 | `moveTo` | `(id: string, index: number) => void` | To a position in `sections`, clamped to the list, for a sortable list of your own. |
 | `duplicate` | `(id: string) => void` | Copies the section below itself and selects the copy. |
 | `remove` | `(id: string) => void` | Deletes the section, asking [`onBeforeDelete`](./drag-and-drop.mdx#confirming-a-delete) first. |
+| `canMove` | `(id: string, direction: 'up' \| 'down') => boolean` | Whether `move(id, direction)` would move the section: `false` at that end of the list, and for an unknown id. Disable a move control with it. |
 | `readOnly` | `boolean` | `true` while the document doesn't parse: `sections` is the last version that did, and every change is refused and reported through `onEditError`. |
 
 ```tsx
@@ -221,15 +222,15 @@ Adding a section stays on `useDndPalette().onAdd`.
 
 ### Saving a section as a template
 
-`useDndSections()` gives each section's `code`, and palette items are
-sections, so a "save as template" button needs no other API. Empty the
+`useDndSections()` gives each section's `code`, and palette sections are
+sections too, so a "save as template" button needs no other API. Empty the
 `data-id`s before saving, as palette sections are written: each copy dropped
 from the palette then gets ids of its own, filled from its section's id. A
 saved section with its ids still in place would give every copy the same
 ones.
 
 ```tsx
-const SaveTemplate = ({ onSave }: { onSave: (item: Section) => void }) => {
+const SaveTemplate = ({ onSave }: { onSave: (section: Section) => void }) => {
   const { sections, selectedId } = useDndSections();
   const section = sections.find(item => item.id === selectedId);
 
@@ -249,12 +250,13 @@ const SaveTemplate = ({ onSave }: { onSave: (item: Section) => void }) => {
   );
 };
 
-// Your app keeps the templates and passes them after its own items.
-// `items` replaces the default palette, so list everything you offer.
+// Your app keeps the templates and passes them after its own sections.
+// `paletteSections` replaces the default palette, so list everything you
+// offer.
 const [templates, setTemplates] = useState<Section[]>([]);
 
-<Live.Dnd value={value} onChange={setValue} items={[...myItems, ...templates]}>
-  <SaveTemplate onSave={item => setTemplates(list => [...list, item])} />
+<Live.Dnd value={value} onChange={setValue} paletteSections={[...mySections, ...templates]}>
+  <SaveTemplate onSave={section => setTemplates(list => [...list, section])} />
   <Live.Dnd.Layout />
 </Live.Dnd>;
 ```
@@ -263,12 +265,12 @@ const [templates, setTemplates] = useState<Section[]>([]);
 
 `useDndPalette()` returns what drives the palette:
 
-| Field   | Type                      | Description                       |
-| ------- | ------------------------- | --------------------------------- |
-| `items` | `Section[]`               | The palette's available sections. |
-| `onAdd` | `(item: Section) => void` | Add a section to the canvas.      |
+| Field | Type | Description |
+| --- | --- | --- |
+| `sections` | `Section[]` | The palette's available sections: `Live.Dnd`'s `paletteSections`, or the default set. |
+| `onAdd` | `(section: Section) => void` | Add a section to the canvas. |
 
-Wrap your own markup in the exported `Live.Dnd.DraggableItem` so items stay
+Wrap your own markup in the exported `Live.Dnd.PaletteSection` so sections stay
 draggable — it owns the dnd-kit wiring and hands back `ref` / `dragProps` /
 `isDragging`. For "tap to add", take `isMobile` from `useDndLayout()`: at a
 mobile breakpoint a tap can't be read as a failed drag attempt (in the
@@ -281,25 +283,25 @@ instead of relying on `onDoubleClick`, as below.
 import { useDndLayout, useDndPalette } from '@jbpark/live-editor/dnd';
 
 const MyPalette = () => {
-  const { items, onAdd } = useDndPalette();
+  const { sections, onAdd } = useDndPalette();
   const { isMobile } = useDndLayout();
 
   return (
     <div>
-      {items.map(item => (
-        <Live.Dnd.DraggableItem key={item.id} item={item}>
+      {sections.map(section => (
+        <Live.Dnd.PaletteSection key={section.id} section={section}>
           {({ ref, dragProps, isDragging }) => (
             <div
               ref={ref}
               {...dragProps}
-              onClick={isMobile ? () => onAdd(item) : undefined}
-              onDoubleClick={() => onAdd(item)}
+              onClick={isMobile ? () => onAdd(section) : undefined}
+              onDoubleClick={() => onAdd(section)}
               style={{ opacity: isDragging ? 0.5 : 1 }}
             >
-              {item.name}
+              {section.name}
             </div>
           )}
-        </Live.Dnd.DraggableItem>
+        </Live.Dnd.PaletteSection>
       ))}
     </div>
   );
@@ -312,13 +314,13 @@ const MyPalette = () => {
 
 ### The card that follows the pointer: `renderPaletteOverlay`
 
-While an item is dragged, a card follows the pointer. By default it's the
-built-in palette card, whatever your items look like. Pass
-`renderPaletteOverlay` to draw your own; it gets the item being dragged:
+While a palette section is dragged, a card follows the pointer. By default
+it's the built-in palette card, whatever your palette looks like. Pass
+`renderPaletteOverlay` to draw your own; it gets the section being dragged:
 
 ```tsx
-const renderPaletteCard = (item: Section) => (
-  <div className="my-card my-card--dragging">{item.name}</div>
+const renderPaletteCard = (section: Section) => (
+  <div className="my-card my-card--dragging">{section.name}</div>
 );
 
 <Live.Dnd value={value} onChange={setValue} renderPaletteOverlay={renderPaletteCard}>
@@ -326,62 +328,62 @@ const renderPaletteCard = (item: Section) => (
 </Live.Dnd>;
 ```
 
-- Return `undefined` to keep the built-in card, for some items or all.
+- Return `undefined` to keep the built-in card, for some sections or all.
 - It only draws the card: the drag is already under way, so it needs no
-  `ref` or `dragProps`. Rendering your item's component in it, even one that
-  uses `Live.Dnd.DraggableItem`, is fine; nothing inside the overlay starts a
-  drag.
+  `ref` or `dragProps`. Rendering your palette card's component in it, even
+  one that uses `Live.Dnd.PaletteSection`, is fine; nothing inside the overlay
+  starts a drag.
 - A canvas section dragged to a new position keeps its own preview.
 
 ## Custom panel
 
-`useDndPanel()` returns what drives the property panel:
+`useDndPanel()` returns what drives the property panel: the selected section
+and its fields. Moving and deleting the section are section actions, the same
+for any section, and come from [`useDndSections()`](#sections-outline-usedndsections).
 
-| Field            | Type                                                                                   | Description                                                                                                                                                                                                                                                                         |
-| ---------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `item`           | `Section?`                                                                             | The currently selected section, or `undefined` if none is selected.                                                                                                                                                                                                                 |
-| `bindings`       | `PanelBinding[]`                                                                       | The selected section's editable `data-binding` fields, flattened to one entry per bound property. See the table below.                                                                                                                                                              |
-| `onChange`       | `(next: Partial<Section>) => void`                                                     | Update fields of the selected section directly (not through a binding).                                                                                                                                                                                                             |
-| `onDelete`       | `(id: string) => void`                                                                 | Delete a section by id.                                                                                                                                                                                                                                                             |
-| `onMoveUp`       | `() => void`                                                                           | Move the selected section up. Alternative to drag-reordering — needed because the canvas sits behind the mobile Drawer this panel renders in, so there's nothing visible to drag onto there.                                                                                        |
-| `onMoveDown`     | `() => void`                                                                           | Move the selected section down, same rationale as `onMoveUp`.                                                                                                                                                                                                                       |
-| `canMoveUp`      | `boolean`                                                                              | Whether `onMoveUp` would do anything right now — disable your move-up control when `false`.                                                                                                                                                                                         |
-| `canMoveDown`    | `boolean`                                                                              | Whether `onMoveDown` would do anything right now — disable your move-down control when `false`.                                                                                                                                                                                     |
-| `onNodeChange`   | `(params: { id: string; label: string; property: string; value: unknown }) => void`    | Commit an edit to an element addressed by its own `data-id`, rather than through a binding you were handed. Needed for the nested elements `bindings` can't reach — pass it to `Live.Dnd.Field` along with the binding. See [below](#reusing-the-built-in-control-for-one-binding). |
-| `onNodesChange`  | `(changes: { id: string; label: string; property: string; value: unknown }[]) => void` | Commit several node-level edits as one change. They apply in array order, all or none: if any is refused, nothing is committed and the error names the one that failed. See [below](#writing-several-bindings-at-once).                                                             |
-| `readOnly`       | `boolean`                                                                              | `true` while the document doesn't parse. `item` and `bindings` are from the last version that did, and every commit is refused and reported through `onEditError` until it parses again. Disable your controls, or say why edits aren't landing.                                    |
-| `bindingOptions` | `{ bindings?, bindingKeys? }`                                                          | `Live.Dnd`'s [component registry and key map](./data-binding.mdx#binding-by-key). Pass it to `extract()` when the panel reads a section's elements itself, so they get the same fields the built-in panel shows.                                                                    |
+| Field | Type | Description |
+| --- | --- | --- |
+| `section` | `Section?` | The currently selected section, or `undefined` if none is selected. |
+| `bindings` | `PanelBinding[]` | The selected section's editable `data-binding` fields, flattened to one entry per bound property. See the table below. |
+| `onChange` | `(next: Partial<Section>) => void` | Update fields of the selected section directly (not through a binding). |
+| `onNodeChange` | `(params: { id: string; label: string; property: string; value: unknown }) => void` | Commit an edit to an element addressed by its own `data-id`, rather than through a binding you were handed. Needed for the nested elements `bindings` can't reach — pass it to `Live.Dnd.Field` along with the binding. See [below](#reusing-the-built-in-control-for-one-binding). |
+| `onNodesChange` | `(changes: { id: string; label: string; property: string; value: unknown }[]) => void` | Commit several node-level edits as one change. They apply in array order, all or none: if any is refused, nothing is committed and the error names the one that failed. See [below](#writing-several-bindings-at-once). |
+| `readOnly` | `boolean` | `true` while the document doesn't parse. `section` and `bindings` are from the last version that did, and every commit is refused and reported through `onEditError` until it parses again. Disable your controls, or say why edits aren't landing. |
+| `bindingOptions` | `{ bindings?, bindingKeys? }` | `Live.Dnd`'s [component registry and key map](./data-binding.mdx#binding-by-key). Pass it to `extract()` when the panel reads a section's elements itself, so they get the same fields the built-in panel shows. |
+
+:::note Deprecated in 6.7
+
+`item`, `onDelete`, `onMoveUp`, `onMoveDown`, `canMoveUp` and `canMoveDown`
+still work, and are removed in 7.0. Use `section`, and
+`useDndSections()`'s `remove`, `move` and `canMove` (#805).
+
+:::
 
 `bindings` carries each field's `type`, current `value`, `options` (when
 present), and an `onChange` wired straight into the same AST-update pipeline
 the built-in panel uses. Switch on `binding.type` to render your own control:
 
 ```tsx
-import { useDndPanel } from '@jbpark/live-editor/dnd';
+import { useDndPanel, useDndSections } from '@jbpark/live-editor/dnd';
 
 const MyPanel = () => {
-  const {
-    item,
-    bindings,
-    onDelete,
-    onMoveUp,
-    onMoveDown,
-    canMoveUp,
-    canMoveDown,
-  } = useDndPanel();
+  const { section, bindings } = useDndPanel();
+  const { move, canMove, remove } = useDndSections();
 
   return (
     <div>
-      <header>
-        {item?.name}
-        <button disabled={!canMoveUp} onClick={onMoveUp}>
-          Up
-        </button>
-        <button disabled={!canMoveDown} onClick={onMoveDown}>
-          Down
-        </button>
-        {item && <button onClick={() => onDelete(item.id)}>Delete</button>}
-      </header>
+      {section && (
+        <header>
+          {section.name}
+          <button disabled={!canMove(section.id, 'up')} onClick={() => move(section.id, 'up')}>
+            Up
+          </button>
+          <button disabled={!canMove(section.id, 'down')} onClick={() => move(section.id, 'down')}>
+            Down
+          </button>
+          <button onClick={() => remove(section.id)}>Delete</button>
+        </header>
+      )}
       {bindings.map(binding => (
         <label key={`${binding.id}-${binding.property}`}>
           <span>{binding.label}</span>
@@ -435,7 +437,7 @@ import { useState } from 'react';
 import { useDndPanel } from '@jbpark/live-editor/dnd';
 
 const ElementSwitcher = () => {
-  const { item, bindings } = useDndPanel();
+  const { section, bindings } = useDndPanel();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // One group per element, in document order.
@@ -458,7 +460,7 @@ const ElementSwitcher = () => {
               aria-pressed={id === current}
               onClick={() => setSelectedId(id)}
             >
-              {id === item?.id ? 'Section' : groups.get(id)![0]!.label}
+              {id === section?.id ? 'Section' : groups.get(id)![0]!.label}
             </button>
           ))}
         </nav>
@@ -829,7 +831,7 @@ const [value, setValue] = useState(createUiKitDocument);
 <Live.Dnd
   value={value}
   onChange={setValue}
-  items={uiKitPaletteSections}
+  paletteSections={uiKitPaletteSections}
   modules={uiKitModules}
   renderField={uiKitFields}
 />;
@@ -1271,7 +1273,7 @@ commit, neither enforced at parse time:
 
 `data-binding` covers declared, per-property edits. For anything else —
 restructuring markup, adding a whole new element, editing something with no
-binding declared at all — `useDndPanel()`'s `item.code` is the section's full
+binding declared at all — `useDndPanel()`'s `section.code` is the section's full
 current source, and the exported `extract()` walks it into the same
 `DataAttrNode` tree the built-in panel reads (including custom, entirely
 undeclared `data-*` attributes, which `extract()` passes through intact).
@@ -1281,16 +1283,16 @@ Commit any string back with `onChange({ code })`:
 import { extract } from '@jbpark/live-editor/utils/ast';
 
 const RawEditor = () => {
-  const { item, onChange, bindingOptions } = useDndPanel();
+  const { section, onChange, bindingOptions } = useDndPanel();
 
-  if (!item) return null;
+  if (!section) return null;
 
   // With `bindingOptions`, nodes bound by key or by component carry the
   // same `bindings` the built-in panel reads.
-  const nodes = extract(item.code, bindingOptions); // read whatever you need
+  const nodes = extract(section.code, bindingOptions); // read whatever you need
 
   return (
-    <button onClick={() => onChange({ code: item.code.replace(/foo/, 'bar') })}>
+    <button onClick={() => onChange({ code: section.code.replace(/foo/, 'bar') })}>
       Edit raw source
     </button>
   );

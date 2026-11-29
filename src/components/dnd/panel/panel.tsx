@@ -22,7 +22,7 @@ import {
 // a custom one use the same data (#237). Without `onNodeChange`, edits
 // inside `items` and `children` values aren't saved (#308).
 interface PanelProps {
-  item?: Section;
+  section?: Section;
   onDelete?: (id: string) => void;
   // Move the section. On mobile the panel covers the canvas, so these
   // replace dragging there.
@@ -30,7 +30,7 @@ interface PanelProps {
   onMoveDown?: () => void;
   canMoveUp?: boolean;
   canMoveDown?: boolean;
-  // `item`'s editable fields, the same `bindings` a custom panel gets
+  // `section`'s editable fields, the same `bindings` a custom panel gets
   // (#237).
   bindings: PanelBinding[];
   onNodeChange?: PanelNodeChange;
@@ -77,7 +77,7 @@ const nodeIdOf = (target: EventTarget | null) =>
   null;
 
 const Panel = ({
-  item,
+  section,
   onDelete,
   onMoveUp,
   onMoveDown,
@@ -135,7 +135,7 @@ const Panel = ({
     [pickedId],
   );
 
-  if (!item) {
+  if (!section) {
     const documentGroups = groupBindingsById(
       isVisible
         ? documentBindings.filter(binding =>
@@ -191,7 +191,7 @@ const Panel = ({
       className={styles.panel}
     >
       <div className={styles.header}>
-        <h2 className={styles.title}>{item.name}</h2>
+        <h2 className={styles.title}>{section.name}</h2>
         <div className={styles.actions}>
           {onMoveUp && (
             <Button
@@ -213,7 +213,7 @@ const Panel = ({
             <Button
               tone="danger"
               icon={<Trash />}
-              onClick={() => onDelete(item.id)}
+              onClick={() => onDelete(section.id)}
               aria-label={messages.section.delete}
             />
           )}

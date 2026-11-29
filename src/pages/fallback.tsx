@@ -112,7 +112,7 @@ const Fallback = () => {
               modules={uiKitModules}
               frame={IFRAME_FRAME}
               renderField={uiKitFields}
-              items={uiKitPaletteSections}
+              paletteSections={uiKitPaletteSections}
               value={value}
               onChange={setValue}
               renderSectionFallback={custom ? customFallback : undefined}

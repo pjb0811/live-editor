@@ -79,7 +79,7 @@ const Playground = () => {
               frame={IFRAME_FRAME}
               renderField={uiKitFields}
               panelLayout={metaPanelLayout}
-              items={PALETTE}
+              paletteSections={PALETTE}
               value={value}
               onChange={onChange}
             />

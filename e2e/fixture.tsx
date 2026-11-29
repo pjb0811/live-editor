@@ -197,11 +197,11 @@ export const ItemsFixture = () => {
 };
 
 export const SurfacePanel = () => {
-  const { item, bindings } = useDndPanel();
+  const { section, bindings } = useDndPanel();
 
   return (
     <aside>
-      <span data-testid="selected-section">{item?.name ?? 'none'}</span>
+      <span data-testid="selected-section">{section?.name ?? 'none'}</span>
       <button
         data-testid="panel-edit"
         disabled={!bindings[0]}

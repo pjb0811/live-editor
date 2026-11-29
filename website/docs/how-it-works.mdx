@@ -69,7 +69,7 @@ export default App;
 | **Document**     | The whole source string.                                                                                                                             |
 | **Container**    | The element whose `<section>` children are the sections: `id="app-container"`, or the `containerId` you pass.                                        |
 | **Section**      | One `<section>` directly inside the container. The API's `Section` type is `{ id, name, code }`: its `data-id`, its `data-name`, and its JSX source. |
-| **Palette item** | A section template the palette offers. `Live.Dnd`'s `items` prop is a list of them. Dropping one inserts its `code` into the container.              |
+| **Palette section** | A section template the palette offers. `Live.Dnd`'s `paletteSections` prop is a list of them. Dropping one inserts its `code` into the container. |
 
 The canvas renders **each section separately**, as the document with only that
 section in the container. Imports and helper components at the top of the
@@ -98,7 +98,7 @@ Inside a section, the panel edits **elements** through their **bindings**.
 | Term          | Meaning                                                                                                                                                                                                                                                                                                                                  |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **`data-id`** | An element's identity. It connects the element you click in the preview with its JSX in the source, and every edit addresses its target by it. Leave it empty (`data-id=""`) and the editor fills it in, writing it into the source with the first edit to a field in that section. An element with no `data-id` at all can't be edited. |
-| **Binding**   | A declaration that one property of an element can be edited, with a `label`, a `type` and constraints. Its type is `BindingItem`.                                                                                                                                                                                                        |
+| **Binding**   | A declaration that one property of an element can be edited, with a `label`, a `type` and constraints. Its type is `Binding`.                                                                                                                                                                                                        |
 | **Property**  | What a binding edits: an attribute such as `src`, or one of `innerText`, `innerHTML`, `children` and `items`. See [Properties](./data-binding.mdx#properties).                                                                                                                                                                           |
 | **Field**     | The control the panel draws for one binding. `useDndPanel().bindings` gives each one as a `PanelBinding`, with its current `value` and an `onChange`.                                                                                                                                                                                    |
 
@@ -296,13 +296,17 @@ const App = ({ editing }) => {
 };
 ```
 
-## One word, several meanings
+## "Item" means an array item
 
-"Item" appears in several unrelated places in the API:
+In the API, "item" means one row of an array value: `useDndItems`, the
+`items` binding property, and the `DndItems*` types.
 
-| Where                                              | Means                            |
-| -------------------------------------------------- | -------------------------------- |
-| `Live.Dnd`'s `items` prop, `useDndPalette().items` | Palette items: section templates |
-| `BindingItem`                                      | One binding                      |
-| `useDndItems`, the `items` property                | The rows of an array value       |
-| `useDndPanel().item`                               | The selected section             |
+Before 6.7 it also named three other things. The old names still work, are
+marked deprecated, and are removed in 7.0 (#805):
+
+| Deprecated | Use | Means |
+| --- | --- | --- |
+| `Live.Dnd`'s `items` prop, `useDndPalette().items` | `paletteSections`, `useDndPalette().sections` | The palette's section templates |
+| `Live.Dnd.DraggableItem` (`item` prop), `DraggableItemProps`, `DraggableItemDragState` | `Live.Dnd.PaletteSection` (`section` prop), `PaletteSectionProps`, `PaletteSectionDragState` | A draggable palette card |
+| `BindingItem` | `Binding` | One binding |
+| `useDndPanel().item` | `useDndPanel().section` | The selected section |

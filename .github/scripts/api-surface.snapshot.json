@@ -88,6 +88,7 @@
         "Field",
         "Layout",
         "Palette",
+        "PaletteSection",
         "Panel",
         "default",
         "getFieldKind",
@@ -137,6 +138,8 @@
         "FieldKind",
         "FieldKindBinding",
         "FieldProps",
+        "PaletteSectionDragState",
+        "PaletteSectionProps",
         "PanelBinding",
         "PanelBindingData",
         "PanelBindingElement",
@@ -198,6 +201,7 @@
         "validateBindingValue"
       ],
       "types": [
+        "Binding",
         "BindingComponentName",
         "BindingFieldSpec",
         "BindingItem",

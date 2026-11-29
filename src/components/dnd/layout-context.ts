@@ -53,8 +53,8 @@ export const useDndRegions = (subject: string): DndRegions => {
   return regions;
 };
 
-// The palette's items and the callback that adds one to the canvas. With
-// `Live.Dnd.DraggableItem` for dragging, that's all a palette needs.
+// The palette's sections and the callback that adds one to the canvas. With
+// `Live.Dnd.PaletteSection` for dragging, that's all a palette needs.
 export const useDndPalette = (): DndPalette =>
   useDndRegions('useDndPalette()').palette;
 

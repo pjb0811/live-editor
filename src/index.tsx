@@ -45,6 +45,7 @@ const App = ({ children, messages }: ContextProps) => {
   return <Context messages={messages}>{children}</Context>;
 };
 
+/** @deprecated Use `LivePreview` (or `Live.Preview`), the same component. Removed in 7.0 (#805). */
 const LiveRenderer = LivePreview;
 
 // The editor's text, for a host that translates it (#524), and undo and

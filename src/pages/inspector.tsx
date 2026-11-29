@@ -287,7 +287,7 @@ const Inspector = () => {
       <Live.Dnd
         modules={uiKitModules}
         frame={IFRAME_FRAME}
-        items={PALETTE}
+        paletteSections={PALETTE}
         value={value}
         onChange={setValue}
         onNodePick={onNodePick}

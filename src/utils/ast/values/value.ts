@@ -29,7 +29,7 @@ const dedent = (str: string): string => {
 
 // Removes type-only wrappers (`satisfies`, `as const`, type assertions) and
 // parentheses, so the literal underneath can be read. Without this, a
-// `data-binding={[...] satisfies BindingItem[]}` would read as no bindings.
+// `data-binding={[...] satisfies Binding[]}` would read as no bindings.
 export const unwrapExpression = (node: t.Node): t.Node => {
   let current = node;
 
