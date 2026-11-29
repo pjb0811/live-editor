@@ -38,7 +38,8 @@ interface SectionDocument {
   clearSelection: () => void;
   add: (section: Pick<Section, 'name' | 'code'>, atIndex?: number) => void;
   remove: (id: string) => void;
-  copy: (id: string) => void;
+  // Returns the copy's id, or `undefined` when nothing was copied.
+  copy: (id: string) => string | undefined;
   move: (id: string | null, direction: 'up' | 'down') => void;
   reorder: (activeId: string, overId: string) => void;
   // Moves `id` to `index` in `sections`, clamped to the list (#750).
@@ -265,6 +266,8 @@ export const useSectionDocument = (
       if (copied) {
         setSelectedId(copied.sectionId ?? null);
       }
+
+      return copied?.sectionId;
     },
     [options, run],
   );

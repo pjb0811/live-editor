@@ -83,6 +83,12 @@ down on the last. The move buttons make the same move as the panel's, so a
 section can be reordered without a drag even when a custom panel leaves move
 controls out.
 
+The toolbar, the keyboard shortcuts, the panel's buttons and `useDndSections()`
+all run the same move, duplicate and delete, so each gives the same document.
+On the canvas, focus follows: after a duplicate it goes to the copy, after a
+delete to the section that takes its place, and after a move it stays on the
+moved section when the pressed button turns disabled.
+
 In the built-in mobile layout, selecting a section opens the panel in a
 drawer, which has the same buttons.
 
@@ -123,9 +129,9 @@ Here there's no duplicate button, so this toolbar can't copy a section.
 | `index` | Its 0-based position on the canvas |
 | `canMoveUp`, `canMoveDown` | `false` on the first and on the last section |
 | `readOnly` | `true` while the document doesn't parse. The actions then refuse and call `onBlockedEdit` |
-| `moveUp()`, `moveDown()` | Move it one place. At either end, focus goes to the section, as for the built-in buttons |
-| `duplicate()` | Copies it below itself and selects the copy |
-| `remove()` | Deletes it, through `onBeforeDelete` |
+| `moveUp()`, `moveDown()` | Move it one place. When the move leaves focus nowhere, such as on a button it disabled at either end, focus goes to the section |
+| `duplicate()` | Copies it below itself, and selects and focuses the copy |
+| `remove()` | Deletes it, through `onBeforeDelete`, and focuses the section that takes its place |
 
 - Return `null` for an empty toolbar.
 - The function renders as a component of its own, so it may call hooks.

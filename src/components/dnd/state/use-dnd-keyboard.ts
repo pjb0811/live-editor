@@ -15,6 +15,7 @@ import type { Section } from '~/types';
 
 import type { SectionNavigation } from '../canvas/section-handlers';
 import { paletteSectionOf } from '../palette/palette-drag';
+import type { SectionActions } from './use-section-actions';
 
 // Enter is left out of `start` so it can select the focused section (#435).
 const KEYBOARD_CODES = {
@@ -60,24 +61,29 @@ interface Options {
   sections: Section[];
   selectedId: string | null;
   selectedIndex: number;
-  selectOnly: (id: string) => void;
-  move: (id: string | null, direction: 'up' | 'down') => void;
-  copy: (id: string) => void;
-  requestDelete: (id: string, onDeleted?: () => void) => void;
+  actions: SectionActions;
 }
+
+// What the canvas's own controls run: the toolbar's buttons, a host's
+// `renderSectionToolbar` and the keyboard. The same actions as everywhere
+// else, plus where focus goes, so it's never left on a button that went away
+// or turned disabled (#805):
+// - `move` keeps focus on the moved section, unless it's still inside it;
+// - `duplicate` focuses the copy;
+// - `remove` focuses the section that takes the removed one's place.
+type CanvasActions = Pick<SectionActions, 'move' | 'duplicate'> & {
+  remove: (id: string) => void;
+};
 
 // Everything the keyboard does on the canvas (#435): dnd-kit's sensors and
 // what it announces, moving focus and selection between sections, Delete on
-// a focused section, Alt+Arrow and Cmd/Ctrl+D on one (#640), and keeping
-// focus put when a move button disables itself (#505).
+// a focused section, Alt+Arrow and Cmd/Ctrl+D on one (#640), and where focus
+// goes after the canvas's own actions (#505).
 export const useDndKeyboard = ({
   sections,
   selectedId,
   selectedIndex,
-  selectOnly,
-  move,
-  copy,
-  requestDelete,
+  actions,
 }: Options) => {
   const { announcements: say } = useLiveMessages();
 
@@ -157,44 +163,81 @@ export const useDndKeyboard = ({
       return;
     }
 
-    selectOnly(target.id);
+    actions.select(target.id);
     focusSection(target.id);
   };
 
-  // Delete on a focused section. Focus goes to the section that takes its
-  // place (or the one before it, for the last), so it isn't dropped on the
-  // page body.
-  const onDeleteKey = (id: string) => {
-    const index = sections.findIndex(section => section.id === id);
-    const neighbor = sections[index + 1] ?? sections[index - 1];
+  // Where focus goes once a render has laid the section out: always, for a
+  // copy, which has no node until it renders; or only when focus isn't inside
+  // it any more, for a move, since a reorder can move the focused node
+  // itself, which drops its focus. Waits for the section to appear: a host
+  // that passes `value` may render the copy a render after the selection.
+  const pendingFocusRef = useRef<{ id: string; always: boolean } | null>(null);
 
-    requestDelete(id, () => {
-      if (neighbor) {
-        focusSection(neighbor.id);
-      }
-    });
-  };
+  // Focuses the section `id` unless focus is already inside it. A move to the
+  // first or last place disables the button just pressed, and focus on a
+  // disabled button is as good as lost (#505).
+  const keepFocusIn = (id: string) => {
+    const node = sectionNodes.get(id);
+    const active = globalThis.document?.activeElement;
+    const kept =
+      node &&
+      active &&
+      node.contains(active) &&
+      !(active as HTMLButtonElement).disabled;
 
-  // A move to the first or last place disables the button just pressed, and
-  // focus on a disabled button falls back to the document. Focusing the
-  // section keeps a keyboard user where they were (#505).
-  const onMoveButton = (id: string, direction: 'up' | 'down') => {
-    const to =
-      sections.findIndex(section => section.id === id) +
-      (direction === 'up' ? -1 : 1);
-
-    move(id, direction);
-
-    if (to === 0 || to === sections.length - 1) {
-      focusSection(id);
+    if (node && !kept) {
+      node.focus();
     }
   };
 
-  // Set by a keyboard move or copy: once the new order renders, focus goes
-  // to the selected section, the moved one or the copy. The copy has no
-  // node until then, and a reorder may move the focused node itself, which
-  // drops its focus.
-  const focusSelectedRef = useRef(false);
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+
+    if (!pending || !sectionNodes.get(pending.id)) {
+      return;
+    }
+
+    pendingFocusRef.current = null;
+
+    if (pending.always) {
+      focusSection(pending.id);
+    } else {
+      keepFocusIn(pending.id);
+    }
+  });
+
+  const canvasActions: CanvasActions = {
+    // Checked now, for focus that's already gone, and again once the move
+    // renders, for a button it disabled or a node it moved.
+    move: (id, direction) => {
+      actions.move(id, direction);
+      keepFocusIn(id);
+      pendingFocusRef.current = { id, always: false };
+    },
+    duplicate: id => {
+      const copyId = actions.duplicate(id);
+
+      if (copyId !== undefined) {
+        pendingFocusRef.current = { id: copyId, always: true };
+      }
+
+      return copyId;
+    },
+    remove: id => {
+      const index = sections.findIndex(section => section.id === id);
+      const neighbor = sections[index + 1] ?? sections[index - 1];
+
+      actions.remove(id, () => {
+        if (neighbor) {
+          focusSection(neighbor.id);
+        }
+      });
+    },
+  };
+
+  // Delete on a focused section.
+  const onDeleteKey = (id: string) => canvasActions.remove(id);
 
   // Alt+ArrowUp and Alt+ArrowDown on a focused section: selects it and
   // moves it one place. Nothing happens at either end.
@@ -207,25 +250,12 @@ export const useDndKeyboard = ({
       return;
     }
 
-    selectOnly(id);
-    move(id, direction);
-    focusSelectedRef.current = true;
+    actions.select(id);
+    canvasActions.move(id, direction);
   };
 
   // Cmd/Ctrl+D on a focused section: copies it, and the copy is selected.
-  const onCopyKey = (id: string) => {
-    copy(id);
-    focusSelectedRef.current = true;
-  };
-
-  useEffect(() => {
-    if (!focusSelectedRef.current || selectedId === null) {
-      return;
-    }
-
-    focusSelectedRef.current = false;
-    focusSection(selectedId);
-  });
+  const onCopyKey = (id: string) => canvasActions.duplicate(id);
 
   // Keeps the selected section on screen when it moves out of view without
   // the keyboard taking it there: a move from the panel, or a copy that lands
@@ -251,6 +281,6 @@ export const useDndKeyboard = ({
     onDeleteKey,
     onMoveKey,
     onCopyKey,
-    onMoveButton,
+    canvasActions,
   };
 };

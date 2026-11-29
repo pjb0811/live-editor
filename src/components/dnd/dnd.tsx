@@ -52,9 +52,9 @@ import Layout from './layout';
 import { DndRegionContext } from './layout-context';
 import { paletteSectionOf } from './palette/palette-drag';
 import { useEditErrors } from './state/edit-errors';
-import { useDeleteFlow } from './state/use-delete-flow';
 import { useDndKeyboard } from './state/use-dnd-keyboard';
 import { useInspectorState } from './state/use-inspector-state';
+import { useSectionActions } from './state/use-section-actions';
 import { useSectionDocument } from './state/use-section-document';
 import { useSectionEditing } from './state/use-section-editing';
 import type {
@@ -177,32 +177,27 @@ const Dnd = ({
   const { reportError, messages, onBlockedEdit, reportLatest } =
     useEditErrors(onEditError);
 
+  const sectionDocument = useSectionDocument(value, _onChange, {
+    containerId,
+    sectionNameFallback,
+    onBlockedEdit,
+  });
   const {
     sections,
     previews,
     selectedId,
     selectedSection,
     selectedIndex,
-    select,
     selectOnly,
     clearSelection,
-    add: addSection,
-    remove,
-    copy: onCopy,
-    move: moveSection,
-    reorder,
-    moveTo,
-    editDocument,
     document: shownDocument,
-    patch,
     getCommittedSection,
     problem,
     stale,
-  } = useSectionDocument(value, _onChange, {
-    containerId,
-    sectionNameFallback,
-    onBlockedEdit,
-  });
+  } = sectionDocument;
+
+  // The one set of section actions every entry point calls (#805).
+  const actions = useSectionActions(sectionDocument, onBeforeDelete);
 
   // The container id the document is missing, or `null`.
   const missingContainer =
@@ -221,7 +216,7 @@ const Dnd = ({
       const atBottom =
         over.id === 'sortable-area' || over.id === 'sortable-area-bottom';
 
-      addSection(
+      actions.add(
         section,
         atBottom ? undefined : sections.findIndex(s => s.id === over.id),
       );
@@ -229,15 +224,9 @@ const Dnd = ({
     }
 
     if (active.id !== over.id && sections.some(s => s.id === active.id)) {
-      reorder(String(active.id), String(over.id));
+      actions.reorder(String(active.id), String(over.id));
     }
   };
-
-  const onSelect = (id: string) => select(id);
-
-  const requestDelete = useDeleteFlow({ sections, remove, onBeforeDelete });
-
-  const onDelete = (id: string) => requestDelete(id);
 
   const {
     sensors,
@@ -248,16 +237,8 @@ const Dnd = ({
     onDeleteKey,
     onMoveKey,
     onCopyKey,
-    onMoveButton,
-  } = useDndKeyboard({
-    sections,
-    selectedId,
-    selectedIndex,
-    selectOnly,
-    move: moveSection,
-    copy: onCopy,
-    requestDelete,
-  });
+    canvasActions,
+  } = useDndKeyboard({ sections, selectedId, selectedIndex, actions });
 
   const {
     inspector,
@@ -273,7 +254,7 @@ const Dnd = ({
       return;
     }
 
-    patch(next as Partial<Section> & { id: string });
+    actions.edit(next as Partial<Section> & { id: string });
   };
 
   // One object for everything below, renewed only when a map changes, so
@@ -324,7 +305,7 @@ const Dnd = ({
   const palette: DndPalette = {
     items: items?.length ? items : PALETTE_SECTIONS,
     onAdd: (section: Section) => {
-      addSection(section);
+      actions.add(section);
       setMobilePaletteOpen(false);
     },
   };
@@ -332,9 +313,9 @@ const Dnd = ({
   const panel: DndPanel = {
     item: selectedSection,
     onChange,
-    onDelete,
-    onMoveUp: () => moveSection(selectedId, 'up'),
-    onMoveDown: () => moveSection(selectedId, 'down'),
+    onDelete: id => actions.remove(id),
+    onMoveUp: () => selectedId !== null && actions.move(selectedId, 'up'),
+    onMoveDown: () => selectedId !== null && actions.move(selectedId, 'down'),
     canMoveUp: selectedIndex > 0,
     canMoveDown: selectedIndex >= 0 && selectedIndex < sections.length - 1,
     bindings,
@@ -347,21 +328,11 @@ const Dnd = ({
   const sectionsApi: DndSections = {
     sections,
     selectedId: effectiveSelectedId,
-    select: id => {
-      if (id === null) {
-        clearSelection();
-
-        return;
-      }
-
-      if (sections.some(section => section.id === id)) {
-        selectOnly(id);
-      }
-    },
-    move: moveSection,
-    moveTo,
-    duplicate: onCopy,
-    remove: id => requestDelete(id),
+    select: actions.select,
+    move: actions.move,
+    moveTo: actions.moveTo,
+    duplicate: actions.duplicate,
+    remove: id => actions.remove(id),
     readOnly: stale,
   };
 
@@ -376,7 +347,7 @@ const Dnd = ({
     bindings: documentFields.map(binding => ({
       ...binding,
       onChange: (next: unknown) =>
-        editDocument(current => {
+        actions.editDocument(current => {
           const result = updateDocumentValue(
             current,
             binding.id,
@@ -447,11 +418,11 @@ const Dnd = ({
                 id={section.id}
                 name={section.name}
                 selected={selectedId === section.id}
-                onClick={() => onSelect(section.id)}
-                onDelete={onDelete}
-                onCopy={onCopy}
-                onMoveUp={() => onMoveButton(section.id, 'up')}
-                onMoveDown={() => onMoveButton(section.id, 'down')}
+                onClick={() => actions.toggle(section.id)}
+                onDelete={canvasActions.remove}
+                onCopy={canvasActions.duplicate}
+                onMoveUp={() => canvasActions.move(section.id, 'up')}
+                onMoveDown={() => canvasActions.move(section.id, 'down')}
                 canMoveUp={index > 0}
                 canMoveDown={index < sections.length - 1}
                 toolbar={
@@ -463,10 +434,10 @@ const Dnd = ({
                       canMoveUp: index > 0,
                       canMoveDown: index < sections.length - 1,
                       readOnly: stale,
-                      moveUp: () => onMoveButton(section.id, 'up'),
-                      moveDown: () => onMoveButton(section.id, 'down'),
-                      duplicate: () => onCopy(section.id),
-                      remove: () => onDelete(section.id),
+                      moveUp: () => canvasActions.move(section.id, 'up'),
+                      moveDown: () => canvasActions.move(section.id, 'down'),
+                      duplicate: () => canvasActions.duplicate(section.id),
+                      remove: () => canvasActions.remove(section.id),
                     }))
                 }
               >

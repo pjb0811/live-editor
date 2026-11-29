@@ -14,10 +14,15 @@ import Dnd from './dnd';
 import { type DndInspector, useDndInspector } from './inspector';
 import { Canvas, Palette, Panel } from './layout';
 import type { DndLayout } from './layout-context';
-import { useDndLayout, useDndPalette, useDndPanel } from './layout-context';
+import {
+  useDndLayout,
+  useDndPalette,
+  useDndPanel,
+  useDndSections,
+} from './layout-context';
 import Field from './panel/field';
 import { type DndItems, useDndItems } from './panel/items/use-dnd-items';
-import type { DndPalette, DndPanel } from './types';
+import type { DndPalette, DndPanel, DndSections } from './types';
 
 // The canvas isn't what's under test here, and each section renders a
 // compiled component inside an iframe — none of which jsdom needs to do for
@@ -1729,6 +1734,35 @@ describe('section toolbar', () => {
     expect(copied.match(/<section /g)).toHaveLength(4);
   });
 
+  // The pressed button goes with the selection, so focus goes to the copy
+  // instead of the page (#805).
+  it('focuses the copy after duplicating from the button', () => {
+    const { onChange, select, button, sortables, rerender } = renderToolbar();
+
+    select(1);
+    act(() => button(1, 'Duplicate section').click());
+    act(() =>
+      rerender(
+        <PreviewContext.Provider value={{ code: '', setCode: vi.fn() }}>
+          <Dnd value={onChange.mock.calls.at(-1)![0]} onChange={onChange}>
+            <Canvas />
+          </Dnd>
+        </PreviewContext.Provider>,
+      ),
+    );
+
+    expect(document.activeElement).toBe(sortables()[2]);
+  });
+
+  it('focuses the section that takes the place of one deleted from its button', () => {
+    const { select, button, sortables } = renderToolbar();
+
+    select(1);
+    act(() => button(1, 'Delete section').click());
+
+    expect(document.activeElement).toBe(sortables()[2]);
+  });
+
   it('deletes the section from its button', () => {
     const { onChange, select, button } = renderToolbar();
 
@@ -1939,6 +1973,134 @@ describe('renderSectionToolbar', () => {
 
     expect(error).not.toHaveBeenCalled();
     error.mockRestore();
+  });
+});
+
+// Every entry point calls the same action, so the same operation gives the
+// same document from each of them (#805).
+describe('one action per operation', () => {
+  const threeSections = documentWith(`
+    <section data-id="s1" data-name="First"><p>1</p></section>
+    <section data-id="s2" data-name="Second"><p>2</p></section>
+    <section data-id="s3" data-name="Third"><p>3</p></section>`);
+
+  // Renders the editor with `s2` selected and runs one entry point. Returns
+  // the committed document and what `onBeforeDelete` was asked.
+  const runEntry = (
+    entry: (view: {
+      sortable: HTMLElement;
+      button: (name: string) => HTMLElement;
+      panel: DndPanel;
+      sections: DndSections;
+      toolbar: DndSectionToolbarArgs;
+    }) => void,
+    { hostToolbar = false } = {},
+  ) => {
+    const onChange = vi.fn();
+    const onBeforeDelete = vi.fn((_section: Section) => true);
+    let panel: DndPanel | undefined;
+    let sections: DndSections | undefined;
+    let toolbar: DndSectionToolbarArgs | undefined;
+
+    const Probe = () => {
+      panel = useDndPanel();
+      sections = useDndSections();
+
+      return null;
+    };
+
+    const utils = render(
+      <PreviewContext.Provider value={{ code: '', setCode: vi.fn() }}>
+        <Dnd
+          value={threeSections}
+          onChange={onChange}
+          onBeforeDelete={onBeforeDelete}
+          renderSectionToolbar={
+            hostToolbar
+              ? args => {
+                  toolbar = args;
+
+                  return null;
+                }
+              : undefined
+          }
+        >
+          <Canvas />
+          <Probe />
+        </Dnd>
+      </PreviewContext.Provider>,
+    );
+    const sortable = () =>
+      utils.container.querySelectorAll<HTMLElement>(
+        '[aria-roledescription="sortable"]',
+      )[1]!;
+
+    act(() => sortable().click());
+    act(() =>
+      entry({
+        sortable: sortable(),
+        button: name => within(sortable()).getByRole('button', { name }),
+        panel: panel!,
+        sections: sections!,
+        toolbar: toolbar!,
+      }),
+    );
+
+    return {
+      code: onChange.mock.calls.at(-1)?.[0] as string | undefined,
+      asked: onBeforeDelete.mock.calls.map(([section]) => section.id),
+    };
+  };
+
+  // A copy's ids are new each time, so copies compare by structure.
+  const withoutNewIds = (code: string) =>
+    code.replace(/data-id="(?!s[123]")[^"]+"/g, 'data-id="*"');
+
+  it('moves the same way from the toolbar, a host toolbar, the keyboard, the panel and useDndSections', () => {
+    const results = [
+      runEntry(({ button }) => button('Move section up').click()),
+      runEntry(({ toolbar }) => toolbar.moveUp(), { hostToolbar: true }),
+      runEntry(({ sortable }) =>
+        fireEvent.keyDown(sortable, { key: 'ArrowUp', altKey: true }),
+      ),
+      runEntry(({ panel }) => panel.onMoveUp?.()),
+      runEntry(({ sections }) => sections.move('s2', 'up')),
+    ].map(result => result.code);
+
+    expect(results[0]).toBeDefined();
+    expect(new Set(results).size).toBe(1);
+  });
+
+  it('duplicates the same way from the toolbar, a host toolbar, the keyboard and useDndSections', () => {
+    const results = [
+      runEntry(({ button }) => button('Duplicate section').click()),
+      runEntry(({ toolbar }) => toolbar.duplicate(), { hostToolbar: true }),
+      runEntry(({ sortable }) =>
+        fireEvent.keyDown(sortable, { key: 'd', ctrlKey: true }),
+      ),
+      runEntry(({ sections }) => sections.duplicate('s2')),
+    ].map(result => withoutNewIds(result.code!));
+
+    expect(results[0]!.match(/<section /g)).toHaveLength(4);
+    expect(new Set(results).size).toBe(1);
+  });
+
+  it('removes the same way, through onBeforeDelete, from every entry point', () => {
+    const results = [
+      runEntry(({ button }) => button('Delete section').click()),
+      runEntry(({ toolbar }) => toolbar.remove(), { hostToolbar: true }),
+      runEntry(({ sortable }) =>
+        fireEvent.keyDown(sortable, { key: 'Delete' }),
+      ),
+      runEntry(({ panel }) => panel.onDelete('s2')),
+      runEntry(({ sections }) => sections.remove('s2')),
+    ];
+
+    expect(results.map(result => result.asked)).toEqual(
+      results.map(() => ['s2']),
+    );
+    expect(results[0]!.code).not.toContain('data-id="s2"');
+    expect(new Set(results.map(result => result.code)).size).toBe(1);
   });
 });
 

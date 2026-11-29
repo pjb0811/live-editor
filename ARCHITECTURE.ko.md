@@ -224,8 +224,11 @@ extractSections              → Section[] { id, name, code }
 ```text
 Dnd (dnd.tsx)
 ├─ useSectionDocument   섹션, 미리보기, 선택, 문서 단계 commit           (위의 ①)
-├─ useDeleteFlow        onBeforeDelete에 물어본 뒤 삭제
-├─ useDndKeyboard       센서, 키보드 이동, 스크린 리더 안내
+├─ useSectionActions    모든 입구가 부르는 섹션 동작 한 벌(선택, 추가, 이동, 복사,
+│                       useDeleteFlow의 onBeforeDelete를 거치는 삭제, 편집): 툴바, 키보드,
+│                       패널, 팔레트, 드래그, 공개 Hook
+├─ useDndKeyboard       센서, 키보드 이동, 스크린 리더 안내, 그리고 canvasActions:
+│                       같은 동작에 캔버스의 포커스 처리를 더한 것
 ├─ useInspectorState    요소 picker: hover 강조, 선택 → 섹션 선택 + onNodePick
 ├─ useEditErrors        편집 에러를 어디로 보낼지와 그 문구
 ├─ useSectionEditing    fields memo(읽기 경로)와 commitChanges(위의 ②)
@@ -322,7 +325,6 @@ code ─► compile(code, modules)          utils/compile.ts
 
 #805에서 순수 core, 하나의 engine, UI로 나누는 재구성을 진행합니다. 아직 남은 것은 다음과 같습니다.
 
-- **동작 하나에 입구가 여러 개입니다.** 섹션 이동은 `panel.onMoveUp`, 툴바의 `onMoveButton`, 키보드의 `onMoveKey`, `useDndSections().move`를 거치고, 각각 포커스와 선택을 조금씩 다르게 다룹니다. 삭제와 복사도 같은 식으로 나뉘어 있습니다.
 - **`dnd.tsx`가 모든 API 객체를 직접 만듭니다.** Hook 16종을 이어 붙이고 영역들에 객체 다섯 개를 넘깁니다.
 - **"Item"이 공개 API에서 네 가지 뜻으로 쓰이고**(용어집 참고), `useDndPanel()`과 `useDndSections()`의 역할이 겹칩니다.
 
