@@ -9,7 +9,7 @@ import type { Section } from '~/types';
 import styles from './panel.module.css';
 
 import { useDndEditOptions } from '../edit-options';
-import { DndInspectorContext } from '../inspector';
+import { DndRegionContext } from '../layout-context';
 import type { PanelBinding, PanelNodeChange } from '../panel-binding';
 import ElementFields from './element-fields';
 import {
@@ -101,7 +101,7 @@ const Panel = ({
   const rootRef = useRef<HTMLDivElement>(null);
   // Read without the throwing hook: this panel also renders outside
   // `Live.Dnd`, read-only, where there's no picker.
-  const inspector = useContext(DndInspectorContext);
+  const inspector = useContext(DndRegionContext)?.inspector;
   const picked = inspector?.picked ?? null;
   const pickedId = picked?.id;
   const highlight = inspector?.highlight;

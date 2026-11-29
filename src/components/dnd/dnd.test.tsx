@@ -11,10 +11,11 @@ import type { Section } from '~/types';
 import { PreviewContext } from '../context/states';
 import type { DndSectionToolbarArgs } from './canvas/section-toolbar';
 import Dnd from './dnd';
-import { type DndInspector, useDndInspector } from './inspector';
+import type { DndInspector } from './inspector';
 import { Canvas, Palette, Panel } from './layout';
 import type { DndLayout } from './layout-context';
 import {
+  useDndInspector,
   useDndLayout,
   useDndPalette,
   useDndPanel,

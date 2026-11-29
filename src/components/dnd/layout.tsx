@@ -8,8 +8,7 @@ import { cn } from '~/utils/cn';
 
 import styles from './layout.module.css';
 
-import { useDndInspector } from './inspector';
-import { useDndRegions } from './layout-context';
+import { useDndInspector, useDndRegions } from './layout-context';
 import { DefaultDraggableItem } from './palette/draggable';
 import PropertyPanel from './panel';
 

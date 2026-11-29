@@ -219,30 +219,33 @@ extractSections              → Section[] { id, name, code }
 
 ## `Live.Dnd` 내부
 
-`components/dnd/dnd.tsx`가 중심입니다. 자기 문서 상태는 없습니다. 상태를 가진 훅들을 부르고, 평범한 데이터 객체 세 개를 만들어 context로 영역에 넘깁니다.
+`components/dnd/dnd.tsx`는 조립만 합니다(#805). 마크업이 아닌 일은 모두 `useDndEngine`(`state/use-dnd-engine.ts`)이 합니다. 상태를 가진 훅들을 부르고, 동작 한 벌을 실행하고, 영역들이 읽는 평범한 데이터 객체를 만듭니다. `dnd.tsx`는 그것을 context에 넣고 드래그 context, 영역, 드래그 오버레이를 배치합니다. 캔버스 마크업은 `canvas/canvas-content.tsx`에 있습니다.
 
 ```text
-Dnd (dnd.tsx)
-├─ useSectionDocument   섹션, 미리보기, 선택, 문서 단계 commit           (위의 ①)
-├─ useSectionActions    모든 입구가 부르는 섹션 동작 한 벌(선택, 추가, 이동, 복사,
-│                       useDeleteFlow의 onBeforeDelete를 거치는 삭제, 편집): 툴바, 키보드,
-│                       패널, 팔레트, 드래그, 공개 Hook
-├─ useDndKeyboard       센서, 키보드 이동, 스크린 리더 안내, 그리고 canvasActions:
-│                       같은 동작에 캔버스의 포커스 처리를 더한 것
-├─ useInspectorState    요소 picker: hover 강조, 선택 → 섹션 선택 + onNodePick
-├─ useEditErrors        편집 에러를 어디로 보낼지와 그 문구
-├─ useSectionEditing    fields memo(읽기 경로)와 commitChanges(위의 ②)
-│
-├─ palette = { items, onAdd }                     ┐
-├─ panel   = { item, bindings, onNodeChange, ... }├─ DndRegionContext → useDndPalette / useDndPanel / useDndLayout
-├─ sections = { sections, select, move, ... }     │    / useDndSections
-├─ canvas  = <Droppable> + <Sortable> + <Renderer>┘
-│
-├─ DndEditOptionsContext   renderField, reportError, bindingOptions (Field, useDndItems가 읽음)
-├─ DndInspectorContext     요소 picker 상태 (useDndInspector)
-├─ SectionFallbackContext  renderSectionFallback
+Dnd (dnd.tsx)                    조립만 함. 상태도 API 객체 생성도 없음
+└─ useDndEngine (state/use-dnd-engine.ts)
+   ├─ useSectionDocument   섹션, 미리보기, 선택, 문서 단계 commit           (위의 ①)
+   ├─ useSectionActions    모든 입구가 부르는 섹션 동작 한 벌(선택, 추가, 이동, 복사,
+   │                       useDeleteFlow의 onBeforeDelete를 거치는 삭제, 편집): 툴바, 키보드,
+   │                       패널, 팔레트, 드래그, 공개 Hook
+   ├─ useDndKeyboard       센서, 키보드 이동, 스크린 리더 안내, 그리고 canvasActions:
+   │                       같은 동작에 캔버스의 포커스 처리를 더한 것
+   ├─ useInspectorState    요소 picker: hover 강조, 선택 → 섹션 선택 + onNodePick
+   ├─ useEditErrors        편집 에러를 어디로 보낼지와 그 문구
+   ├─ useSectionEditing    fields memo(읽기 경로)와 commitChanges(위의 ②)
+   │
+   └─ regions = { palette, panel, sections, document, inspector, 레이아웃 상태 }
+
+dnd.tsx가 제공하는 context:
+├─ DndRegionContext        regions + canvas(<CanvasContent>) → useDndPalette / useDndPanel /
+│                          useDndSections / useDndDocument / useDndLayout / useDndInspector
+├─ DndEditOptionsContext   renderField, reportError, bindingOptions (Field, useDndItems가 읽음.
+│                          기본값이 있어서 Live.Dnd 밖에서도 Field가 렌더링됨)
+├─ SectionFallbackContext  renderSectionFallback. 실패한 섹션만 읽음(#97)
 └─ children ?? <Layout />  기본 Palette / Canvas / Panel 배치
 ```
+
+캔버스 전용 `SectionHandlersContext`(섹션마다 쓰는 picker·키보드 핸들러)는 `CanvasContent` 안에 그대로 있습니다. 드래그 오버레이는 이 context 없이 섹션을 렌더링합니다.
 
 - **공개 타입은 컴포넌트와 따로 있습니다.** `DndPanel`, `DndPalette`, props는 `types.ts`에, `PanelBinding`과 commit 콜백은 `panel-binding.ts`에 있습니다. 타입이 필요한 파일은 `dnd.tsx`가 아니라 거기서 가져옵니다.
 - **컴포넌트가 아니라 데이터를 넘깁니다.** 기본 팔레트와 패널도 커스텀 구현과 똑같이 `useDndPalette()`, `useDndPanel()`로 읽습니다. 그래서 공개 API가 기본 구현이 쓰는 것보다 뒤처질 수 없습니다(#237).
@@ -325,7 +328,6 @@ code ─► compile(code, modules)          utils/compile.ts
 
 #805에서 순수 core, 하나의 engine, UI로 나누는 재구성을 진행합니다. 아직 남은 것은 다음과 같습니다.
 
-- **`dnd.tsx`가 모든 API 객체를 직접 만듭니다.** Hook 16종을 이어 붙이고 영역들에 객체 다섯 개를 넘깁니다.
 - **"Item"이 공개 API에서 네 가지 뜻으로 쓰이고**(용어집 참고), `useDndPanel()`과 `useDndSections()`의 역할이 겹칩니다.
 
 구조가 필요 이상으로 따라가기 어려운 곳을 또 발견하면 정리 후보로 여기에 추가합니다.

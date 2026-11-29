@@ -305,32 +305,40 @@ the element's JSX children.
 
 ## Inside `Live.Dnd`
 
-`components/dnd/dnd.tsx` is the hub. It holds no document state of its own:
-it calls hooks that do, builds three plain data objects, and hands them to the
-regions through context.
+`components/dnd/dnd.tsx` only assembles (#805). `useDndEngine`
+(`state/use-dnd-engine.ts`) does everything that isn't markup: it calls the
+hooks that hold state, runs the one set of actions, and builds the plain data
+objects the regions read. `dnd.tsx` puts them in context and places the drag
+context, the regions and the drag overlay. The canvas markup is
+`canvas/canvas-content.tsx`.
 
 ```text
-Dnd (dnd.tsx)
-├─ useSectionDocument   sections, previews, selection, document-level commits   (① above)
-├─ useSectionActions    the one set of section actions (select, add, move, duplicate,
-│                       remove through useDeleteFlow's onBeforeDelete, edit) that every
-│                       entry point calls: toolbar, keyboard, panel, palette, drag, hooks
-├─ useDndKeyboard       sensors, keyboard navigation, screen-reader announcements, and
-│                       canvasActions: the same actions plus where focus goes on the canvas
-├─ useInspectorState    the element picker: hover highlight, pick → select + onNodePick
-├─ useEditErrors        where an edit error goes, and the messages it is written in
-├─ useSectionEditing    fields memo (read path) and commitChanges (② above)
-│
-├─ palette = { items, onAdd }                     ┐
-├─ panel   = { item, bindings, onNodeChange, ... }├─ DndRegionContext → useDndPalette / useDndPanel / useDndLayout
-├─ sections = { sections, select, move, ... }     │    / useDndSections
-├─ canvas  = <Droppable> + <Sortable> + <Renderer>┘
-│
-├─ DndEditOptionsContext   renderField, reportError, bindingOptions (read by Field, useDndItems)
-├─ DndInspectorContext     the element picker's state (useDndInspector)
-├─ SectionFallbackContext  renderSectionFallback
+Dnd (dnd.tsx)                    assembles; no state, no API objects
+└─ useDndEngine (state/use-dnd-engine.ts)
+   ├─ useSectionDocument   sections, previews, selection, document-level commits   (① above)
+   ├─ useSectionActions    the one set of section actions (select, add, move, duplicate,
+   │                       remove through useDeleteFlow's onBeforeDelete, edit) that every
+   │                       entry point calls: toolbar, keyboard, panel, palette, drag, hooks
+   ├─ useDndKeyboard       sensors, keyboard navigation, screen-reader announcements, and
+   │                       canvasActions: the same actions plus where focus goes on the canvas
+   ├─ useInspectorState    the element picker: hover highlight, pick → select + onNodePick
+   ├─ useEditErrors        where an edit error goes, and the messages it is written in
+   ├─ useSectionEditing    fields memo (read path) and commitChanges (② above)
+   │
+   └─ regions = { palette, panel, sections, document, inspector, layout state }
+
+Contexts dnd.tsx provides:
+├─ DndRegionContext        regions + canvas (<CanvasContent>) → useDndPalette / useDndPanel /
+│                          useDndSections / useDndDocument / useDndLayout / useDndInspector
+├─ DndEditOptionsContext   renderField, reportError, bindingOptions (read by Field, useDndItems;
+│                          has a default, so a Field renders outside Live.Dnd too)
+├─ SectionFallbackContext  renderSectionFallback, read only by a failed section (#97)
 └─ children ?? <Layout />  the built-in Palette / Canvas / Panel arrangement
 ```
+
+The canvas's own `SectionHandlersContext` (picker and keyboard handlers for
+each section) stays inside `CanvasContent`; the drag overlay renders a section
+without it.
 
 - **Public types live apart from the component.** `DndPanel`, `DndPalette`
   and the props are in `types.ts`; `PanelBinding` and the commit callbacks are
@@ -461,8 +469,6 @@ Any change to what the package exports updates
 #805 tracks a restructure into a pure core, one engine and the UI. What it
 still has to fix:
 
-- **`dnd.tsx` builds every API object by hand.** It joins sixteen hooks and
-  passes five objects to the regions.
 - **"Item" means four things** in the public API (see the glossary), and
   `useDndPanel()` and `useDndSections()` overlap.
 
