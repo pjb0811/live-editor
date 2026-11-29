@@ -17,7 +17,7 @@ import {
   withPanelCommit,
 } from '../../panel-binding';
 import type { RawObjectItem, RawPrimitiveItem } from './items-source';
-import type { DndItemsItem, DndItemsNestedGroup } from './use-dnd-items';
+import type { DndItemsItem, DndItemsNestedGroup } from './types';
 
 interface ItemBindingOptions {
   // The item's stable id from `useDndItems`' identity state.
