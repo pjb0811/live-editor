@@ -1,5 +1,3 @@
-import { createContext, useContext } from 'react';
-
 import { DATA_ATTR } from '~/constants';
 
 // What `Live.Dnd` reports when an element is picked in the canvas preview:
@@ -28,18 +26,6 @@ export interface DndInspector {
   // (#514).
   highlight: (id: string | null) => void;
 }
-
-export const DndInspectorContext = createContext<DndInspector | null>(null);
-
-export const useDndInspector = (): DndInspector => {
-  const inspector = useContext(DndInspectorContext);
-
-  if (!inspector) {
-    throw new Error('useDndInspector() must be used inside <Live.Dnd>.');
-  }
-
-  return inspector;
-};
 
 // A shadow root's `elementsFromPoint` lists the host page's elements under
 // the point too, the canvas overlay among them, so a nested lookup keeps only

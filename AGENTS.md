@@ -21,14 +21,14 @@ live-editor/
 │  │  ├─ chrome/            # 에디터 UI의 기본 마크업 컴포넌트(배럴 없이 파일을 직접 import): button(variant·tone·size), split-panes(데스크톱 3칸 리사이즈 레이아웃), drawer(모바일 `<dialog>` 시트), toast(편집 에러 토스트, DOM 직접 생성). 각각 CSS Module을 둠
 │  │  ├─ context/           # 전역 상태 (PreviewContext, ErrorContext, MessagesContext — UI 문구 `messages`)
 │  │  ├─ dnd/               # DnD 시스템 (Canvas + Panel + Palette)
-│  │  │  ├─ dnd.tsx, index.ts # Live.Dnd 컴포넌트와 공개 export
+│  │  │  ├─ dnd.tsx, index.ts # Live.Dnd 컴포넌트(조립만, 연결은 state/use-dnd-engine)와 공개 export
 │  │  │  ├─ types.ts        # DndPanel·DndPalette·Props 공개 타입 (dnd.tsx와 분리)
 │  │  │  ├─ layout.tsx      # Palette/Canvas/Panel/Layout 합성 컴포넌트
-│  │  │  ├─ layout-context.ts # 커스텀 레이아웃·팔레트·패널 훅
+│  │  │  ├─ layout-context.ts # 영역 context와 커스텀 레이아웃·팔레트·패널·picker 훅(useDndInspector 포함)
 │  │  │  ├─ edit-options.ts, panel-binding.ts, inspector.ts # 편집 에러·패널 바인딩·요소 picker (여러 영역 공용)
-│  │  │  ├─ canvas/         # 캔버스: droppable, sortable(+section-handlers 컨텍스트), overlay, renderer(섹션 컴파일·렌더), section-fallback, section-toolbar(`renderSectionToolbar` 타입과 슬롯), inspector-highlight, canvas-notice(빈 캔버스 안내)
+│  │  │  ├─ canvas/         # 캔버스: canvas-content(캔버스 마크업), droppable, sortable(+section-handlers 컨텍스트), overlay, renderer(섹션 컴파일·렌더), section-fallback, section-toolbar(`renderSectionToolbar` 타입과 슬롯), inspector-highlight, canvas-notice(빈 캔버스 안내)
 │  │  │  ├─ palette/        # 팔레트: draggable, palette-drag(드래그 데이터)
-│  │  │  ├─ state/          # 상태 훅: use-section-document(섹션 문서 상태와 commit, 편집 자체는 ast/document/commands), use-section-actions(모든 입구가 부르는 섹션 동작 한 벌), use-dnd-keyboard(키보드와 캔버스 포커스, canvasActions), use-inspector-state, use-delete-flow, use-section-editing(패널 편집 commit), edit-errors(편집 에러 보고)
+│  │  │  ├─ state/          # 상태 훅: use-dnd-engine(Live.Dnd의 연결 전부, 영역 데이터 생성), use-section-document(섹션 문서 상태와 commit, 편집 자체는 ast/document/commands), use-section-actions(모든 입구가 부르는 섹션 동작 한 벌), use-dnd-keyboard(키보드와 캔버스 포커스, canvasActions), use-inspector-state, use-delete-flow, use-section-editing(패널 편집 commit), edit-errors(편집 에러 보고)
 │  │  │  └─ panel/          # 프로퍼티 편집 패널: 루트에 panel·field(값 종류별 분기)·element-fields(요소 카드, element-selection)·binding-meta(선택형 `metaPanelLayout`과 `isBindingVisible`. 내장 패널은 `panelLayout`으로 받을 때만 `meta`를 씀)·row-controls, 기능 하위 폴더 items/(Items 편집기와 use-dnd-items 등), children/(Children 편집기, use-dnd-children), fields/(labeled-field, field-kind, field-ids, use-field-state(값·검증·id 공용 훅), field-error, color-field, control-class, jsx-editor-field), selection/(행 선택 체크박스·전체 선택·bulk bar, use-structural-selection)
 │  │  ├─ editor/            # CodeMirror 코드 에디터 (core.tsx, use-format-code.ts)
 │  │  ├─ error/             # 에러 처리 (boundary.tsx, guard.tsx, runtime.tsx)

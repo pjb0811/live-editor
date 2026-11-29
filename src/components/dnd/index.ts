@@ -13,11 +13,7 @@ import type {
   DndRenderField,
   DndUpload,
 } from './edit-options';
-import {
-  type DndInspector,
-  type DndNodePick,
-  useDndInspector,
-} from './inspector';
+import type { DndInspector, DndNodePick } from './inspector';
 import {
   Canvas,
   type DndLayoutProps,
@@ -29,6 +25,7 @@ import {
 import {
   type DndLayout,
   useDndDocument,
+  useDndInspector,
   useDndLayout,
   useDndPalette,
   useDndPanel,

@@ -9,7 +9,8 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DndEditOptionsContext, type DndPanelLayout } from '../edit-options';
-import { type DndInspector, DndInspectorContext } from '../inspector';
+import type { DndInspector } from '../inspector';
+import { DndRegionContext, type DndRegions } from '../layout-context';
 import type { PanelBinding } from '../panel-binding';
 import { metaPanelLayout } from './binding-meta';
 import Panel from './panel';
@@ -44,9 +45,10 @@ const renderPanel = (bindings: PanelBinding[]) => {
   };
 
   const utils = render(
-    <DndInspectorContext.Provider value={inspector}>
+    // Only the picker part of the regions; the panel reads nothing else.
+    <DndRegionContext.Provider value={{ inspector } as DndRegions}>
       <Panel item={item} bindings={bindings} />
-    </DndInspectorContext.Provider>,
+    </DndRegionContext.Provider>,
   );
 
   return {

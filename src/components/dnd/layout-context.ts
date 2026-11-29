@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 
+import type { DndInspector } from './inspector';
 import type { DndDocument, DndPalette, DndPanel, DndSections } from './types';
 
 // The state a custom layout needs: where things go, not what they contain.
@@ -29,11 +30,12 @@ export interface DndLayout {
 // hooks below, so each component depends only on the part it uses.
 // `canvas` is a node, not data: `Live.Dnd.Canvas` places it, and nothing
 // else can produce it.
-interface DndRegions extends DndLayout {
+export interface DndRegions extends DndLayout {
   palette: DndPalette;
   panel: DndPanel;
   sections: DndSections;
   document: DndDocument;
+  inspector: DndInspector;
   canvas: React.ReactNode;
 }
 
@@ -70,3 +72,7 @@ export const useDndDocument = (): DndDocument =>
 
 // The layout state.
 export const useDndLayout = (): DndLayout => useDndRegions('useDndLayout()');
+
+// The element picker's state and controls (#432).
+export const useDndInspector = (): DndInspector =>
+  useDndRegions('useDndInspector()').inspector;
