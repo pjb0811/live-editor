@@ -356,14 +356,17 @@ without it.
   `onDragEnd` turns it into `add`, and a canvas drag into `reorder`. `canvas/overlay.tsx` renders the dragged section.
 - **The panel** (`panel/panel.tsx`) groups `bindings` by element and renders a
   `Field` for each. `Field` asks `renderField` first, then falls back to
-  `BuiltinField`, which switches on `getFieldKind`. The `items` and `children`
-  editors render `Field` again for each nested value, so `field.tsx` and
-  `items/items.tsx`, and `field.tsx`, `children/children.tsx` and
-  `element-fields.tsx`, import each other on purpose. These are the only import
-  cycles in `src`; shared types such as `FieldProps` live in `panel/types.ts`
-  to keep it that way. `field.tsx` and `element-fields.tsx` stay at the root of
-  `panel/` for this reason, so the feature subfolders (`items/`, `children/`,
-  `fields/`, `selection/`) only ever import in one direction.
+  `BuiltinField`, which switches on `getFieldKind`. The object, `items` and
+  `children` editors render `Field` again for each nested value, so
+  `field.tsx` and `object-field.tsx`, `field.tsx` and `items/items.tsx`, and
+  `field.tsx`, `children/children.tsx` and `element-fields.tsx`, import each
+  other on purpose: a field holding fields is recursion, and passing `Field`
+  in through a prop or context would only hide it (#805). These are the only
+  import cycles in `src`. Types that only describe data live apart from the
+  components and hooks to keep it that way: `FieldProps` in `panel/types.ts`,
+  the `useDndItems` types in `panel/items/types.ts`. `field.tsx`,
+  `object-field.tsx` and `element-fields.tsx` stay at the root of `panel/` for
+  this reason, so the leaf controls in `fields/` never import `Field`.
 
 ## The AST layer
 

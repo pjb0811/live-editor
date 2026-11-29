@@ -1,6 +1,6 @@
 import { useSet } from '@jbpark/use-hooks';
 
-import type { DndItemsExpansion } from './use-dnd-items';
+import type { DndItemsExpansion } from './types';
 
 // Which of `ids` are expanded. It holds the collapsed ids rather than the
 // expanded ones, so an id it hasn't seen yet, such as a just-added item's,
