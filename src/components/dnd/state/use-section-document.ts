@@ -1,15 +1,22 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { arrayMove } from '@dnd-kit/sortable';
 import { usePendingCommit } from '@jbpark/use-hooks';
 
 import type { Section } from '~/types';
+import {
+  type SectionEdit,
+  addSection,
+  copySection,
+  editSection,
+  moveSection,
+  moveSectionTo,
+  removeSection,
+  reorderSections,
+} from '~/utils/ast/document/commands';
 import { type DocumentProblem } from '~/utils/ast/document/parse';
 import { inspectDocument } from '~/utils/ast/document/parse';
-import { replaceDocumentSections } from '~/utils/ast/document/replace';
 import { type SectionOptions } from '~/utils/ast/document/sections';
 import { fillSectionIds } from '~/utils/ast/document/sections';
-import { copySectionCode, writtenIds } from '~/utils/ast/structure/tree';
 import { createSectionPreviewCache, extractSections } from '~/utils/sections';
 
 import { usePreview } from '../../context/states';
@@ -164,37 +171,16 @@ export const useSectionDocument = (
     [document, pending],
   );
 
-  // Re-reading an unchanged document is a parse-cache hit, not a new parse.
-  const latestSections = useCallback(
-    () => readSections(latestDocument()),
-    [latestDocument, readSections],
-  );
-
-  // The one place a list of sections becomes a new document, sent to the
-  // host's `onChange` and the provider. Ids and names are read again from the
-  // result, so only `code` is taken. `fillSectionIds` gives an id to a
-  // section added without one, such as a palette template. Returns the new
-  // sections so a caller can select one by its real id. A move passes the
-  // moved section's id, so a swap of two neighbors moves that one (#794).
+  // The one place a new document is sent to the host's `onChange` and the
+  // provider. Every operation below builds it with a function from
+  // `ast/document/commands`, which does the editing (#805).
   const commit = useCallback(
-    (nextSections: { code: string }[], movedId?: string): Section[] => {
-      const nextCode = fillSectionIds(
-        replaceDocumentSections(
-          latestDocument(),
-          nextSections.map(s => s.code),
-          { containerId, movedId },
-        ),
-        undefined,
-        { containerId },
-      );
-
+    (nextCode: string) => {
       pending.write(nextCode);
       onChange?.(nextCode, DND_CHANGE);
       setCode(nextCode);
-
-      return readSections(nextCode);
     },
-    [containerId, latestDocument, onChange, pending, readSections, setCode],
+    [onChange, pending, setCode],
   );
 
   const getCommittedSection = useCallback(
@@ -221,17 +207,24 @@ export const useSectionDocument = (
     return true;
   }, [onBlockedEdit, problem, stale]);
 
-  // Every mutation starts here. It runs on the latest sections, or not at
-  // all while the document is stale.
-  const mutate = useCallback(
-    (fn: (current: Section[]) => void) => {
+  // Every operation starts here. It edits the latest document, or does
+  // nothing while the document is stale. Returns what the edit returned, or
+  // `null` when it was refused or had nothing to do.
+  const run = useCallback(
+    (edit: (document: string) => SectionEdit | null): SectionEdit | null => {
       if (refuse()) {
-        return;
+        return null;
       }
 
-      fn(latestSections());
+      const result = edit(latestDocument());
+
+      if (result) {
+        commit(result.code);
+      }
+
+      return result;
     },
-    [latestSections, refuse],
+    [commit, latestDocument, refuse],
   );
 
   const select = useCallback((id: string) => {
@@ -242,144 +235,80 @@ export const useSectionDocument = (
 
   const clearSelection = useCallback(() => setSelectedId(null), []);
 
-  const add = useCallback(
-    (section: Pick<Section, 'name' | 'code'>, atIndex?: number) =>
-      mutate(current => {
-        const next = { code: section.code };
+  const options = useMemo(() => ({ containerId }), [containerId]);
 
-        commit(
-          atIndex === undefined || atIndex < 0
-            ? [...current, next]
-            : [...current.slice(0, atIndex), next, ...current.slice(atIndex)],
-        );
-      }),
-    [commit, mutate],
+  const add = useCallback(
+    (section: Pick<Section, 'name' | 'code'>, atIndex?: number) => {
+      run(code => addSection(code, section.code, atIndex, options));
+    },
+    [options, run],
   );
 
   const remove = useCallback(
-    (id: string) =>
-      mutate(current => {
-        // Removes by position, so a duplicated id could never delete two
-        // sections.
-        const index = current.findIndex(s => s.id === id);
+    (id: string) => {
+      const removed = run(code => removeSection(code, id, options));
 
-        if (index < 0) {
-          return;
-        }
-
-        // Clear the selection only when the selected section is the one
-        // deleted.
-        if (id === selectedId) {
-          setSelectedId(null);
-        }
-
-        commit(current.filter((_, i) => i !== index));
-      }),
-    [commit, mutate, selectedId],
+      // Clear the selection only when the selected section is the one
+      // deleted.
+      if (removed && id === selectedId) {
+        setSelectedId(null);
+      }
+    },
+    [options, run, selectedId],
   );
 
   const copy = useCallback(
-    (id: string) =>
-      mutate(current => {
-        const index = current.findIndex(s => s.id === id);
-        const source = current[index];
+    (id: string) => {
+      const copied = run(code => copySection(code, id, options));
 
-        if (!source) {
-          return;
-        }
-
-        // New `data-id`s for the copy, its own included, so it's a distinct
-        // section, none of them used elsewhere in the document (#796).
-        const committed = commit([
-          ...current.slice(0, index + 1),
-          { code: copySectionCode(source.code, writtenIds(latestDocument())) },
-          ...current.slice(index + 1),
-        ]);
-
-        // Select the copy by the id the committed document gave it (#245).
-        setSelectedId(committed[index + 1]?.id ?? null);
-      }),
-    [commit, latestDocument, mutate],
+      // Select the copy by the id the committed document gave it (#245).
+      if (copied) {
+        setSelectedId(copied.sectionId ?? null);
+      }
+    },
+    [options, run],
   );
 
+  // The selection follows a moved section, since its id moves with it.
   const move = useCallback(
-    (id: string | null, direction: 'up' | 'down') =>
-      mutate(current => {
-        const index = current.findIndex(s => s.id === id);
-        const targetIndex = direction === 'up' ? index - 1 : index + 1;
-
-        if (index < 0 || targetIndex < 0 || targetIndex >= current.length) {
-          return;
-        }
-
-        // The selection follows the section, since its id moves with it.
-        commit(arrayMove(current, index, targetIndex), id ?? undefined);
-      }),
-    [commit, mutate],
+    (id: string | null, direction: 'up' | 'down') => {
+      if (id !== null) {
+        run(code => moveSection(code, id, direction, options));
+      }
+    },
+    [options, run],
   );
 
   const reorder = useCallback(
-    (activeId: string, overId: string) =>
-      mutate(current => {
-        const prevIndex = current.findIndex(s => s.id === activeId);
-        const nextIndex = current.findIndex(s => s.id === overId);
-
-        if (prevIndex < 0 || nextIndex < 0 || prevIndex === nextIndex) {
-          return;
-        }
-
-        commit(arrayMove(current, prevIndex, nextIndex), activeId);
-      }),
-    [commit, mutate],
+    (activeId: string, overId: string) => {
+      run(code => reorderSections(code, activeId, overId, options));
+    },
+    [options, run],
   );
 
   const moveTo = useCallback(
-    (id: string, index: number) =>
-      mutate(current => {
-        const prevIndex = current.findIndex(s => s.id === id);
-        const nextIndex = Math.min(
-          Math.max(Math.trunc(index), 0),
-          current.length - 1,
-        );
-
-        if (
-          prevIndex < 0 ||
-          Number.isNaN(nextIndex) ||
-          prevIndex === nextIndex
-        ) {
-          return;
-        }
-
-        commit(arrayMove(current, prevIndex, nextIndex), id);
-      }),
-    [commit, mutate],
+    (id: string, index: number) => {
+      run(code => moveSectionTo(code, id, index, options));
+    },
+    [options, run],
   );
 
   const editDocument = useCallback(
     (edit: (document: string) => string | null) => {
-      if (refuse()) {
-        return;
-      }
+      run(code => {
+        const next = edit(code);
 
-      const nextCode = edit(latestDocument());
-
-      if (nextCode === null) {
-        return;
-      }
-
-      pending.write(nextCode);
-      onChange?.(nextCode, DND_CHANGE);
-      setCode(nextCode);
+        return next === null ? null : { code: next };
+      });
     },
-    [latestDocument, onChange, pending, refuse, setCode],
+    [run],
   );
 
   const patch = useCallback(
-    (next: Partial<Section> & { id: string }) =>
-      mutate(current => {
-        commit(current.map(s => (s.id === next.id ? { ...s, ...next } : s)));
-      }),
-    [commit, mutate],
+    (next: Partial<Section> & { id: string }) => {
+      run(code => editSection(code, next.id, next.code, options));
+    },
+    [options, run],
   );
 
   return {

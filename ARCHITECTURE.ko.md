@@ -176,8 +176,9 @@ extractSections              → Section[] { id, name, code }
         │  patch({ ...section, code })
         ▼
 ① 문서 단계          팔레트 드롭, 이동, 복제, 삭제, 순서 변경, 또는 위의 ②
+   ast/document/commands   addSection, moveSection, copySection, ...
+                           → writeSections: replaceDocumentSections → fillSectionIds
    useSectionDocument.commit
-                       replaceSections → fillSectionIds
         │
         ▼
    호스트 onChange(next) + provider setCode(next)
@@ -185,12 +186,14 @@ extractSections              → Section[] { id, name, code }
 
 ### ① 문서 단계 — `useSectionDocument`
 
-`components/dnd/state/use-section-document.ts`는 섹션 목록과, 섹션 소스 목록을 다시 문서로 만드는 `commit` 함수 하나를 가지고 있습니다. 모든 섹션 작업(`add`, `remove`, `copy`, `move`, `reorder`, `patch`)은 같은 `commit`에 다른 목록을 넘기는 것입니다.
+섹션 작업은 `utils/ast/document/commands.ts`의 일반 함수입니다(#805): `addSection`, `removeSection`, `copySection`, `moveSection`, `moveSectionTo`, `reorderSections`, `editSection`. 각각 문서를 받아 다음 문서를 돌려주고, 할 일이 없으면 `null`을 돌려주며, 새 섹션 목록은 같은 `writeSections`(`replaceDocumentSections` 다음 `fillSectionIds`)로 씁니다. React가 필요 없어서 `commands.test.ts`가 문자열로 바로 테스트합니다.
+
+`components/dnd/state/use-section-document.ts`는 그 주변 상태를 가집니다: 문서에서 읽은 섹션, 선택, 그리고 새 문서를 호스트와 provider로 보내는 `commit` 하나입니다. 각 작업은 `run`을 거쳐 최신 문서에 command 하나를 실행합니다.
 
 - **stale이면 거절합니다.** 문서가 파싱되지 않으면 모든 작업이 commit 대신 `onBlockedEdit`를 부릅니다. 쓰려는 섹션 구간이 현재 소스가 아니라 마지막으로 파싱된 버전의 것이기 때문입니다.
-- **같은 tick의 commit.** 한 이벤트 안의 두 commit은 같은 렌더의 문서에서 시작합니다. `pendingRef`가 마지막 commit의 결과를 기억해서, 두 번째가 첫 번째를 덮어쓰지 않고 그 위에 쌓습니다(#450). `getCommittedSection`이 이것을 ② 단계에 알려 줍니다.
+- **같은 tick의 commit.** 한 이벤트 안의 두 commit은 같은 렌더의 문서에서 시작합니다. `usePendingCommit`이 마지막 commit의 결과를 기억해서, 두 번째가 첫 번째를 덮어쓰지 않고 그 위에 쌓습니다(#450). `getCommittedSection`이 이것을 ② 단계에 알려 줍니다.
 - **id는 commit할 때만 씁니다.** 문서를 열기만 해서는 작성자의 코드가 바뀌지 않습니다. 채운 id는 첫 실제 편집과 함께 소스에 들어갑니다.
-- **이동은 섹션 하나만 옮깁니다.** `replaceDocumentSections`는 섹션을 `data-id`로 짝짓고, 순서가 그대로인 가장 긴 줄은 제자리에 둡니다. 그래서 섹션을 둘러싼 래퍼·주석·다른 요소는 위치와 내용을 그대로 유지합니다. `move`, `reorder`, `moveTo`는 움직인 섹션의 id를 넘기고, 이웃한 두 섹션을 맞바꿀 때는 이 id로 어느 쪽이 움직였는지 정합니다(#794).
+- **이동은 섹션 하나만 옮깁니다.** `replaceDocumentSections`는 섹션을 `data-id`로 짝짓고, 순서가 그대로인 가장 긴 줄은 제자리에 둡니다. 그래서 섹션을 둘러싼 래퍼·주석·다른 요소는 위치와 내용을 그대로 유지합니다. `moveSection`, `reorderSections`, `moveSectionTo`는 움직인 섹션의 id를 넘기고, 이웃한 두 섹션을 맞바꿀 때는 이 id로 어느 쪽이 움직였는지 정합니다(#794).
 
 ### ② 섹션 단계 — `commitChanges`
 
@@ -248,14 +251,14 @@ Dnd (dnd.tsx)
 
 `utils/ast/`는 `@babel/standalone`으로 JSX 소스를 읽고 편집합니다. 파일은 역할별 폴더에 있고, 폴더는 한 방향으로만 import합니다: 공용 ← `values/` ← `read/` ← `structure/` ← `write/`. `document/`는 `values/`와 `structure/`를 씁니다(#805).
 
-| 폴더         | 파일                                                                                        | 하는 일                                                                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 공용(루트)   | `types.ts`, `helpers.ts`, `jsx-name.ts`, `patch.ts`, `traverse.ts`                          | 타입; `wrap`/`unwrap`(JSX 조각을 프로그램으로 파싱하고 되돌림), `generateCode`; 작성된 그대로의 태그 이름; 소스 구간을 쓰는 `applyEdits`; Babel `traverse`    |
-| `document/`  | `parse.ts`, `sections.ts`, `replace.ts`, `preview.ts`, `settings.ts`                        | 문서 파싱(캐시)과 컨테이너·섹션 찾기; 섹션 목록과 id 채우기; 섹션 목록 교체(옮긴 섹션은 `data-id`로 짝지음); 섹션 미리보기 만들기; 문서 설정 객체 읽기와 편집 |
-| `read/`      | `extract.ts`, `binding.ts`                                                                  | JSX → `DataAttrNode[]`; 바인딩 해석과 파싱                                                                                                                    |
-| `write/`     | `update.ts`, `edit-source.ts`                                                               | 요소와 바인딩 찾기, 편집 확인, 소스 구간 만들기                                                                                                               |
-| `values/`    | `value.ts`, `editable-value.ts`, `value-expression.ts`, `function-source.ts`, `validate.ts` | 코드를 실행하지 않고 리터럴 값 읽기; 객체·배열 값의 편집 가능한 리프 나열과 교체; 값에서 표현식 만들기; 함수 값 판별; `validateBindingValue`                  |
-| `structure/` | `items.ts`, `array-source.ts`, `children.ts`, `tree.ts`                                     | 나머지를 바이트 단위로 그대로 두고 배열 리터럴과 JSX 자식 편집; `data-id` 채우기와 새로 발급                                                                  |
+| 폴더         | 파일                                                                                        | 하는 일                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 공용(루트)   | `types.ts`, `helpers.ts`, `jsx-name.ts`, `patch.ts`, `traverse.ts`                          | 타입; `wrap`/`unwrap`(JSX 조각을 프로그램으로 파싱하고 되돌림), `generateCode`; 작성된 그대로의 태그 이름; 소스 구간을 쓰는 `applyEdits`; Babel `traverse`                                 |
+| `document/`  | `parse.ts`, `sections.ts`, `replace.ts`, `preview.ts`, `settings.ts`, `commands.ts`         | 문서 파싱(캐시)과 컨테이너·섹션 찾기; 섹션 목록과 id 채우기; 섹션 목록 교체(옮긴 섹션은 `data-id`로 짝지음); 섹션 미리보기 만들기; 문서 설정 객체 읽기와 편집; 섹션 작업(문서 → 문서 함수) |
+| `read/`      | `extract.ts`, `binding.ts`                                                                  | JSX → `DataAttrNode[]`; 바인딩 해석과 파싱                                                                                                                                                 |
+| `write/`     | `update.ts`, `edit-source.ts`                                                               | 요소와 바인딩 찾기, 편집 확인, 소스 구간 만들기                                                                                                                                            |
+| `values/`    | `value.ts`, `editable-value.ts`, `value-expression.ts`, `function-source.ts`, `validate.ts` | 코드를 실행하지 않고 리터럴 값 읽기; 객체·배열 값의 편집 가능한 리프 나열과 교체; 값에서 표현식 만들기; 함수 값 판별; `validateBindingValue`                                               |
+| `structure/` | `items.ts`, `array-source.ts`, `children.ts`, `tree.ts`                                     | 나머지를 바이트 단위로 그대로 두고 배열 리터럴과 JSX 자식 편집; `data-id` 채우기와 새로 발급                                                                                               |
 
 이 계층의 모든 변경이 따르는 규칙입니다([AST 스킬](./.claude/skills/ast/SKILL.md)에도 있습니다).
 
@@ -306,7 +309,7 @@ code ─► compile(code, modules)          utils/compile.ts
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | 필드에서 새 작성 문법 지원            | `utils/ast/write/edit-source.ts`와 `update.ts`(쓰기), `read/extract.ts` / `values/value.ts`(읽기), 그다음 Editable Syntax 페이지 |
 | 바인딩 `type` 추가나 필드 컨트롤 변경 | `utils/ast/types.ts`의 `BINDING_TYPES`, `panel/fields/field-kind.ts`, `panel/field.tsx`                                          |
-| 섹션 작업의 동작 변경                 | `dnd/state/use-section-document.ts`                                                                                              |
+| 섹션 작업의 동작 변경                 | `utils/ast/document/commands.ts`(편집), `dnd/state/use-section-document.ts`(편집 후 선택)                                        |
 | 패널 편집의 commit 방식 변경          | `dnd/state/use-section-editing.ts`의 `commitChanges`                                                                             |
 | 배열이나 children 편집 변경           | `panel/items/use-dnd-items.ts` / `children/use-dnd-children.ts`, `utils/ast/structure/items.ts` / `children.ts`                  |
 | 커스텀 패널에 무언가 공개             | `dnd/types.ts`의 `DndPanel`, 그다음 `dnd/index.ts`와 공개 API 스냅샷                                                             |
@@ -320,7 +323,6 @@ code ─► compile(code, modules)          utils/compile.ts
 #805에서 순수 core, 하나의 engine, UI로 나누는 재구성을 진행합니다. 아직 남은 것은 다음과 같습니다.
 
 - **동작 하나에 입구가 여러 개입니다.** 섹션 이동은 `panel.onMoveUp`, 툴바의 `onMoveButton`, 키보드의 `onMoveKey`, `useDndSections().move`를 거치고, 각각 포커스와 선택을 조금씩 다르게 다룹니다. 삭제와 복사도 같은 식으로 나뉘어 있습니다.
-- **편집 로직이 Hook 안에 있습니다.** 섹션 작업이 `use-section-document.ts`에 있어서 React를 거쳐야만 테스트할 수 있습니다.
 - **`dnd.tsx`가 모든 API 객체를 직접 만듭니다.** Hook 16종을 이어 붙이고 영역들에 객체 다섯 개를 넘깁니다.
 - **"Item"이 공개 API에서 네 가지 뜻으로 쓰이고**(용어집 참고), `useDndPanel()`과 `useDndSections()`의 역할이 겹칩니다.
 

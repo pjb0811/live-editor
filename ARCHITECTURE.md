@@ -217,8 +217,9 @@ levels. Each level turns its edit into the level above's input.
         │  patch({ ...section, code })
         ▼
 ① document level     palette drop, move, copy, delete, reorder, or ② above
+   ast/document/commands   addSection, moveSection, copySection, ...
+                           → writeSections: replaceDocumentSections → fillSectionIds
    useSectionDocument.commit
-                       replaceSections → fillSectionIds
         │
         ▼
    host onChange(next) + provider setCode(next)
@@ -226,16 +227,24 @@ levels. Each level turns its edit into the level above's input.
 
 ### ① Document level — `useSectionDocument`
 
-`components/dnd/state/use-section-document.ts` owns the list of sections and the one
-`commit` function that turns a list of section sources back into a document.
-Every section operation (`add`, `remove`, `copy`, `move`, `reorder`, `patch`)
-is a different list passed to the same `commit`.
+The section operations are plain functions in `utils/ast/document/commands.ts`
+(#805): `addSection`, `removeSection`, `copySection`, `moveSection`,
+`moveSectionTo`, `reorderSections` and `editSection`. Each takes the document
+and returns the next one, or `null` when there's nothing to do, and writes
+the new section list through the same `writeSections`
+(`replaceDocumentSections`, then `fillSectionIds`). They need no React, and
+`commands.test.ts` tests them on strings.
+
+`components/dnd/state/use-section-document.ts` holds the state around them:
+the sections it reads from the document, the selection, and the one `commit`
+that sends a new document to the host and the provider. Each of its
+operations runs one command on the latest document through `run`.
 
 - **Refused while stale.** If the document doesn't parse, every operation calls
   `onBlockedEdit` instead of committing: the section ranges it would write into
   belong to the last version that parsed, not the current source.
 - **Same-tick commits.** Two commits in the same event both start from the same
-  render's document. `pendingRef` remembers the last commit's output so the
+  render's document. `usePendingCommit` remembers the last commit's output so the
   second builds on it instead of overwriting it (#450). `getCommittedSection`
   exposes this to level ②.
 - **Ids are written only on commit.** Opening a document never rewrites the
@@ -243,8 +252,8 @@ is a different list passed to the same `commit`.
 - **A move moves one section.** `replaceDocumentSections` matches sections by
   `data-id` and keeps the longest run still in order where it is, so the
   wrappers, comments and other elements around the sections keep their place
-  and their contents. `move`, `reorder` and `moveTo` pass the moved id, which
-  decides a swap of two neighbors (#794).
+  and their contents. `moveSection`, `reorderSections` and `moveSectionTo`
+  pass the moved id, which decides a swap of two neighbors (#794).
 
 ### ② Section level — `commitChanges`
 
@@ -352,14 +361,14 @@ sit in one folder per role, and the folders import in one direction only:
 shared ← `values/` ← `read/` ← `structure/` ← `write/`, with `document/` using
 `values/` and `structure/` (#805).
 
-| Folder        | Files                                                                                       | What they do                                                                                                                                                                                                                            |
-| ------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shared (root) | `types.ts`, `helpers.ts`, `jsx-name.ts`, `patch.ts`, `traverse.ts`                          | Types; `wrap`/`unwrap` (parse a JSX fragment as a program and back), `generateCode`; tag names as written; `applyEdits`, which writes source spans; Babel's `traverse`                                                                  |
-| `document/`   | `parse.ts`, `sections.ts`, `replace.ts`, `preview.ts`, `settings.ts`                        | Parse the document (cached) and find the container and sections; list sections and fill their ids; replace the section list, matching moved sections by `data-id`; build section previews; read and edit the document's settings object |
-| `read/`       | `extract.ts`, `binding.ts`                                                                  | JSX → `DataAttrNode[]`; resolve and parse bindings                                                                                                                                                                                      |
-| `write/`      | `update.ts`, `edit-source.ts`                                                               | Find the element and binding, check the edit, produce source spans                                                                                                                                                                      |
-| `values/`     | `value.ts`, `editable-value.ts`, `value-expression.ts`, `function-source.ts`, `validate.ts` | Read a literal's value without evaluating code; list and replace an object or array value's editable leaves; build expressions from values; recognize function values; `validateBindingValue`                                           |
-| `structure/`  | `items.ts`, `array-source.ts`, `children.ts`, `tree.ts`                                     | Edit array literals and JSX children while keeping everything else byte-identical; fill and renew `data-id`s                                                                                                                            |
+| Folder        | Files                                                                                       | What they do                                                                                                                                                                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared (root) | `types.ts`, `helpers.ts`, `jsx-name.ts`, `patch.ts`, `traverse.ts`                          | Types; `wrap`/`unwrap` (parse a JSX fragment as a program and back), `generateCode`; tag names as written; `applyEdits`, which writes source spans; Babel's `traverse`                                                                                                                             |
+| `document/`   | `parse.ts`, `sections.ts`, `replace.ts`, `preview.ts`, `settings.ts`, `commands.ts`         | Parse the document (cached) and find the container and sections; list sections and fill their ids; replace the section list, matching moved sections by `data-id`; build section previews; read and edit the document's settings object; the section operations, as document-to-document functions |
+| `read/`       | `extract.ts`, `binding.ts`                                                                  | JSX → `DataAttrNode[]`; resolve and parse bindings                                                                                                                                                                                                                                                 |
+| `write/`      | `update.ts`, `edit-source.ts`                                                               | Find the element and binding, check the edit, produce source spans                                                                                                                                                                                                                                 |
+| `values/`     | `value.ts`, `editable-value.ts`, `value-expression.ts`, `function-source.ts`, `validate.ts` | Read a literal's value without evaluating code; list and replace an object or array value's editable leaves; build expressions from values; recognize function values; `validateBindingValue`                                                                                                      |
+| `structure/`  | `items.ts`, `array-source.ts`, `children.ts`, `tree.ts`                                     | Edit array literals and JSX children while keeping everything else byte-identical; fill and renew `data-id`s                                                                                                                                                                                       |
 
 Rules every change here follows (also in [the AST skill](./.claude/skills/ast/SKILL.md)):
 
@@ -434,7 +443,7 @@ provider to unmount clears them (`utils/editor-caches.ts`).
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Support a new authored syntax in a field                  | `utils/ast/write/edit-source.ts` and `update.ts` (write) and `read/extract.ts` / `values/value.ts` (read); then the Editable Syntax page |
 | Add a binding `type` or change which control a field gets | `BINDING_TYPES` in `utils/ast/types.ts`, `panel/fields/field-kind.ts`, `panel/field.tsx`                                                 |
-| Change what a section operation does                      | `dnd/state/use-section-document.ts`                                                                                                      |
+| Change what a section operation does                      | `utils/ast/document/commands.ts` (the edit), `dnd/state/use-section-document.ts` (selection after it)                                    |
 | Change how panel edits commit                             | `commitChanges` in `dnd/state/use-section-editing.ts`                                                                                    |
 | Change array or children editing                          | `panel/items/use-dnd-items.ts` / `children/use-dnd-children.ts`, `utils/ast/structure/items.ts` / `children.ts`                          |
 | Expose something to custom panels                         | `DndPanel` in `dnd/types.ts`, then `dnd/index.ts` and the public API snapshot                                                            |
@@ -453,8 +462,6 @@ still has to fix:
   `panel.onMoveUp`, the toolbar's `onMoveButton`, the keyboard's `onMoveKey`
   and `useDndSections().move`, each handling focus and selection a little
   differently. Delete and copy are split the same way.
-- **Edit logic inside a hook.** `use-section-document.ts` holds the section
-  operations, so they can only be tested through React.
 - **`dnd.tsx` builds every API object by hand.** It joins sixteen hooks and
   passes five objects to the regions.
 - **"Item" means four things** in the public API (see the glossary), and

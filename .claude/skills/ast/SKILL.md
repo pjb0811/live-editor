@@ -13,29 +13,30 @@ description: 'Writing or changing code in src/utils/ast/: the module map (which 
 
 파일은 역할별 폴더에 있습니다. 하위 폴더에는 배럴(`index.ts`)을 두지 않고 파일을 직접 import합니다(#805).
 
-| 상황                                                                      | 파일                                                                                                            |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 바인딩 선언 파싱(`parseBinding`, 필드 sanitize), 문자열로 다루는 타입     | `read/binding.ts`. 타입·필드를 추가할 때는 `binding-field` 스킬                                                 |
-| 특정 property에서 "현재 값" 읽기                                          | `read/binding.ts` (`getCurrentValue`, `getStructuredValue`)                                                     |
-| raw JSX 문자열 → `DataAttrNode` 트리                                      | `read/extract.ts`                                                                                               |
-| 패널 값 → 소스 반영                                                       | `write/update.ts` (`findBinding` → `checkEdit` → `editProperty`), 소스 편집기는 `write/edit-source.ts`          |
-| AST에서 JS 값 읽기 (코드 실행 없이)                                       | `values/value.ts`                                                                                               |
-| 객체·배열 값의 편집 가능한 리프 나열과 교체                               | `values/editable-value.ts`                                                                                      |
-| JS 값 → AST 표현식·소스 텍스트                                            | `values/value-expression.ts`                                                                                    |
-| 함수 값(함수 식·참조) 판별, 실행하지 않음                                 | `values/function-source.ts`                                                                                     |
-| 바인딩 값 검증                                                            | `values/validate.ts`                                                                                            |
-| 문서 파싱과 캐시, 컨테이너, 섹션 탐색                                     | `document/parse.ts`                                                                                             |
-| 섹션 목록(`getSections`), 섹션 id 채우기(`fillSectionIds`)                | `document/sections.ts`                                                                                          |
-| 섹션 교체·이동(`replaceDocumentSections`, `data-id` 짝짓기)               | `document/replace.ts`                                                                                           |
-| 섹션 미리보기와 그 캐시                                                   | `document/preview.ts`                                                                                           |
-| 문서 설정 객체(`documentBindings`) 읽기·쓰기                              | `document/settings.ts`                                                                                          |
-| 자식 JSX 구간 편집 / 배열 아이템 편집 / 밀집 배열 구간                    | `structure/children.ts` / `structure/items.ts` / `structure/array-source.ts`                                    |
-| `data-id` 재발급·채우기, 섹션 복사, 노드 clone                            | `structure/tree.ts`                                                                                             |
-| 소스 구간 편집 적용                                                       | `patch.ts` (`SourceEdit`, `applyEdits`)                                                                         |
-| Babel `traverse` (CJS/ESM 상호 운용 처리)                                 | `traverse.ts`. `@babel/traverse`를 직접 import하지 않는다                                                       |
-| 여러 단계가 쓰는 저수준 헬퍼 (`wrap`/`unwrap`/`attrValue`/`generateCode`) | `helpers.ts`. 한 곳에서만 쓰는 헬퍼는 사용처 파일에 둔다                                                        |
-| JSX 태그 이름 해석 (`section`, `ui.Space`)                                | `jsx-name.ts` (`getJSXTagName`). `document/parse.ts`가 `@babel/generator`를 끌어오지 않도록 `helpers.ts`와 분리 |
-| 타입 정의                                                                 | `types.ts`                                                                                                      |
+| 상황                                                                                 | 파일                                                                                                            |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| 바인딩 선언 파싱(`parseBinding`, 필드 sanitize), 문자열로 다루는 타입                | `read/binding.ts`. 타입·필드를 추가할 때는 `binding-field` 스킬                                                 |
+| 특정 property에서 "현재 값" 읽기                                                     | `read/binding.ts` (`getCurrentValue`, `getStructuredValue`)                                                     |
+| raw JSX 문자열 → `DataAttrNode` 트리                                                 | `read/extract.ts`                                                                                               |
+| 패널 값 → 소스 반영                                                                  | `write/update.ts` (`findBinding` → `checkEdit` → `editProperty`), 소스 편집기는 `write/edit-source.ts`          |
+| AST에서 JS 값 읽기 (코드 실행 없이)                                                  | `values/value.ts`                                                                                               |
+| 객체·배열 값의 편집 가능한 리프 나열과 교체                                          | `values/editable-value.ts`                                                                                      |
+| JS 값 → AST 표현식·소스 텍스트                                                       | `values/value-expression.ts`                                                                                    |
+| 함수 값(함수 식·참조) 판별, 실행하지 않음                                            | `values/function-source.ts`                                                                                     |
+| 바인딩 값 검증                                                                       | `values/validate.ts`                                                                                            |
+| 문서 파싱과 캐시, 컨테이너, 섹션 탐색                                                | `document/parse.ts`                                                                                             |
+| 섹션 목록(`getSections`), 섹션 id 채우기(`fillSectionIds`)                           | `document/sections.ts`                                                                                          |
+| 섹션 교체·이동(`replaceDocumentSections`, `data-id` 짝짓기)                          | `document/replace.ts`                                                                                           |
+| 섹션 미리보기와 그 캐시                                                              | `document/preview.ts`                                                                                           |
+| 문서 설정 객체(`documentBindings`) 읽기·쓰기                                         | `document/settings.ts`                                                                                          |
+| 섹션 작업(추가·삭제·복사·이동·순서 변경·섹션 코드 교체), React 없는 문서 → 문서 함수 | `document/commands.ts`. `Live.Dnd`의 모든 섹션 편집이 이 함수를 거친다                                          |
+| 자식 JSX 구간 편집 / 배열 아이템 편집 / 밀집 배열 구간                               | `structure/children.ts` / `structure/items.ts` / `structure/array-source.ts`                                    |
+| `data-id` 재발급·채우기, 섹션 복사, 노드 clone                                       | `structure/tree.ts`                                                                                             |
+| 소스 구간 편집 적용                                                                  | `patch.ts` (`SourceEdit`, `applyEdits`)                                                                         |
+| Babel `traverse` (CJS/ESM 상호 운용 처리)                                            | `traverse.ts`. `@babel/traverse`를 직접 import하지 않는다                                                       |
+| 여러 단계가 쓰는 저수준 헬퍼 (`wrap`/`unwrap`/`attrValue`/`generateCode`)            | `helpers.ts`. 한 곳에서만 쓰는 헬퍼는 사용처 파일에 둔다                                                        |
+| JSX 태그 이름 해석 (`section`, `ui.Space`)                                           | `jsx-name.ts` (`getJSXTagName`). `document/parse.ts`가 `@babel/generator`를 끌어오지 않도록 `helpers.ts`와 분리 |
+| 타입 정의                                                                            | `types.ts`                                                                                                      |
 
 ## 의존 방향
 
@@ -63,6 +64,7 @@ document/sections → document/parse
 document/replace → document/parse, patch
 document/preview → document/parse, structure/tree
 document/settings → types, values/editable-value, values/function-source, values/value
+document/commands → document/parse, document/replace, document/sections, structure/tree
 ```
 
 다시 확인할 때(테스트·벤치 제외):

@@ -28,7 +28,7 @@ live-editor/
 │  │  │  ├─ edit-options.ts, panel-binding.ts, inspector.ts # 편집 에러·패널 바인딩·요소 picker (여러 영역 공용)
 │  │  │  ├─ canvas/         # 캔버스: droppable, sortable(+section-handlers 컨텍스트), overlay, renderer(섹션 컴파일·렌더), section-fallback, section-toolbar(`renderSectionToolbar` 타입과 슬롯), inspector-highlight, canvas-notice(빈 캔버스 안내)
 │  │  │  ├─ palette/        # 팔레트: draggable, palette-drag(드래그 데이터)
-│  │  │  ├─ state/          # 상태 훅: use-section-document(섹션 문서), use-dnd-keyboard, use-inspector-state, use-delete-flow, use-section-editing(패널 편집 commit), edit-errors(편집 에러 보고)
+│  │  │  ├─ state/          # 상태 훅: use-section-document(섹션 문서 상태와 commit, 편집 자체는 ast/document/commands), use-dnd-keyboard, use-inspector-state, use-delete-flow, use-section-editing(패널 편집 commit), edit-errors(편집 에러 보고)
 │  │  │  └─ panel/          # 프로퍼티 편집 패널: 루트에 panel·field(값 종류별 분기)·element-fields(요소 카드, element-selection)·binding-meta(선택형 `metaPanelLayout`과 `isBindingVisible`. 내장 패널은 `panelLayout`으로 받을 때만 `meta`를 씀)·row-controls, 기능 하위 폴더 items/(Items 편집기와 use-dnd-items 등), children/(Children 편집기, use-dnd-children), fields/(labeled-field, field-kind, field-ids, use-field-state(값·검증·id 공용 훅), field-error, color-field, control-class, jsx-editor-field), selection/(행 선택 체크박스·전체 선택·bulk bar, use-structural-selection)
 │  │  ├─ editor/            # CodeMirror 코드 에디터 (core.tsx, use-format-code.ts)
 │  │  ├─ error/             # 에러 처리 (boundary.tsx, guard.tsx, runtime.tsx)
@@ -58,7 +58,7 @@ live-editor/
 │  │  ├─ selection.ts       # 다중 선택 헬퍼
 │  │  ├─ ast/               # Babel AST 조작 유틸. 역할별 폴더, 하위 폴더에는 배럴 없음 (index.ts는 공개 재수출 배럴)
 │  │  │  ├─ types.ts, helpers.ts, jsx-name.ts, patch.ts, traverse.ts # 공용: 타입, wrap/unwrap/generateCode, 태그 이름, 소스 구간 편집(applyEdits), Babel traverse
-│  │  │  ├─ document/       # 문서 단위: parse(파싱·캐시·컨테이너·섹션 탐색), sections(getSections, fillSectionIds), replace(섹션 교체·이동 짝짓기), preview(섹션 미리보기와 캐시), settings(문서 설정 객체 읽기·쓰기)
+│  │  │  ├─ document/       # 문서 단위: parse(파싱·캐시·컨테이너·섹션 탐색), sections(getSections, fillSectionIds), replace(섹션 교체·이동 짝짓기), preview(섹션 미리보기와 캐시), settings(문서 설정 객체 읽기·쓰기), commands(섹션 추가·삭제·복사·이동 등 문서 → 문서 함수)
 │  │  │  ├─ read/           # 읽기: extract(raw JSX → DataAttrNode 트리), binding(바인딩 해석, getCurrentValue)
 │  │  │  ├─ write/          # 쓰기: update(update(), updateAll() — 바인딩 찾기·가드·속성 편집), edit-source(innerText/innerHTML/richtext/속성 편집기)
 │  │  │  ├─ values/         # 값: value(AST → JS 값), editable-value(객체·배열의 편집 가능한 리프), value-expression(JS 값 → 표현식), function-source(함수 값 판별, 실행 안 함), validate(바인딩 값 검증)
