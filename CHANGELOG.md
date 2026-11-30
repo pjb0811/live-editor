@@ -1,5 +1,24 @@
 # Changelog
 
+## 6.7.0
+
+### Minor Changes
+
+- f2c184b: Rename the public names where "item" meant something other than an array item, and give every section action one home. The old names keep working and are marked `@deprecated`; 7.0 removes them.
+
+  - `Live.Dnd`'s `items` prop is now `paletteSections`, and `useDndPalette().items` is `sections`.
+  - `Live.Dnd.DraggableItem` is now `Live.Dnd.PaletteSection`, taking `section` instead of `item`, with `PaletteSectionProps` and `PaletteSectionDragState` for `DraggableItemProps` and `DraggableItemDragState`.
+  - `useDndPanel().item` is now `section`.
+  - `BindingItem` is now `Binding`.
+  - `useDndSections()` gains `canMove(id, direction)`. `useDndPanel()`'s `onDelete`, `onMoveUp`, `onMoveDown`, `canMoveUp` and `canMoveDown` are deprecated in favor of `useDndSections()`'s `remove`, `move` and `canMove`.
+  - `LiveRenderer` is deprecated; use `LivePreview`, the same component.
+
+  `useDndItems` and the `DndItems*` types keep their names: "item" now means only an array item.
+
+### Patch Changes
+
+- fdb7ce7: Keep focus on the canvas after the section toolbar's duplicate and delete buttons. Before, the pressed button went away with the selection and focus dropped to the page. Now a duplicate focuses the copy and a delete focuses the section that takes its place, as the keyboard shortcuts already did. The same applies to the actions `renderSectionToolbar` passes. Every entry point (the toolbar, the keyboard, the panel and `useDndSections()`) now runs the same move, duplicate and delete.
+
 ## 6.6.0
 
 ### Minor Changes
