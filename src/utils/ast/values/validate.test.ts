@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { BindingItem } from '../types';
+import type { Binding } from '../types';
 import { validateBindingValue } from './validate';
 
-const makeBinding = (overrides: Partial<BindingItem> = {}): BindingItem => ({
+const makeBinding = (overrides: Partial<Binding> = {}): Binding => ({
   label: 'Test',
   property: 'test',
   ...overrides,
@@ -391,7 +391,7 @@ describe('validateBindingValue constraints (#629)', () => {
 // `type: 'image'` (#752): any image source, with `protocols` checked only
 // on an absolute URL.
 describe('validateBindingValue for an image', () => {
-  const image = (overrides: Partial<BindingItem> = {}) =>
+  const image = (overrides: Partial<Binding> = {}) =>
     makeBinding({ type: 'image', ...overrides });
 
   it.each([
@@ -430,7 +430,7 @@ describe('validateBindingValue for an image', () => {
 
 // A closed list of options (#769).
 describe('validateBindingValue with optionsOnly', () => {
-  const closed = (overrides: Partial<BindingItem> = {}) =>
+  const closed = (overrides: Partial<Binding> = {}) =>
     makeBinding({
       options: [
         { label: 'Open', value: 'actions.open' },

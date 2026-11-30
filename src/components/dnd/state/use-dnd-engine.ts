@@ -46,6 +46,7 @@ export const useDndEngine = ({
   value: _value,
   onChange,
   modules: _modules = NO_MODULES,
+  paletteSections,
   items,
   onEditError,
   shouldForceSectionFallback,
@@ -210,8 +211,15 @@ export const useDndEngine = ({
   // Data, not components: the built-in palette and panel read these through
   // `useDndPalette()` and `useDndPanel()`, the same way a custom one does
   // (#237).
+  // `paletteSections` wins over the deprecated `items` (#805).
+  const shownPaletteSections = paletteSections?.length
+    ? paletteSections
+    : items?.length
+      ? items
+      : PALETTE_SECTIONS;
   const palette: DndPalette = {
-    items: items?.length ? items : PALETTE_SECTIONS,
+    sections: shownPaletteSections,
+    items: shownPaletteSections,
     onAdd: section => {
       actions.add(section);
       setPaletteOpen(false);
@@ -219,6 +227,7 @@ export const useDndEngine = ({
   };
 
   const panel: DndPanel = {
+    section: selectedSection,
     item: selectedSection,
     onChange: editSection,
     onDelete: id => actions.remove(id),
@@ -241,6 +250,12 @@ export const useDndEngine = ({
     moveTo: actions.moveTo,
     duplicate: actions.duplicate,
     remove: id => actions.remove(id),
+    canMove: (id, direction) => {
+      const index = sections.findIndex(section => section.id === id);
+      const to = direction === 'up' ? index - 1 : index + 1;
+
+      return index >= 0 && to >= 0 && to < sections.length;
+    },
     readOnly: stale,
   };
 

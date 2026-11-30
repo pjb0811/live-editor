@@ -190,6 +190,16 @@ describe('useDndSections', () => {
     );
   });
 
+  it('says whether a section can move each way', () => {
+    render(<Editor initial={ABC} />);
+
+    expect(latest.api.canMove('a', 'up')).toBe(false);
+    expect(latest.api.canMove('a', 'down')).toBe(true);
+    expect(latest.api.canMove('b', 'up')).toBe(true);
+    expect(latest.api.canMove('c', 'down')).toBe(false);
+    expect(latest.api.canMove('missing', 'up')).toBe(false);
+  });
+
   it('duplicates a section below itself and selects the copy', () => {
     render(<Editor initial={ABC} />);
 

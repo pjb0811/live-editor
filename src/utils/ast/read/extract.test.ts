@@ -58,9 +58,9 @@ describe('extract', () => {
     expect(node!.tagName).toBe('ui.Button');
   });
 
-  it('extracts a data-binding annotated with `satisfies BindingItem[]`', () => {
+  it('extracts a data-binding annotated with `satisfies Binding[]`', () => {
     const [node] = extract(
-      `<div data-id="a" data-binding={[{ label: 'Text', property: 'innerText' }] satisfies BindingItem[]}>Hello</div>`,
+      `<div data-id="a" data-binding={[{ label: 'Text', property: 'innerText' }] satisfies Binding[]}>Hello</div>`,
     );
 
     expect(node!.bindings).toEqual([{ label: 'Text', property: 'innerText' }]);

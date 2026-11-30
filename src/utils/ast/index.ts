@@ -4,6 +4,7 @@
 // the module files, not from here (#522).
 
 export type {
+  Binding,
   BindingFieldSpec,
   BindingItem,
   BindingOption,

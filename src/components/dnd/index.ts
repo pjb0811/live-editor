@@ -31,10 +31,13 @@ import {
   useDndPanel,
   useDndSections,
 } from './layout-context';
-import DraggableItem, {
+import PaletteSection, {
+  DraggableItem,
   type DraggableItemDragState,
   type DraggableItemProps,
-} from './palette/draggable';
+  type PaletteSectionDragState,
+  type PaletteSectionProps,
+} from './palette/palette-section';
 import type {
   PanelBinding,
   PanelNodeChange,
@@ -66,8 +69,10 @@ import type {
 } from './types';
 
 type DndComponent = typeof DndImpl & {
-  // Makes a palette item draggable and hands back `ref`, `dragProps` and
-  // `isDragging`, so a custom palette only decides how the item looks.
+  // Makes a palette section draggable and hands back `ref`, `dragProps` and
+  // `isDragging`, so a custom palette only decides how the section looks.
+  PaletteSection: typeof PaletteSection;
+  /** @deprecated Use `PaletteSection`, which takes `section`. Removed in 7.0 (#805). */
   DraggableItem: typeof DraggableItem;
   // The built-in control for one binding, so a custom panel can use it for
   // some bindings and its own controls for others. Takes a `PanelBinding`
@@ -91,6 +96,7 @@ type DndComponent = typeof DndImpl & {
 
 const Dnd = DndImpl as DndComponent;
 
+Dnd.PaletteSection = PaletteSection;
 Dnd.DraggableItem = DraggableItem;
 Dnd.Field = Field;
 Dnd.Palette = Palette;
@@ -98,10 +104,10 @@ Dnd.Canvas = Canvas;
 Dnd.Panel = Panel;
 Dnd.Layout = Layout;
 
-export { DraggableItem, Field };
+export { PaletteSection, DraggableItem, Field };
 export { Palette, Canvas, Panel, Layout };
 // The data behind each region, for components in `Live.Dnd`'s children:
-// the palette's items and `onAdd`, the panel's section, bindings and
+// the palette's sections and `onAdd`, the panel's section, bindings and
 // commits, and the layout state the mobile Drawers run on, which a custom
 // layout replaces.
 export { useDndPalette, useDndPanel, useDndLayout };
@@ -172,6 +178,8 @@ export type {
   DndItemsNestedElement,
   DndItemsNestedGroup,
   DndItemsOptions,
+  PaletteSectionProps,
+  PaletteSectionDragState,
   DraggableItemProps,
   DraggableItemDragState,
 };

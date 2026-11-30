@@ -12,7 +12,7 @@ import { type SourceEdit, applyEdits } from '../patch';
 import { parseBinding, resolveBindings } from '../read/binding';
 import { editChildrenSource } from '../structure/children';
 import { traverse } from '../traverse';
-import type { BindingItem, BindingOptions } from '../types';
+import type { Binding, BindingOptions } from '../types';
 import { isFunctionSource } from '../values/function-source';
 import {
   type EditResult,
@@ -109,7 +109,7 @@ const findJSXAttribute = (opening: t.JSXOpeningElement, name: string) =>
 const findBinding = (
   opening: t.JSXOpeningElement,
   { dataId, label, property, options }: UpdateRequest,
-): { binding: BindingItem } | { failure: UpdateFailure } => {
+): { binding: Binding } | { failure: UpdateFailure } => {
   const bindingAttr = findJSXAttribute(opening, DATA_ATTR.BINDING);
 
   // An attribute with no value declares nothing to check against.
@@ -117,7 +117,7 @@ const findBinding = (
     return { failure: { reason: 'no-binding', dataId } };
   }
 
-  let own: BindingItem[] | undefined;
+  let own: Binding[] | undefined;
 
   if (bindingAttr?.value) {
     let bindingValue = '';
@@ -180,7 +180,7 @@ const findBinding = (
 // Step 2: what no edit may do, whatever the property: rewrite an attribute
 // the editor owns, or remove a `required` one (#426).
 const checkEdit = (
-  binding: BindingItem,
+  binding: Binding,
   { dataId, value }: UpdateRequest,
 ): UpdateFailure | undefined => {
   const property = binding.property;
@@ -209,7 +209,7 @@ const editFunctionProperty = (
   source: string,
   opening: t.JSXOpeningElement,
   attribute: t.JSXAttribute | undefined,
-  binding: BindingItem,
+  binding: Binding,
   { dataId, value }: Pick<UpdateRequest, 'dataId' | 'value'>,
 ): ElementEdit => {
   const prop = binding.property;
@@ -248,7 +248,7 @@ const editFunctionProperty = (
 const editProperty = (
   source: string,
   element: t.JSXElement,
-  binding: BindingItem,
+  binding: Binding,
   { dataId, value, options }: UpdateRequest,
 ): ElementEdit => {
   const opening = element.openingElement;

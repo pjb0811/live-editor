@@ -52,9 +52,10 @@ export default function DragAndDrop() {
   argument. For undo and redo, pass `useLiveHistory`'s `value` and `onChange`:
   see [Undo and redo](./editor-mode.mdx#undo-and-redo).
 - `frame` configures the preview surface (see [Preview Modes](./preview-modes.mdx)).
-- Use `items` to customize the palette's available sections. Mark what the
-  panel can edit in each section with `data-binding` — see
-  [Data Binding](./data-binding.mdx). Without `items`, the palette offers a
+- Use `paletteSections` to customize the palette's available sections. Mark
+  what the panel can edit in each section with `data-binding` — see
+  [Data Binding](./data-binding.mdx). Without `paletteSections`, the palette
+  offers a
   set of sections built from plain elements and Tailwind classes, which need
   no `modules`. Like any Tailwind class in preview code, theirs apply through
   `dynamicTailwind` or `syncStyle` (see
@@ -176,8 +177,8 @@ the keyboard or from the move buttons on the canvas or in the panel.
 
 Deleting a section is immediate. Pass `onBeforeDelete` to ask first: it gets
 the section, and returning `false`, or a promise of `false`, keeps it. It runs
-for the delete button on the canvas, the one in the panel, and a custom
-panel's `onDelete`. The library shows no dialog of its own.
+for the delete button on the canvas, the one in the panel, and
+`useDndSections().remove`. The library shows no dialog of its own.
 
 ```tsx
 <Live.Dnd

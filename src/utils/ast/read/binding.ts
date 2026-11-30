@@ -4,7 +4,7 @@ import * as t from '@babel/types';
 import { BINDING_PROP, DATA_ATTR } from '../../../constants';
 import {
   BINDING_TYPES,
-  type BindingItem,
+  type Binding,
   type BindingKeyMap,
   type BindingOption,
   type BindingOptions,
@@ -224,9 +224,9 @@ function sanitizeRenderMap(value: unknown): BindingRenderMap | undefined {
   return Object.keys(map).length > 0 ? map : undefined;
 }
 
-// Validates an evaluated `data-binding` array into `BindingItem[]`. Used by
+// Validates an evaluated `data-binding` array into `Binding[]`. Used by
 // `parseBinding` (from a string) and `parseBindingExpression` (from an AST).
-const buildBindingItems = (raw: unknown): BindingItem[] => {
+const buildBindingItems = (raw: unknown): Binding[] => {
   if (!Array.isArray(raw)) {
     return [];
   }
@@ -252,10 +252,7 @@ const buildBindingItems = (raw: unknown): BindingItem[] => {
 
 // Registry entries are validated like an inline `data-binding`. Cached per
 // registry object, which a host defines once rather than every render.
-const registryEntries = new WeakMap<
-  BindingRegistry,
-  Map<string, BindingItem[]>
->();
+const registryEntries = new WeakMap<BindingRegistry, Map<string, Binding[]>>();
 
 // Whether a tag name is a component rather than an HTML element, by JSX's
 // own rule: a member path, or an identifier that doesn't start with a
@@ -270,7 +267,7 @@ export const isComponentTagName = (tagName: string): boolean =>
 export const getRegistryBindings = (
   registry: BindingRegistry | undefined,
   tagName: string,
-): BindingItem[] | undefined => {
+): Binding[] | undefined => {
   if (!registry) {
     return undefined;
   }
@@ -302,7 +299,7 @@ export const getRegistryBindings = (
 
   if (!bindings) {
     bindings = buildBindingItems(
-      (registry as Record<string, BindingItem[] | undefined>)[tagName],
+      (registry as Record<string, Binding[] | undefined>)[tagName],
     );
     entries.set(tagName, bindings);
   }
@@ -312,7 +309,7 @@ export const getRegistryBindings = (
 
 // Key map entries are validated like inline ones and cached per map, as
 // registry entries are.
-const keyEntries = new WeakMap<BindingKeyMap, Map<string, BindingItem[]>>();
+const keyEntries = new WeakMap<BindingKeyMap, Map<string, Binding[]>>();
 
 // Each problem is reported once per key, not on every read of a section.
 const warnedKeys = new Set<string>();
@@ -329,7 +326,7 @@ const warnOnce = (id: string, message: string) => {
 export const getKeyBindings = (
   bindingKeys: BindingKeyMap | undefined,
   key: string,
-): BindingItem[] | undefined => {
+): Binding[] | undefined => {
   if (!bindingKeys || !Object.hasOwn(bindingKeys, key)) {
     return undefined;
   }
@@ -361,11 +358,11 @@ export const getKeyBindings = (
 //    through to the registry.
 // 3. Its component's entry in `bindings`.
 export const resolveBindings = (
-  own: BindingItem[] | undefined,
+  own: Binding[] | undefined,
   key: string | null | undefined,
   tagName: string,
   options: BindingOptions = {},
-): BindingItem[] => {
+): Binding[] => {
   if (own) {
     if (key !== undefined) {
       warnOnce(
@@ -402,7 +399,7 @@ export const resolveBindings = (
   return getRegistryBindings(options.bindings, tagName) ?? [];
 };
 
-export const parseBinding = (bindingValue: string | null): BindingItem[] => {
+export const parseBinding = (bindingValue: string | null): Binding[] => {
   if (!bindingValue) {
     return [];
   }
@@ -420,7 +417,7 @@ export const parseBinding = (bindingValue: string | null): BindingItem[] => {
 // `extract` has it. Saves printing it and parsing it again (#241).
 export const parseBindingExpression = (
   expression: t.ArrayExpression,
-): BindingItem[] => buildBindingItems(evaluateLiteral(expression));
+): Binding[] => buildBindingItems(evaluateLiteral(expression));
 
 export const getCurrentValue = (
   node: DataAttrNode,
@@ -538,7 +535,7 @@ export const getStructuredValue = (
 // The node's bindings. `extract()` resolves them from all three sources
 // (#509, #513); a node built some other way may only have its
 // `data-binding` attribute, which is parsed here.
-export const readNodeBindings = (node: DataAttrNode): BindingItem[] => {
+export const readNodeBindings = (node: DataAttrNode): Binding[] => {
   if (node.bindings) {
     return node.bindings;
   }

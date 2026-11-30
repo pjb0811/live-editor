@@ -4,10 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Section } from '~/types';
 
-import DraggableItem from './draggable';
 import { paletteDragData, paletteSectionOf } from './palette-drag';
+import PaletteSection, { DraggableItem } from './palette-section';
 
-// What `DraggableItem` registers with dnd-kit, captured per render.
+// What `PaletteSection` registers with dnd-kit, captured per render.
 const registered = vi.hoisted(() => ({ data: undefined as unknown }));
 
 vi.mock('@dnd-kit/core', async importOriginal => ({
@@ -41,7 +41,14 @@ describe('palette drag data', () => {
     expect(paletteSectionOf(undefined)).toBe(undefined);
   });
 
-  it('is what DraggableItem registers', () => {
+  it('is what PaletteSection registers', () => {
+    render(<PaletteSection section={hero}>{() => null}</PaletteSection>);
+
+    expect(paletteSectionOf({ current: registered.data })).toBe(hero);
+  });
+
+  // The deprecated name keeps working until 7.0 (#805).
+  it('is what the deprecated DraggableItem registers too', () => {
     render(<DraggableItem item={hero}>{() => null}</DraggableItem>);
 
     expect(paletteSectionOf({ current: registered.data })).toBe(hero);

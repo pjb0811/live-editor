@@ -118,11 +118,11 @@ const MetaField = ({
 // `description` and `hint`, and drop out while `visible` says so. Each field
 // is still the built-in control (`Field`), so only the arrangement is new.
 const MetaPanel = () => {
-  const { item, bindings, onNodeChange } = useDndPanel();
+  const { section, bindings, onNodeChange } = useDndPanel();
   const { highlight } = useDndInspector();
   const [selectedTab, setSelectedTab] = useState<string>();
 
-  if (!item) {
+  if (!section) {
     return (
       <p className="p-4 text-sm text-gray-500">
         Select a section on the canvas.
@@ -180,7 +180,7 @@ const MetaPanel = () => {
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-gray-200 px-4 py-3 font-semibold">
-        {item.name}
+        {section.name}
       </div>
       {tabs.length === 0 && (
         <p className="p-4 text-xs text-gray-400">No editable elements.</p>
@@ -252,7 +252,7 @@ const PanelMetaDemo = ({
         value={value}
         renderField={uiKitFields}
         onChange={setValue}
-        items={[META_EXAMPLE]}
+        paletteSections={[META_EXAMPLE]}
         bindingKeys={META_BINDING_KEYS}
         frame={{ mode: 'shadow', syncStyle: true }}
         dynamicTailwind

@@ -63,23 +63,24 @@ the meanings the code uses.
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | **`data-id`**     | An element's identity. It links a DOM element in the preview to its JSX in the source, and is the address every edit uses. Every section gets a unique one (`fillSectionIds`). Inside a section, an empty `data-id=""` is filled deterministically from the section's id (`fillIdsFrom`), so the canvas and the panel agree on it; an element with no `data-id` attribute at all can't be edited. | `utils/ast/structure/tree.ts`                            |
 | **Node**          | `DataAttrNode`: one JSX element as `extract()` reads it — tag name, attributes, text, children, and its resolved bindings. Not a DOM node.                                                                                                                                                                                                                                                        | `utils/ast/types.ts`                                     |
-| **Binding**       | `BindingItem`: a declaration that one _property_ of an element is editable, with a `label`, a `type` and constraints. Comes from the element's `data-binding`, or `data-binding-key` → `bindingKeys`, or the component's entry in `bindings`, in that order.                                                                                                                                      | `resolveBindings` in `utils/ast/read/binding.ts`         |
+| **Binding**       | `Binding`: a declaration that one _property_ of an element is editable, with a `label`, a `type` and constraints. Comes from the element's `data-binding`, or `data-binding-key` → `bindingKeys`, or the component's entry in `bindings`, in that order.                                                                                                                                          | `resolveBindings` in `utils/ast/read/binding.ts`         |
 | **Property**      | What a binding edits. Either an attribute name (`src`, `title`, `data-size`) or one of four special names: `innerText`, `innerHTML`, `children`, `items`.                                                                                                                                                                                                                                         | `BINDING_PROP` in `constants/index.ts`                   |
 | **Panel binding** | `PanelBinding`: one binding flattened for the panel, with its current `value`, its source text `rawValue`, and an `onChange` that commits. What `useDndPanel().bindings` returns.                                                                                                                                                                                                                 | `components/dnd/panel-binding.ts`                        |
 | **Field**         | The control the panel draws for one panel binding. `getFieldKind` picks which one (text, number, color, Items editor, ...); `renderField` can replace it.                                                                                                                                                                                                                                         | `components/dnd/panel/field.tsx`, `fields/field-kind.ts` |
 
-### "Item" means four things
+### "Item" means an array item
 
-The public API uses "item" for four different things. Internal code says
-"section" for the first and last of them; the public names stay until a
-major version.
+"Item" means one element of an array literal bound to a field: `useDndItems`,
+`Items`, `SortableItems`, `items.ts`, and the `items` property.
 
-| Where you see it                                                          | It means                                                                                                         |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `Live.Dnd`'s `items` prop, `DndPalette.items`, `Live.Dnd.DraggableItem`   | A **palette item**: a section template you drag onto the canvas. Typed `Section`. Internally `PALETTE_SECTIONS`. |
-| `BindingItem`                                                             | A **binding** (see above).                                                                                       |
-| `useDndItems`, `Items`, `SortableItems`, `items.ts`, the `items` property | An **array item**: one element of an array literal bound to a field.                                             |
-| `DndPanel.item`                                                           | The **selected section**.                                                                                        |
+6.7 renamed the other three things the public API used to call "item", and
+7.0 removes the old names (#805):
+
+| Deprecated name                                                         | New name                                                            | It means                                                                                                            |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `Live.Dnd`'s `items` prop, `DndPalette.items`, `Live.Dnd.DraggableItem` | `paletteSections`, `DndPalette.sections`, `Live.Dnd.PaletteSection` | A **palette section**: a section template you drag onto the canvas. Typed `Section`. Internally `PALETTE_SECTIONS`. |
+| `BindingItem`                                                           | `Binding`                                                           | A **binding** (see above).                                                                                          |
+| `DndPanel.item`                                                         | `DndPanel.section`                                                  | The **selected section**.                                                                                           |
 
 ### The editor around them
 
@@ -472,8 +473,9 @@ Any change to what the package exports updates
 #805 tracks a restructure into a pure core, one engine and the UI. What it
 still has to fix:
 
-- **"Item" means four things** in the public API (see the glossary), and
-  `useDndPanel()` and `useDndSections()` overlap.
+- **The deprecated names** from 6.7 (see the glossary), and `DndPanel`'s
+  section actions (`onDelete`, `onMoveUp`, `onMoveDown`, `canMoveUp`,
+  `canMoveDown`), which `useDndSections()` now covers. 7.0 removes them.
 
 When you find another place where the structure is harder to follow than it
 needs to be, add it here as a candidate for cleanup.

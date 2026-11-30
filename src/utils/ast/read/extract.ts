@@ -10,7 +10,7 @@ import { getJSXTagName } from '../jsx-name';
 import { traverse } from '../traverse';
 import type {
   Attribute,
-  BindingItem,
+  Binding,
   BindingOptions,
   DataAttrNode,
 } from '../types';
@@ -374,9 +374,9 @@ interface NodeBindingInfo {
   tagName: string;
   allAttrs: Attribute[];
   dataAttrs: Attribute[];
-  bindings: BindingItem[];
-  childrenBinding: BindingItem | undefined;
-  arrayBindings: BindingItem[];
+  bindings: Binding[];
+  childrenBinding: Binding | undefined;
+  arrayBindings: Binding[];
   rawChildren: string | undefined;
 }
 
@@ -394,7 +394,7 @@ const getBindingExpression = (
       attr.value &&
       t.isJSXExpressionContainer(attr.value)
     ) {
-      // Unwrap `satisfies BindingItem[]`, `as const` and parentheses.
+      // Unwrap `satisfies Binding[]`, `as const` and parentheses.
       const expression = unwrapExpression(attr.value.expression);
 
       if (t.isArrayExpression(expression)) {

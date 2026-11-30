@@ -1,4 +1,4 @@
-import type { BindingItem } from '../types';
+import type { Binding } from '../types';
 
 export interface ValidationResult {
   valid: boolean;
@@ -134,7 +134,7 @@ const invalid = (message: string): ValidationResult => ({
 });
 
 export const validateBindingValue = (
-  binding: BindingItem,
+  binding: Binding,
   value: unknown,
   options: ValidationOptions = {},
 ): ValidationResult => {

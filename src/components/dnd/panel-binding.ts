@@ -5,7 +5,7 @@ import {
   readNodeBindings,
 } from '~/utils/ast/read/binding';
 import {
-  type BindingItem,
+  type Binding,
   type BindingOption,
   type BindingRenderLeaf,
   type BindingRenderMap,
@@ -133,7 +133,7 @@ const readAttribute = (node: DataAttrNode, name: string) =>
 
 // A binding with no `type` on an attribute that holds a function
 // expression is a function binding, as `update()` treats it (#741).
-const isDetectedFunction = (node: DataAttrNode, binding: BindingItem) => {
+const isDetectedFunction = (node: DataAttrNode, binding: Binding) => {
   if (binding.type !== undefined) {
     return false;
   }
@@ -165,7 +165,7 @@ export const isArrayBinding = (
 
 const canEditBindingValue = (
   node: DataAttrNode,
-  binding: BindingItem,
+  binding: Binding,
   value: unknown,
 ) => {
   // The editor owns these attributes; `update()` refuses them too (#429).
@@ -212,11 +212,11 @@ const canEditBindingValue = (
 };
 
 // Every field a binding declares. The return type makes leaving one out a
-// type error, so a field added to `BindingItem` reaches every panel and
+// type error, so a field added to `Binding` reaches every panel and
 // nested editor at once (#340, #383).
 export const toBindingFields = (
-  binding: BindingItem,
-): { [K in keyof Required<BindingItem>]: BindingItem[K] } => ({
+  binding: Binding,
+): { [K in keyof Required<Binding>]: Binding[K] } => ({
   label: binding.label,
   property: binding.property,
   type: binding.type,
@@ -247,7 +247,7 @@ export const toBindingFields = (
 export const resolveRenderEntry = (
   render: BindingRenderMap | undefined,
   key: string,
-): BindingItem => {
+): Binding => {
   const entry = render?.[key];
 
   if (entry && 'type' in entry) {
@@ -267,14 +267,14 @@ export const resolveRenderEntry = (
 // attributes, so there's nothing to be absent.
 const CONTENT_PROPERTIES = new Set(['innerText', 'innerHTML', 'children']);
 
-const isAttributeAbsent = (node: DataAttrNode, binding: BindingItem) =>
+const isAttributeAbsent = (node: DataAttrNode, binding: Binding) =>
   !CONTENT_PROPERTIES.has(binding.property) &&
   !node.attributes.some(candidate => candidate.name === binding.property);
 
 const toPanelBindingData = (
   node: DataAttrNode,
   id: string,
-  binding: BindingItem,
+  binding: Binding,
 ): PanelBindingData => {
   const value = getStructuredValue(node, binding.property, binding.type);
 

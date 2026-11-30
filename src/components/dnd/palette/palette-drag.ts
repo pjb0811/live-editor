@@ -3,7 +3,7 @@ import type { Section } from '~/types';
 const PALETTE_SECTION = 'palette-section';
 
 // The data a palette section carries while it's dragged. Written by
-// `Live.Dnd.DraggableItem` and read back on drop, in the drag overlay, by
+// `Live.Dnd.PaletteSection` and read back on drop, in the drag overlay, by
 // the drop highlights and in screen-reader announcements, all through
 // `paletteSectionOf`.
 export const paletteDragData = (section: Section) => ({

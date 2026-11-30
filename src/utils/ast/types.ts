@@ -19,7 +19,7 @@ export interface DataAttrNode {
   };
   children?: DataAttrNode[];
   isFragment?: boolean;
-  bindings?: BindingItem[];
+  bindings?: Binding[];
 }
 
 export interface BindingOption {
@@ -72,7 +72,7 @@ export interface BindingWidget {
   [key: string]: unknown;
 }
 
-// The fields a binding declares about itself. Shared by `BindingItem` and
+// The fields a binding declares about itself. Shared by `Binding` and
 // render-map leaves, so a nested field can say everything a top-level one
 // can (#383).
 export interface BindingFieldSpec {
@@ -131,22 +131,27 @@ export interface BindingRenderMap {
   [key: string]: BindingRenderLeaf | BindingRenderMap;
 }
 
-export interface BindingItem extends BindingFieldSpec {
+// A binding: a declaration that one property of an element is editable,
+// with its label and the fields above.
+export interface Binding extends BindingFieldSpec {
   label: string;
   property: string;
 }
+
+/** @deprecated Use `Binding`. Removed in 7.0 (#805). */
+export type BindingItem = Binding;
 
 // A component's tag name as written in the source: a member path
 // (`ui.Button`) or an identifier that doesn't start with a lowercase letter
 // (`Button`). Lowercase names are HTML elements.
 export type BindingComponentName = `${string}.${string}` | Capitalize<string>;
 
-// One entry of `bindings` or `bindingKeys`, as written: a `BindingItem` plus
+// One entry of `bindings` or `bindingKeys`, as written: a `Binding` plus
 // any key of the app's own (`group`, `tab`, `description`, ...), which
 // arrives in `binding.meta` just as it does from an inline `data-binding`.
 // `meta` itself isn't one of them: it's where those keys end up, so writing
 // it here would nest it under `meta.meta`.
-export interface BindingSchema extends Omit<BindingItem, 'meta'> {
+export interface BindingSchema extends Omit<Binding, 'meta'> {
   [key: string]: unknown;
 }
 

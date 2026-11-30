@@ -9,7 +9,7 @@ import { cn } from '~/utils/cn';
 import styles from './layout.module.css';
 
 import { useDndInspector, useDndRegions } from './layout-context';
-import { DefaultDraggableItem } from './palette/draggable';
+import { DefaultPaletteSection } from './palette/palette-section';
 import PropertyPanel from './panel';
 
 // A region's props: everything a `div` takes except `children`, which comes
@@ -24,16 +24,16 @@ export type DndRegionProps = Omit<
 // mobile Drawers, which are already the scroll container.
 const PaletteItems = ({ subject }: { subject: string }) => {
   const {
-    palette: { items, onAdd },
+    palette: { sections, onAdd },
     isMobile,
   } = useDndRegions(subject);
 
   return (
     <div className={styles.paletteItems}>
-      {items.map(item => (
-        <DefaultDraggableItem
-          key={item.id}
-          item={item}
+      {sections.map(section => (
+        <DefaultPaletteSection
+          key={section.id}
+          section={section}
           onAdd={onAdd}
           tapToAdd={isMobile}
         />
@@ -44,28 +44,21 @@ const PaletteItems = ({ subject }: { subject: string }) => {
 
 const PanelFields = ({ subject }: { subject: string }) => {
   const {
-    panel: {
-      item,
-      onDelete,
-      onMoveUp,
-      onMoveDown,
-      canMoveUp,
-      canMoveDown,
-      bindings,
-      onNodeChange,
-      readOnly,
-    },
+    panel: { section, bindings, onNodeChange, readOnly },
+    sections,
     document,
   } = useDndRegions(subject);
 
+  // The section actions come from `useDndSections()`, like any panel's
+  // (#805).
   return (
     <PropertyPanel
-      item={item}
-      onDelete={onDelete}
-      onMoveUp={onMoveUp}
-      onMoveDown={onMoveDown}
-      canMoveUp={canMoveUp}
-      canMoveDown={canMoveDown}
+      section={section}
+      onDelete={sections.remove}
+      onMoveUp={() => section && sections.move(section.id, 'up')}
+      onMoveDown={() => section && sections.move(section.id, 'down')}
+      canMoveUp={section ? sections.canMove(section.id, 'up') : false}
+      canMoveDown={section ? sections.canMove(section.id, 'down') : false}
       bindings={bindings}
       onNodeChange={onNodeChange}
       readOnly={readOnly}

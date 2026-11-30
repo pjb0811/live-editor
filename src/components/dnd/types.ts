@@ -26,12 +26,16 @@ import type {
 // that use them don't import the component file.
 
 // What `useDndPalette()` returns. Data only: dragging comes from
-// `Live.Dnd.DraggableItem`, and the breakpoint from `useDndLayout()`.
+// `Live.Dnd.PaletteSection`, and the breakpoint from `useDndLayout()`.
 export interface DndPalette {
+  // The palette's sections: `Live.Dnd`'s `paletteSections`, or the default
+  // set.
+  sections: Section[];
+  /** @deprecated Use `sections`. Removed in 7.0 (#805). */
   items: Section[];
-  // Adds the item at the end of the canvas and closes the mobile palette
+  // Adds the section at the end of the canvas and closes the mobile palette
   // Drawer.
-  onAdd: (item: Section) => void;
+  onAdd: (section: Section) => void;
 }
 
 // What `useDndSections()` returns: the document's sections and what can be
@@ -57,6 +61,9 @@ export interface DndSections {
   duplicate: (id: string) => void;
   // Deletes the section, asking `onBeforeDelete` first like the toolbar.
   remove: (id: string) => void;
+  // Whether `move(id, direction)` would move the section: `false` at that
+  // end of the list, and for an unknown id.
+  canMove: (id: string, direction: 'up' | 'down') => boolean;
   // True while the document doesn't parse: `sections` is the last version
   // that did, and every change is refused (and reported through
   // `onEditError`) until it parses again.
@@ -77,16 +84,22 @@ export interface DndDocument {
 // What `useDndPanel()` returns: everything the built-in panel uses, so a
 // custom panel works from the same data.
 export interface DndPanel {
+  // The selected section, or `undefined` when none is.
+  section?: Section;
+  /** @deprecated Use `section`. Removed in 7.0 (#805). */
   item?: Section;
   onChange: (next: Partial<Section>) => void;
+  /** @deprecated Use `useDndSections().remove`. Removed in 7.0 (#805). */
   onDelete: (id: string) => void;
-  // Move the selected section. On mobile the panel covers the canvas, so
-  // these replace dragging there.
+  /** @deprecated Use `useDndSections().move(section.id, 'up')`. Removed in 7.0 (#805). */
   onMoveUp: () => void;
+  /** @deprecated Use `useDndSections().move(section.id, 'down')`. Removed in 7.0 (#805). */
   onMoveDown: () => void;
+  /** @deprecated Use `useDndSections().canMove(section.id, 'up')`. Removed in 7.0 (#805). */
   canMoveUp: boolean;
+  /** @deprecated Use `useDndSections().canMove(section.id, 'down')`. Removed in 7.0 (#805). */
   canMoveDown: boolean;
-  // The editable fields of `item`, one entry per bound property. Each has
+  // The editable fields of `section`, one entry per bound property. Each has
   // the binding's `type`, its current `value`, and an `onChange` that commits
   // the same way the built-in panel does, errors included. Switch on `type`
   // to render your own control.
@@ -102,7 +115,7 @@ export interface DndPanel {
   // that sets `src` and `alt`: the host gets one `onChange`, and a failure
   // leaves nothing half-applied (#425).
   onNodesChange: PanelNodesChange;
-  // True while the document doesn't parse: `item` and `bindings` are from the
+  // True while the document doesn't parse: `section` and `bindings` are from the
   // last version that did, and every commit is refused (and reported through
   // `onEditError`) until the source parses again. Disable your controls, or
   // say why edits aren't landing (#433).
@@ -120,6 +133,10 @@ export interface Props extends Omit<
   value?: string;
   props?: Record<string, unknown>;
   modules?: Record<string, unknown>;
+  // The sections the palette offers. Without it, or for an empty list, the
+  // default set.
+  paletteSections?: Section[];
+  /** @deprecated Use `paletteSections`. Removed in 7.0 (#805). */
   items?: Section[];
   frame?: FrameProps;
   dynamicTailwind?: boolean;

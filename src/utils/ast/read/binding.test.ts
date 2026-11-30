@@ -441,9 +441,9 @@ describe('parseBinding', () => {
     expect(result).toEqual([]);
   });
 
-  it('unwraps a `satisfies BindingItem[]` annotation on the array', () => {
+  it('unwraps a `satisfies Binding[]` annotation on the array', () => {
     const result = parseBinding(
-      "[{ label: 'Title', property: 'innerText' }] satisfies BindingItem[]",
+      "[{ label: 'Title', property: 'innerText' }] satisfies Binding[]",
     );
 
     expect(result).toEqual([{ label: 'Title', property: 'innerText' }]);

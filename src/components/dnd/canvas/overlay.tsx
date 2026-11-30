@@ -4,8 +4,8 @@ import type { FrameProps } from '~/components/frame';
 import type { Section } from '~/types';
 import { generateSection } from '~/utils/sections';
 
-import { DefaultDraggableItem } from '../palette/draggable';
 import { paletteSectionOf } from '../palette/palette-drag';
+import { DefaultPaletteSection } from '../palette/palette-section';
 import Renderer from './renderer';
 import Sortable from './sortable';
 
@@ -39,13 +39,13 @@ const Overlay = ({
   const paletteSection = paletteSectionOf(active.data);
 
   if (paletteSection) {
-    // The host's card first. Rendering a `DraggableItem` in it is fine:
+    // The host's card first. Rendering a `PaletteSection` in it is fine:
     // dnd-kit's `DragOverlay` gives its children an empty drag context, as
     // the built-in card below relies on.
     const custom = renderPaletteOverlay?.(paletteSection);
 
     return custom === undefined ? (
-      <DefaultDraggableItem item={paletteSection} />
+      <DefaultPaletteSection section={paletteSection} />
     ) : (
       <>{custom}</>
     );

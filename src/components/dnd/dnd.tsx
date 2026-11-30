@@ -21,7 +21,7 @@ import { paletteSectionOf } from './palette/palette-drag';
 import { useDndEngine } from './state/use-dnd-engine';
 import type { Props } from './types';
 
-// Palette items move freely; canvas sections only up and down.
+// Palette sections move freely; canvas sections only up and down.
 const conditionalModifiers: Modifier = args =>
   paletteSectionOf(args.active?.data)
     ? args.transform
@@ -49,6 +49,7 @@ const Dnd = (allProps: Props) => {
     value: _value,
     onChange: _onChange,
     modules: _modules,
+    paletteSections: _paletteSections,
     items: _items,
     onEditError: _onEditError,
     shouldForceSectionFallback: _shouldForceSectionFallback,

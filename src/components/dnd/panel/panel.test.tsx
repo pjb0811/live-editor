@@ -47,7 +47,7 @@ const renderPanel = (bindings: PanelBinding[]) => {
   const utils = render(
     // Only the picker part of the regions; the panel reads nothing else.
     <DndRegionContext.Provider value={{ inspector } as DndRegions}>
-      <Panel item={item} bindings={bindings} />
+      <Panel section={item} bindings={bindings} />
     </DndRegionContext.Provider>,
   );
 
@@ -131,7 +131,7 @@ describe('Panel meta keys', () => {
     <DndEditOptionsContext.Provider
       value={{ reportError: vi.fn(), panelLayout }}
     >
-      <Panel item={item} bindings={bindings} />
+      <Panel section={item} bindings={bindings} />
     </DndEditOptionsContext.Provider>
   );
 
@@ -266,7 +266,7 @@ describe('Panel meta keys', () => {
         }}
       >
         <Panel
-          item={item}
+          section={item}
           bindings={[
             field({ label: 'B', property: 'b', meta: { group: 'Link' } }),
             field({ label: 'H', property: 'h', meta: { visible: false } }),

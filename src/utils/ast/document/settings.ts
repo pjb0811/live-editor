@@ -1,7 +1,7 @@
 import { parse, parseExpression } from '@babel/parser';
 import * as t from '@babel/types';
 
-import type { BindingItem } from '../types';
+import type { Binding } from '../types';
 import {
   isEditablePrimitive,
   objectEntrySources,
@@ -146,7 +146,7 @@ export const readDocumentObject = (
 export const updateDocumentValue = (
   code: string,
   name: string,
-  binding: Pick<BindingItem, 'property' | 'type'>,
+  binding: Pick<Binding, 'property' | 'type'>,
   value: unknown,
 ): DocumentValueResult => {
   const found = findDocumentObject(code, name);
