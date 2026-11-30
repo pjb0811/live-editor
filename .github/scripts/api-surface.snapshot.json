@@ -22,7 +22,6 @@
         "LiveError",
         "LivePreview",
         "LiveProvider",
-        "LiveRenderer",
         "default",
         "defaultMessages",
         "useLiveHistory",
@@ -84,7 +83,6 @@
     "./dnd": {
       "values": [
         "Canvas",
-        "DraggableItem",
         "Field",
         "Layout",
         "Palette",
@@ -133,8 +131,6 @@
         "DndSectionToolbarArgs",
         "DndSections",
         "DndUpload",
-        "DraggableItemDragState",
-        "DraggableItemProps",
         "FieldKind",
         "FieldKindBinding",
         "FieldProps",
@@ -204,7 +200,6 @@
         "Binding",
         "BindingComponentName",
         "BindingFieldSpec",
-        "BindingItem",
         "BindingKeyMap",
         "BindingOption",
         "BindingOptions",

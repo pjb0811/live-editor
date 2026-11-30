@@ -101,13 +101,13 @@ describe('useDndPanel() data', () => {
   it('gives each binding the data-id its element has in the canvas preview', () => {
     const { getData } = renderWithPanel();
     const data = getData()!;
-    const preview = previews.get(data.item!.id)!;
+    const preview = previews.get(data.section!.id)!;
 
-    expect(data.item!.code).toContain('data-id=""');
+    expect(data.section!.code).toContain('data-id=""');
     expect(data.bindings.length).toBeGreaterThan(0);
 
     for (const binding of data.bindings) {
-      expect(binding.id).toMatch(new RegExp(`^${data.item!.id}-\\d+$`));
+      expect(binding.id).toMatch(new RegExp(`^${data.section!.id}-\\d+$`));
       expect(preview).toContain(`data-id="${binding.id}"`);
     }
   });
@@ -115,7 +115,7 @@ describe('useDndPanel() data', () => {
   it('forwards the node-level commit callback', () => {
     const { getData } = renderWithPanel();
 
-    expect(getData()?.item).toBeDefined();
+    expect(getData()?.section).toBeDefined();
     expect(typeof getData()?.onNodeChange).toBe('function');
   });
 
@@ -206,9 +206,11 @@ const renderTwoSections = () => {
   const onChange = vi.fn();
   const setCode = vi.fn();
   let data: DndPanel | undefined;
+  let sections: DndSections | undefined;
 
   const Probe = () => {
     data = useDndPanel();
+    sections = useDndSections();
 
     return <div data-testid="panel" />;
   };
@@ -235,6 +237,7 @@ const renderTwoSections = () => {
   act(() => sortables[0]!.click());
 
   return {
+    getSections: () => sections!,
     onChange,
     setCode,
     getData: () => data,
@@ -242,7 +245,7 @@ const renderTwoSections = () => {
   };
 };
 
-// The 6.7 names, with the deprecated ones still filled in until 7.0 (#805).
+// The names 6.7 introduced and 7.0 keeps alone (#805).
 describe('renamed fields', () => {
   const card = (id: string) => ({
     id,
@@ -278,20 +281,14 @@ describe('renamed fields', () => {
     return { utils, palette: () => palette!, panel: () => panel! };
   };
 
-  it('offers paletteSections, and still the deprecated items', () => {
+  it('offers paletteSections, or the default set without them', () => {
     expect(
       renderWith({ paletteSections: [card('p')] }).palette().sections,
     ).toEqual([card('p')]);
-    expect(renderWith({ items: [card('i')] }).palette().sections).toEqual([
-      card('i'),
-    ]);
-    expect(
-      renderWith({ paletteSections: [card('p')], items: [card('i')] }).palette()
-        .items,
-    ).toEqual([card('p')]);
+    expect(renderWith({}).palette().sections.length).toBeGreaterThan(0);
   });
 
-  it('names the selected section section, and still item', () => {
+  it('names the selected section section', () => {
     const { utils, panel } = renderWith({});
 
     act(() =>
@@ -301,7 +298,7 @@ describe('renamed fields', () => {
     );
 
     expect(panel().section?.id).toBe('s1');
-    expect(panel().item).toBe(panel().section);
+    expect(panel().section).toBe(panel().section);
   });
 });
 
@@ -359,13 +356,13 @@ describe('panel commits against the latest document', () => {
   it('does not clear the selection when another section changes', () => {
     const { getData, rerenderWith } = renderTwoSections();
 
-    expect(getData()?.item?.id).toBe('s1');
+    expect(getData()?.section?.id).toBe('s1');
 
     act(() => {
       rerenderWith(twoSections('Original title', 'New sibling'));
     });
 
-    expect(getData()?.item?.id).toBe('s1');
+    expect(getData()?.section?.id).toBe('s1');
   });
 
   // Undo hands back an *older* document. The commit has to follow it down
@@ -404,10 +401,11 @@ describe('panel commits against the latest document', () => {
   // so `fields` is reused here too — but the document it has to be spliced
   // back into now orders the sections the other way round.
   it('keeps the new order when editing after a move', () => {
-    const { onChange, getData, rerenderWith } = renderTwoSections();
+    const { onChange, getData, rerenderWith, getSections } =
+      renderTwoSections();
 
     act(() => {
-      getData()!.onMoveDown();
+      getSections().move(getData()!.section!.id, 'down');
     });
 
     const moved = onChange.mock.calls[0]![0] as string;
@@ -433,10 +431,11 @@ describe('panel commits against the latest document', () => {
   });
 
   it('does not resurrect a section deleted before the edit', () => {
-    const { onChange, getData, rerenderWith } = renderTwoSections();
+    const { onChange, getData, rerenderWith, getSections } =
+      renderTwoSections();
 
     act(() => {
-      getData()!.onDelete('s2');
+      getSections().remove('s2');
     });
 
     const deleted = onChange.mock.calls[0]![0] as string;
@@ -520,9 +519,11 @@ const twoFields = documentWith(`
 const renderTwoFields = (initial = twoFields) => {
   const onChange = vi.fn();
   let data: DndPanel | undefined;
+  let sections: DndSections | undefined;
 
   const Probe = () => {
     data = useDndPanel();
+    sections = useDndSections();
 
     return <div data-testid="panel" />;
   };
@@ -545,6 +546,7 @@ const renderTwoFields = (initial = twoFields) => {
   );
 
   return {
+    getSections: () => sections!,
     onChange,
     getData: () => data!,
     rerenderWith: (value: string) => rerender(tree(value)),
@@ -595,11 +597,11 @@ describe('commits in the same tick', () => {
   });
 
   it('keeps a binding edit made before a section move', () => {
-    const { getData, lastCommit } = renderTwoFields();
+    const { getData, lastCommit, getSections } = renderTwoFields();
 
     act(() => {
       getData().bindings[0]!.onChange('New title');
-      getData().onMoveDown();
+      getSections().move(getData().section!.id, 'down');
     });
 
     expect(lastCommit()).toContain('New title');
@@ -612,10 +614,10 @@ describe('commits in the same tick', () => {
   // has to come from this render's parse (the one its ids point at) and land
   // in the moved document.
   it('keeps a section move made before a binding edit', () => {
-    const { getData, lastCommit } = renderTwoFields();
+    const { getData, lastCommit, getSections } = renderTwoFields();
 
     act(() => {
-      getData().onMoveDown();
+      getSections().move(getData().section!.id, 'down');
       getData().bindings[0]!.onChange('New title');
     });
 
@@ -630,12 +632,12 @@ describe('commits in the same tick', () => {
   // section the move didn't touch still has the empty id, so building on it
   // would miss the element.
   it('keeps an edit to an element whose id this render filled in', () => {
-    const { getData, lastCommit } = renderTwoFields(
+    const { getData, lastCommit, getSections } = renderTwoFields(
       twoFields.replace('data-id="s1-title"', 'data-id=""'),
     );
 
     act(() => {
-      getData().onMoveDown();
+      getSections().move(getData().section!.id, 'down');
       getData().bindings[0]!.onChange('New title');
     });
 
@@ -762,13 +764,13 @@ describe('section names', () => {
   };
 
   it('defaults to "Section N"', () => {
-    expect(renderUnnamed({}).item?.name).toBe('Section 1');
+    expect(renderUnnamed({}).section?.name).toBe('Section 1');
   });
 
   it('uses `sectionNameFallback` when given', () => {
     expect(
-      renderUnnamed({ sectionNameFallback: index => `Block ${index + 1}` }).item
-        ?.name,
+      renderUnnamed({ sectionNameFallback: index => `Block ${index + 1}` })
+        .section?.name,
     ).toBe('Block 1');
   });
 });
@@ -979,10 +981,10 @@ describe('onNodesChange', () => {
   });
 
   it('builds on a commit made earlier in the same tick', () => {
-    const { getData, lastCommit } = renderNodes();
+    const { getData, lastCommit, getSections } = renderNodes();
 
     act(() => {
-      getData().onMoveDown();
+      getSections().move(getData().section!.id, 'down');
       getData().onNodesChange([
         { ...title, value: 'New title' },
         { ...body, value: 'New body' },
@@ -1022,10 +1024,12 @@ describe('document that stops parsing', () => {
     const onChange = vi.fn();
     const onEditError = vi.fn();
     let panel: DndPanel | undefined;
+    let sections: DndSections | undefined;
     let layout: DndLayout | undefined;
 
     const Probe = () => {
       panel = useDndPanel();
+      sections = useDndSections();
       layout = useDndLayout();
 
       return <div data-testid="panel" />;
@@ -1047,6 +1051,7 @@ describe('document that stops parsing', () => {
       );
 
     return {
+      getSections: () => sections!,
       ...utils,
       onChange,
       onEditError,
@@ -1067,7 +1072,7 @@ describe('document that stops parsing', () => {
     view.rerenderWith(broken);
 
     expect(view.sortables()).toHaveLength(2);
-    expect(view.getPanel().item?.id).toBe('s1');
+    expect(view.getPanel().section?.id).toBe('s1');
     expect(view.getPanel().bindings.map(b => b.label)).toEqual([
       'Title',
       'Body',
@@ -1088,8 +1093,8 @@ describe('document that stops parsing', () => {
     view.rerenderWith(broken);
 
     act(() => view.getPanel().bindings[0]!.onChange('New title'));
-    act(() => view.getPanel().onMoveDown());
-    act(() => view.getPanel().onDelete('s1'));
+    act(() => view.getSections().move(view.getPanel().section!.id, 'down'));
+    act(() => view.getSections().remove('s1'));
 
     expect(view.onChange).not.toHaveBeenCalled();
     expect(view.onEditError).toHaveBeenCalledTimes(3);
@@ -1228,7 +1233,7 @@ describe('section root bindings', () => {
 
   it('adds nothing for a section without a data-binding', () => {
     const { getData } = renderWithPanel();
-    const rootId = getData()!.item!.id;
+    const rootId = getData()!.section!.id;
 
     expect(getData()!.bindings.length).toBeGreaterThan(0);
     expect(getData()!.bindings.some(binding => binding.id === rootId)).toBe(
@@ -1275,13 +1280,13 @@ describe('keyboard', () => {
   it('selects a focused section with Enter', () => {
     const { sortables, getPanel } = renderKeyboard();
 
-    expect(getPanel().item).toBeUndefined();
+    expect(getPanel().section).toBeUndefined();
 
     act(() => {
       fireEvent.keyDown(sortables()[1]!, { key: 'Enter', code: 'Enter' });
     });
 
-    expect(getPanel().item?.id).toBe('s2');
+    expect(getPanel().section?.id).toBe('s2');
   });
 
   it('ignores Enter that reaches the section from a button inside it', () => {
@@ -1298,7 +1303,7 @@ describe('keyboard', () => {
     });
 
     // Still selected: a bubbled Enter didn't toggle the selection off.
-    expect(getPanel().item?.id).toBe('s1');
+    expect(getPanel().section?.id).toBe('s1');
   });
 
   it('adds a focused palette card with Enter', () => {
@@ -1393,12 +1398,12 @@ describe('keyboard navigation', () => {
 
     press(0, 'ArrowDown');
 
-    expect(getPanel().item?.id).toBe('s2');
+    expect(getPanel().section?.id).toBe('s2');
     expect(document.activeElement).toBe(sortables()[1]);
 
     press(1, 'ArrowUp');
 
-    expect(getPanel().item?.id).toBe('s1');
+    expect(getPanel().section?.id).toBe('s1');
     expect(document.activeElement).toBe(sortables()[0]);
   });
 
@@ -1409,7 +1414,7 @@ describe('keyboard navigation', () => {
     press(1, 'ArrowDown');
     press(2, 'ArrowDown');
 
-    expect(getPanel().item?.id).toBe('s3');
+    expect(getPanel().section?.id).toBe('s3');
   });
 
   it('jumps to the first and last section with Home and End', () => {
@@ -1417,12 +1422,12 @@ describe('keyboard navigation', () => {
 
     press(0, 'End');
 
-    expect(getPanel().item?.id).toBe('s3');
+    expect(getPanel().section?.id).toBe('s3');
     expect(document.activeElement).toBe(sortables()[2]);
 
     press(2, 'Home');
 
-    expect(getPanel().item?.id).toBe('s1');
+    expect(getPanel().section?.id).toBe('s1');
   });
 
   it('deletes the focused section and moves focus to the next one', () => {
@@ -1468,12 +1473,12 @@ describe('keyboard navigation', () => {
     expect(committed.indexOf('data-id="s2"')).toBeLessThan(
       committed.indexOf('data-id="s1"'),
     );
-    expect(getPanel().item?.id).toBe('s1');
+    expect(getPanel().section?.id).toBe('s1');
     expect(document.activeElement).toBe(sortables()[1]);
 
     press(1, 'ArrowUp', { altKey: true });
 
-    expect(getPanel().item?.id).toBe('s1');
+    expect(getPanel().section?.id).toBe('s1');
     expect(document.activeElement).toBe(sortables()[0]);
   });
 
@@ -1484,7 +1489,7 @@ describe('keyboard navigation', () => {
     press(2, 'ArrowDown', { altKey: true });
 
     expect(onChange).not.toHaveBeenCalled();
-    expect(getPanel().item).toBeUndefined();
+    expect(getPanel().section).toBeUndefined();
   });
 
   it.each([
@@ -1497,8 +1502,8 @@ describe('keyboard navigation', () => {
 
     expect(sortables()).toHaveLength(4);
     expect(onChange).toHaveBeenCalled();
-    expect(getPanel().item?.name).toBe('Second');
-    expect(getPanel().item?.id).not.toBe('s2');
+    expect(getPanel().section?.name).toBe('Second');
+    expect(getPanel().section?.id).not.toBe('s2');
     expect(document.activeElement).toBe(sortables()[2]);
   });
 
@@ -1513,7 +1518,7 @@ describe('keyboard navigation', () => {
       fireEvent.keyDown(inner, { key: 'd', ctrlKey: true });
     });
 
-    expect(getPanel().item).toBeUndefined();
+    expect(getPanel().section).toBeUndefined();
     expect(sortables()).toHaveLength(3);
   });
 });
@@ -1753,7 +1758,7 @@ describe('section toolbar', () => {
       </PreviewContext.Provider>,
     );
 
-    expect(getPanel().item?.id).toBe('s2');
+    expect(getPanel().section?.id).toBe('s2');
 
     act(() => button(0, 'Move section down').click());
 
@@ -2120,14 +2125,13 @@ describe('one action per operation', () => {
   const withoutNewIds = (code: string) =>
     code.replace(/data-id="(?!s[123]")[^"]+"/g, 'data-id="*"');
 
-  it('moves the same way from the toolbar, a host toolbar, the keyboard, the panel and useDndSections', () => {
+  it('moves the same way from the toolbar, a host toolbar, the keyboard and useDndSections', () => {
     const results = [
       runEntry(({ button }) => button('Move section up').click()),
       runEntry(({ toolbar }) => toolbar.moveUp(), { hostToolbar: true }),
       runEntry(({ sortable }) =>
         fireEvent.keyDown(sortable, { key: 'ArrowUp', altKey: true }),
       ),
-      runEntry(({ panel }) => panel.onMoveUp?.()),
       runEntry(({ sections }) => sections.move('s2', 'up')),
     ].map(result => result.code);
 
@@ -2156,7 +2160,6 @@ describe('one action per operation', () => {
       runEntry(({ sortable }) =>
         fireEvent.keyDown(sortable, { key: 'Delete' }),
       ),
-      runEntry(({ panel }) => panel.onDelete('s2')),
       runEntry(({ sections }) => sections.remove('s2')),
     ];
 
@@ -2172,9 +2175,11 @@ describe('onBeforeDelete', () => {
   const renderDeletable = (onBeforeDelete?: (section: Section) => unknown) => {
     const onChange = vi.fn();
     let panel: DndPanel | undefined;
+    let sections: DndSections | undefined;
 
     const Probe = () => {
       panel = useDndPanel();
+      sections = useDndSections();
 
       return <div data-testid="panel" />;
     };
@@ -2197,6 +2202,7 @@ describe('onBeforeDelete', () => {
     const utils = render(tree(twoSections('Original title', 'Sibling')));
 
     return {
+      getSections: () => sections!,
       onChange,
       getPanel: () => panel!,
       rerenderWith: (value: string) => act(() => utils.rerender(tree(value))),
@@ -2205,9 +2211,9 @@ describe('onBeforeDelete', () => {
 
   it('deletes when it returns true, and is given the section', () => {
     const onBeforeDelete = vi.fn(() => true);
-    const { onChange, getPanel } = renderDeletable(onBeforeDelete);
+    const { onChange, getSections } = renderDeletable(onBeforeDelete);
 
-    act(() => getPanel().onDelete('s2'));
+    act(() => getSections().remove('s2'));
 
     expect(onBeforeDelete).toHaveBeenCalledWith(
       expect.objectContaining({ id: 's2', name: 'Second' }),
@@ -2216,20 +2222,20 @@ describe('onBeforeDelete', () => {
   });
 
   it('keeps the section when it returns false', () => {
-    const { onChange, getPanel } = renderDeletable(() => false);
+    const { onChange, getSections } = renderDeletable(() => false);
 
-    act(() => getPanel().onDelete('s2'));
+    act(() => getSections().remove('s2'));
 
     expect(onChange).not.toHaveBeenCalled();
   });
 
   it('waits for a promise', async () => {
     let answer!: (value: boolean) => void;
-    const { onChange, getPanel } = renderDeletable(
+    const { onChange, getSections } = renderDeletable(
       () => new Promise<boolean>(resolve => (answer = resolve)),
     );
 
-    act(() => getPanel().onDelete('s2'));
+    act(() => getSections().remove('s2'));
 
     expect(onChange).not.toHaveBeenCalled();
 
@@ -2243,11 +2249,11 @@ describe('onBeforeDelete', () => {
   // the question was asked.
   it('deletes from the document as it is when the promise settles', async () => {
     let answer!: (value: boolean) => void;
-    const { onChange, getPanel, rerenderWith } = renderDeletable(
+    const { onChange, rerenderWith, getSections } = renderDeletable(
       () => new Promise<boolean>(resolve => (answer = resolve)),
     );
 
-    act(() => getPanel().onDelete('s2'));
+    act(() => getSections().remove('s2'));
     rerenderWith(twoSections('Edited meanwhile', 'Sibling'));
 
     await act(async () => answer(true));
@@ -2264,11 +2270,11 @@ describe('onBeforeDelete', () => {
       throw new Error('no');
     });
 
-    act(() => throwing.getPanel().onDelete('s2'));
+    act(() => throwing.getSections().remove('s2'));
 
     const rejecting = renderDeletable(() => Promise.reject(new Error('no')));
 
-    await act(async () => rejecting.getPanel().onDelete('s2'));
+    await act(async () => rejecting.getSections().remove('s2'));
 
     expect(throwing.onChange).not.toHaveBeenCalled();
     expect(rejecting.onChange).not.toHaveBeenCalled();
@@ -2373,7 +2379,7 @@ describe('element picker', () => {
 
     fireEvent.click(overlay, { clientX: 10, clientY: 10 });
 
-    const sectionId = state.panel!.item!.id;
+    const sectionId = state.panel!.section!.id;
 
     expect(onNodePick).toHaveBeenCalledWith({ id: 'picked-1', sectionId });
     expect(state.inspector!.picked).toEqual({ id: 'picked-1', sectionId });
@@ -2479,7 +2485,7 @@ describe('element picker', () => {
 
     fireEvent.click(overlay, { clientX: 10, clientY: 10 });
 
-    expect(state.panel!.item).toBeDefined();
+    expect(state.panel!.section).toBeDefined();
     expect(onNodePick).not.toHaveBeenCalled();
     expect(state.inspector!.picked).toBeNull();
   });

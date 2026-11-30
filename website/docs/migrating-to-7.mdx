@@ -1,0 +1,104 @@
+---
+sidebar_position: 6.8
+title: Migrating to 7.0
+---
+
+# Migrating to 7.0
+
+7.0 removes the names 6.7 deprecated. Each one has a replacement that 6.7
+already ships, so you can move to the new names on 6.7 first, with the old
+ones still working, and upgrade once your editor shows no deprecation
+warnings.
+
+Nothing else changed in 7.0: the document format, the editor's behavior and
+every other export are the same as in 6.7.
+
+## Renamed
+
+Before 7.0, "item" named four different things in the API. It now means only
+one row of an array value (`useDndItems` and the `DndItems*` types, which keep
+their names). The other three were renamed:
+
+| Removed | Use instead |
+| --- | --- |
+| `Live.Dnd`'s `items` prop | `paletteSections` |
+| `useDndPalette().items` | `useDndPalette().sections` |
+| `Live.Dnd.DraggableItem` and its `item` prop | `Live.Dnd.PaletteSection` and its `section` prop |
+| `DraggableItemProps`, `DraggableItemDragState` | `PaletteSectionProps`, `PaletteSectionDragState` |
+| `useDndPanel().item` | `useDndPanel().section` |
+| `BindingItem` (`@jbpark/live-editor/utils/ast`) | `Binding` |
+| `LiveRenderer`, `Live.Renderer` | `LivePreview`, `Live.Preview`: the same component |
+
+```tsx
+// 6.x
+<Live.Dnd value={value} onChange={setValue} items={mySections} />
+
+// 7.0
+<Live.Dnd value={value} onChange={setValue} paletteSections={mySections} />
+```
+
+```tsx
+// 6.x
+const { items, onAdd } = useDndPalette();
+
+{items.map(item => (
+  <Live.Dnd.DraggableItem key={item.id} item={item}>
+    {drag => <Card drag={drag} item={item} onAdd={onAdd} />}
+  </Live.Dnd.DraggableItem>
+))}
+
+// 7.0
+const { sections, onAdd } = useDndPalette();
+
+{sections.map(section => (
+  <Live.Dnd.PaletteSection key={section.id} section={section}>
+    {drag => <Card drag={drag} item={section} onAdd={onAdd} />}
+  </Live.Dnd.PaletteSection>
+))}
+```
+
+## Section actions moved to `useDndSections()`
+
+`useDndPanel()` now carries only the selected section and its fields. Moving
+and deleting a section are the same actions for every section, so they live in
+`useDndSections()`, which also gained `canMove` in 6.7:
+
+| Removed from `useDndPanel()` | Use instead, from `useDndSections()` |
+| --- | --- |
+| `onDelete(id)` | `remove(id)` |
+| `onMoveUp()` | `move(section.id, 'up')` |
+| `onMoveDown()` | `move(section.id, 'down')` |
+| `canMoveUp` | `canMove(section.id, 'up')` |
+| `canMoveDown` | `canMove(section.id, 'down')` |
+
+```tsx
+// 6.x
+const { item, onDelete, onMoveUp, canMoveUp } = useDndPanel();
+
+<button disabled={!canMoveUp} onClick={onMoveUp}>Up</button>
+<button onClick={() => onDelete(item!.id)}>Delete</button>
+
+// 7.0
+const { section } = useDndPanel();
+const { move, canMove, remove } = useDndSections();
+
+<button disabled={!canMove(section!.id, 'up')} onClick={() => move(section!.id, 'up')}>Up</button>
+<button onClick={() => remove(section!.id)}>Delete</button>
+```
+
+`remove` asks `onBeforeDelete` first, as `onDelete` did, and every move,
+duplicate and delete does the same thing from the canvas toolbar, the keyboard,
+the panel and `useDndSections()`.
+
+## Removed with no replacement
+
+| Removed | Why |
+| --- | --- |
+| `Live.Preview`'s `container` prop | It has had no effect since 6.x and was deprecated then. Drop it. |
+
+## Finding what to change
+
+With TypeScript, upgrade and run your type check: every removed name is a type
+error at the place that uses it. Without it, search your code for the names in
+the tables above. On 6.7, your editor already shows each one struck through,
+with its replacement.

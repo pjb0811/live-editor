@@ -10,8 +10,6 @@ export interface Props extends Omit<
   code?: string;
   showError?: boolean;
   props?: Record<string, unknown>;
-  /** @deprecated Has no effect. Will be removed in the next major version. */
-  container?: HTMLElement | null;
   frame?: boolean | FrameProps;
   modules?: Record<string, unknown>;
   dynamicTailwind?: boolean;

@@ -31,8 +31,6 @@ export interface DndPalette {
   // The palette's sections: `Live.Dnd`'s `paletteSections`, or the default
   // set.
   sections: Section[];
-  /** @deprecated Use `sections`. Removed in 7.0 (#805). */
-  items: Section[];
   // Adds the section at the end of the canvas and closes the mobile palette
   // Drawer.
   onAdd: (section: Section) => void;
@@ -86,19 +84,7 @@ export interface DndDocument {
 export interface DndPanel {
   // The selected section, or `undefined` when none is.
   section?: Section;
-  /** @deprecated Use `section`. Removed in 7.0 (#805). */
-  item?: Section;
   onChange: (next: Partial<Section>) => void;
-  /** @deprecated Use `useDndSections().remove`. Removed in 7.0 (#805). */
-  onDelete: (id: string) => void;
-  /** @deprecated Use `useDndSections().move(section.id, 'up')`. Removed in 7.0 (#805). */
-  onMoveUp: () => void;
-  /** @deprecated Use `useDndSections().move(section.id, 'down')`. Removed in 7.0 (#805). */
-  onMoveDown: () => void;
-  /** @deprecated Use `useDndSections().canMove(section.id, 'up')`. Removed in 7.0 (#805). */
-  canMoveUp: boolean;
-  /** @deprecated Use `useDndSections().canMove(section.id, 'down')`. Removed in 7.0 (#805). */
-  canMoveDown: boolean;
   // The editable fields of `section`, one entry per bound property. Each has
   // the binding's `type`, its current `value`, and an `onChange` that commits
   // the same way the built-in panel does, errors included. Switch on `type`
@@ -136,8 +122,6 @@ export interface Props extends Omit<
   // The sections the palette offers. Without it, or for an empty list, the
   // default set.
   paletteSections?: Section[];
-  /** @deprecated Use `paletteSections`. Removed in 7.0 (#805). */
-  items?: Section[];
   frame?: FrameProps;
   dynamicTailwind?: boolean;
   provider?: (children: React.ReactNode) => React.ReactNode;

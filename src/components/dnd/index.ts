@@ -32,9 +32,6 @@ import {
   useDndSections,
 } from './layout-context';
 import PaletteSection, {
-  DraggableItem,
-  type DraggableItemDragState,
-  type DraggableItemProps,
   type PaletteSectionDragState,
   type PaletteSectionProps,
 } from './palette/palette-section';
@@ -72,8 +69,6 @@ type DndComponent = typeof DndImpl & {
   // Makes a palette section draggable and hands back `ref`, `dragProps` and
   // `isDragging`, so a custom palette only decides how the section looks.
   PaletteSection: typeof PaletteSection;
-  /** @deprecated Use `PaletteSection`, which takes `section`. Removed in 7.0 (#805). */
-  DraggableItem: typeof DraggableItem;
   // The built-in control for one binding, so a custom panel can use it for
   // some bindings and its own controls for others. Takes a `PanelBinding`
   // and `onNodeChange`, both from `useDndPanel()`. Most useful for `items`
@@ -97,14 +92,13 @@ type DndComponent = typeof DndImpl & {
 const Dnd = DndImpl as DndComponent;
 
 Dnd.PaletteSection = PaletteSection;
-Dnd.DraggableItem = DraggableItem;
 Dnd.Field = Field;
 Dnd.Palette = Palette;
 Dnd.Canvas = Canvas;
 Dnd.Panel = Panel;
 Dnd.Layout = Layout;
 
-export { PaletteSection, DraggableItem, Field };
+export { PaletteSection, Field };
 export { Palette, Canvas, Panel, Layout };
 // The data behind each region, for components in `Live.Dnd`'s children:
 // the palette's sections and `onAdd`, the panel's section, bindings and
@@ -180,7 +174,5 @@ export type {
   DndItemsOptions,
   PaletteSectionProps,
   PaletteSectionDragState,
-  DraggableItemProps,
-  DraggableItemDragState,
 };
 export default Dnd;

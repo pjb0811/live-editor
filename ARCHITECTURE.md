@@ -73,14 +73,14 @@ the meanings the code uses.
 "Item" means one element of an array literal bound to a field: `useDndItems`,
 `Items`, `SortableItems`, `items.ts`, and the `items` property.
 
-6.7 renamed the other three things the public API used to call "item", and
-7.0 removes the old names (#805):
+Until 7.0 the public API also used "item" for three other things (#805).
+The current names, with the old ones for reading old issues:
 
-| Deprecated name                                                         | New name                                                            | It means                                                                                                            |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `Live.Dnd`'s `items` prop, `DndPalette.items`, `Live.Dnd.DraggableItem` | `paletteSections`, `DndPalette.sections`, `Live.Dnd.PaletteSection` | A **palette section**: a section template you drag onto the canvas. Typed `Section`. Internally `PALETTE_SECTIONS`. |
-| `BindingItem`                                                           | `Binding`                                                           | A **binding** (see above).                                                                                          |
-| `DndPanel.item`                                                         | `DndPanel.section`                                                  | The **selected section**.                                                                                           |
+| Name                                                                | Before 7.0                                            | It means                                                                                                            |
+| ------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `paletteSections`, `DndPalette.sections`, `Live.Dnd.PaletteSection` | `items`, `DndPalette.items`, `Live.Dnd.DraggableItem` | A **palette section**: a section template you drag onto the canvas. Typed `Section`. Internally `PALETTE_SECTIONS`. |
+| `Binding`                                                           | `BindingItem`                                         | A **binding** (see above).                                                                                          |
+| `DndPanel.section`                                                  | `DndPanel.item`                                       | The **selected section**.                                                                                           |
 
 ### The editor around them
 
@@ -470,12 +470,8 @@ Any change to what the package exports updates
 
 ## Known rough edges
 
-#805 tracks a restructure into a pure core, one engine and the UI. What it
-still has to fix:
+None listed right now. #805 restructured the code into a pure core, one
+engine and the UI, and 7.0 finished it.
 
-- **The deprecated names** from 6.7 (see the glossary), and `DndPanel`'s
-  section actions (`onDelete`, `onMoveUp`, `onMoveDown`, `canMoveUp`,
-  `canMoveDown`), which `useDndSections()` now covers. 7.0 removes them.
-
-When you find another place where the structure is harder to follow than it
+When you find a place where the structure is harder to follow than it
 needs to be, add it here as a candidate for cleanup.

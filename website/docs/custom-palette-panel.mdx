@@ -351,14 +351,6 @@ for any section, and come from [`useDndSections()`](#sections-outline-usedndsect
 | `readOnly` | `boolean` | `true` while the document doesn't parse. `section` and `bindings` are from the last version that did, and every commit is refused and reported through `onEditError` until it parses again. Disable your controls, or say why edits aren't landing. |
 | `bindingOptions` | `{ bindings?, bindingKeys? }` | `Live.Dnd`'s [component registry and key map](./data-binding.mdx#binding-by-key). Pass it to `extract()` when the panel reads a section's elements itself, so they get the same fields the built-in panel shows. |
 
-:::note Deprecated in 6.7
-
-`item`, `onDelete`, `onMoveUp`, `onMoveDown`, `canMoveUp` and `canMoveDown`
-still work, and are removed in 7.0. Use `section`, and
-`useDndSections()`'s `remove`, `move` and `canMove` (#805).
-
-:::
-
 `bindings` carries each field's `type`, current `value`, `options` (when
 present), and an `onChange` wired straight into the same AST-update pipeline
 the built-in panel uses. Switch on `binding.type` to render your own control:

@@ -90,9 +90,11 @@ describe("the built-in layout's slots", () => {
     withViewportWidth(1280);
 
     const MyPanel = () => {
-      const { item } = useDndPanel();
+      const { section } = useDndPanel();
 
-      return <div data-testid="my-panel">{item?.name ?? 'nothing picked'}</div>;
+      return (
+        <div data-testid="my-panel">{section?.name ?? 'nothing picked'}</div>
+      );
     };
 
     const { container } = renderDnd(<Layout panel={<MyPanel />} />);
@@ -106,11 +108,11 @@ describe("the built-in layout's slots", () => {
 
   it('reuses the same slot for the pane and the mobile Drawer', () => {
     const MyPalette = () => {
-      const { items, onAdd } = useDndPalette();
+      const { sections, onAdd } = useDndPalette();
 
       return (
-        <button data-testid="my-palette" onClick={() => onAdd(items[0]!)}>
-          {items.length} items
+        <button data-testid="my-palette" onClick={() => onAdd(sections[0]!)}>
+          {sections.length} items
         </button>
       );
     };
