@@ -45,9 +45,6 @@ const App = ({ children, messages }: ContextProps) => {
   return <Context messages={messages}>{children}</Context>;
 };
 
-/** @deprecated Use `LivePreview` (or `Live.Preview`), the same component. Removed in 7.0 (#805). */
-const LiveRenderer = LivePreview;
-
 // The editor's text, for a host that translates it (#524), and undo and
 // redo across the editors (#749). This is the package entry, which Fast
 // Refresh never reloads.
@@ -69,7 +66,6 @@ export {
   LiveError,
   LiveEditor,
   LiveDnd,
-  LiveRenderer,
   App as LiveProvider,
   //
 };
@@ -109,7 +105,6 @@ export type {
 };
 
 App.Preview = LivePreview;
-App.Renderer = LiveRenderer;
 App.Error = LiveError;
 App.Editor = LiveEditor;
 App.Dnd = LiveDnd;

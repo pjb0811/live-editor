@@ -301,12 +301,6 @@ const App = ({ editing }) => {
 In the API, "item" means one row of an array value: `useDndItems`, the
 `items` binding property, and the `DndItems*` types.
 
-Before 6.7 it also named three other things. The old names still work, are
-marked deprecated, and are removed in 7.0 (#805):
-
-| Deprecated | Use | Means |
-| --- | --- | --- |
-| `Live.Dnd`'s `items` prop, `useDndPalette().items` | `paletteSections`, `useDndPalette().sections` | The palette's section templates |
-| `Live.Dnd.DraggableItem` (`item` prop), `DraggableItemProps`, `DraggableItemDragState` | `Live.Dnd.PaletteSection` (`section` prop), `PaletteSectionProps`, `PaletteSectionDragState` | A draggable palette card |
-| `BindingItem` | `Binding` | One binding |
-| `useDndPanel().item` | `useDndPanel().section` | The selected section |
+Before 7.0 it also named a palette section, a binding and the selected
+section. Those are now `paletteSections` / `PaletteSection`, `Binding` and
+`useDndPanel().section`: see [Migrating to 7.0](./migrating-to-7.mdx).

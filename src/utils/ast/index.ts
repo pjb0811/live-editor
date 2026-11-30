@@ -6,7 +6,6 @@
 export type {
   Binding,
   BindingFieldSpec,
-  BindingItem,
   BindingOption,
   BindingRenderLeaf,
   BindingComponentName,

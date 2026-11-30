@@ -138,9 +138,6 @@ export interface Binding extends BindingFieldSpec {
   property: string;
 }
 
-/** @deprecated Use `Binding`. Removed in 7.0 (#805). */
-export type BindingItem = Binding;
-
 // A component's tag name as written in the source: a member path
 // (`ui.Button`) or an identifier that doesn't start with a lowercase letter
 // (`Button`). Lowercase names are HTML elements.

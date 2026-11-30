@@ -58,13 +58,13 @@
 
 "item"은 필드에 바인딩된 배열 리터럴의 원소 하나를 뜻합니다: `useDndItems`, `Items`, `SortableItems`, `items.ts`, `items` property.
 
-공개 API가 "item"이라고 부르던 나머지 세 가지는 6.7에서 이름을 바꿨고, 예전 이름은 7.0에서 없앱니다(#805).
+7.0 전까지 공개 API는 "item"을 다른 세 가지에도 썼습니다(#805). 지금 이름과, 예전 issue를 읽을 때 쓸 예전 이름입니다.
 
-| deprecated 이름                                                         | 새 이름                                                             | 뜻                                                                                                |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `Live.Dnd`의 `items` prop, `DndPalette.items`, `Live.Dnd.DraggableItem` | `paletteSections`, `DndPalette.sections`, `Live.Dnd.PaletteSection` | **팔레트 섹션**: 캔버스로 끌어 놓는 섹션 템플릿. 타입은 `Section`. 내부에서는 `PALETTE_SECTIONS`. |
-| `BindingItem`                                                           | `Binding`                                                           | **바인딩** (위 참고).                                                                             |
-| `DndPanel.item`                                                         | `DndPanel.section`                                                  | **선택된 섹션**.                                                                                  |
+| 이름                                                                | 7.0 전 이름                                           | 뜻                                                                                                |
+| ------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `paletteSections`, `DndPalette.sections`, `Live.Dnd.PaletteSection` | `items`, `DndPalette.items`, `Live.Dnd.DraggableItem` | **팔레트 섹션**: 캔버스로 끌어 놓는 섹션 템플릿. 타입은 `Section`. 내부에서는 `PALETTE_SECTIONS`. |
+| `Binding`                                                           | `BindingItem`                                         | **바인딩** (위 참고).                                                                             |
+| `DndPanel.section`                                                  | `DndPanel.item`                                       | **선택된 섹션**.                                                                                  |
 
 ### 그 바깥의 편집기
 
@@ -327,8 +327,6 @@ code ─► compile(code, modules)          utils/compile.ts
 
 ## 알려진 거친 부분
 
-#805에서 순수 core, 하나의 engine, UI로 나누는 재구성을 진행합니다. 아직 남은 것은 다음과 같습니다.
+지금은 등록된 것이 없습니다. #805에서 코드를 순수 core, 하나의 engine, UI로 재구성했고, 7.0에서 마무리했습니다.
 
-- **6.7의 deprecated 이름**(용어집 참고)과, 이제 `useDndSections()`가 맡는 `DndPanel`의 섹션 동작(`onDelete`, `onMoveUp`, `onMoveDown`, `canMoveUp`, `canMoveDown`)이 남아 있습니다. 7.0에서 없앱니다.
-
-구조가 필요 이상으로 따라가기 어려운 곳을 또 발견하면 정리 후보로 여기에 추가합니다.
+구조가 필요 이상으로 따라가기 어려운 곳을 발견하면 정리 후보로 여기에 추가합니다.

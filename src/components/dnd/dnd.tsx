@@ -50,7 +50,6 @@ const Dnd = (allProps: Props) => {
     onChange: _onChange,
     modules: _modules,
     paletteSections: _paletteSections,
-    items: _items,
     onEditError: _onEditError,
     shouldForceSectionFallback: _shouldForceSectionFallback,
     onBeforeDelete: _onBeforeDelete,

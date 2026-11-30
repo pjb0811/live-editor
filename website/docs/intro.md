@@ -215,7 +215,6 @@ for what does and doesn't apply there.
 | `modules`         | `Record<string, unknown>?`            | Specifiers compiled code can `import`, besides `react`. Pass `uiKitModules` from `@jbpark/live-editor/ui-kit` to make `import * as ui from 'ui-kit'` and `ui-kit/utils` resolvable, merged with your own entries. |
 | `props`           | `Record<string, unknown>?`            | Props forwarded to the compiled code's default-exported component.                                                                                                                                                |
 | `provider`        | `(children: ReactNode) => ReactNode?` | Wrap the rendered output in your own context providers. `Live.Dnd` takes it too; there, pass a stable function rather than an inline one — see [Keeping edits fast](./drag-and-drop.mdx#keeping-edits-fast).      |
-| `container`       | `HTMLElement \| null?`                | Deprecated: has no effect, and will be removed in the next major version.                                                                                                                                         |
 
 ### Replacing injected modules
 
@@ -243,7 +242,6 @@ Direct callers of `compile()` can call `clearCompilationCache()` from `@jbpark/l
 ### Other exports
 
 - **`Live.Error`** (`LiveError`) — the error display component `Live.Preview`'s `showError` renders compile/runtime errors through internally (`title`, `message`, `onReset` props). Exposed in case you want to render the same error UI yourself. (Unrelated to the property panel's own edit-validation errors, which surface through a `ui-kit` `Toast` instead.)
-- **`LiveRenderer`** — deprecated since 6.7 and removed in 7.0: an alias of `Live.Preview`/`LivePreview`, same component, same props. Use `LivePreview`.
 - **`useLiveHistory`** — the document with undo and redo across `Live.Dnd` and `Live.Editor`, and the Cmd/Ctrl+Z shortcuts. See [Undo and redo](./editor-mode.mdx#undo-and-redo). Also in `@jbpark/live-editor/provider`.
 - **`LiveProvider`** — the named export for what `Live` itself is (the shared-context provider). `import Live from '@jbpark/live-editor'` and `import { LiveProvider } from '@jbpark/live-editor'` are the same component.
 

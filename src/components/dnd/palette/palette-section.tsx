@@ -33,20 +33,6 @@ const PaletteSection = ({ section, children }: PaletteSectionProps) => {
   });
 };
 
-/** @deprecated Use `PaletteSectionDragState`. Removed in 7.0 (#805). */
-export type DraggableItemDragState = PaletteSectionDragState;
-
-/** @deprecated Use `PaletteSectionProps`, which takes `section`. Removed in 7.0 (#805). */
-export interface DraggableItemProps {
-  item: Section;
-  children: (drag: PaletteSectionDragState) => React.ReactNode;
-}
-
-/** @deprecated Use `Live.Dnd.PaletteSection`, which takes `section`. Removed in 7.0 (#805). */
-export const DraggableItem = ({ item, children }: DraggableItemProps) => (
-  <PaletteSection section={item}>{children}</PaletteSection>
-);
-
 // The built-in palette card, used by the palette and the drag overlay.
 interface DefaultPaletteSectionProps {
   section: Section;

@@ -397,26 +397,6 @@ describe('div props', () => {
     expect(ref.current).toBe(container.querySelector('#scanned'));
   });
 
-  it('keeps container out of the DOM', () => {
-    const consoleError = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
-    const { container } = render(
-      <ContextProvider>
-        <Preview
-          code={component('x')}
-          className="cls"
-          container={document.body}
-        />
-      </ContextProvider>,
-    );
-
-    expect(container.querySelector('.cls')!.hasAttribute('container')).toBe(
-      false,
-    );
-    expect(consoleError).not.toHaveBeenCalled();
-  });
-
   it('takes no children', () => {
     render(
       <ContextProvider>

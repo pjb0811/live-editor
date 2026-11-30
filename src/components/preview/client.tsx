@@ -27,7 +27,6 @@ const Client = ({
   dynamicTailwind = false,
   provider,
   // Kept out of the DOM; it has no effect.
-  container: _container,
   style,
   ref,
   // The remaining div props, for the outer wrapper in every branch (#721).
