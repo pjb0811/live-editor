@@ -223,12 +223,13 @@ export const useDndItems = (
   // outside the binding's limits. Below 1 without a `minItems` is left to
   // the AST functions, which refuse it with the usual error.
   const refuseCount = (length: number) => {
-    const description =
-      maxItems !== undefined && length > maxItems
-        ? messages.validation.maxItems(maxItems)
-        : minItems !== undefined && length < fewestItems
-          ? messages.validation.minItems(fewestItems)
-          : null;
+    let description: string | null = null;
+
+    if (maxItems !== undefined && length > maxItems) {
+      description = messages.validation.maxItems(maxItems);
+    } else if (minItems !== undefined && length < fewestItems) {
+      description = messages.validation.minItems(fewestItems);
+    }
 
     if (description === null) {
       return false;

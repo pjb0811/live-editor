@@ -68,14 +68,17 @@ const ObjectField = ({ binding, onNodeChange }: FieldProps) => {
       return;
     }
 
-    const edited =
-      isEditablePrimitive(next) && isEditablePrimitive(current)
-        ? setEditableValue(rawValue, [key], next)
-        : typeof next === 'string' &&
-            typeof current === 'object' &&
-            current !== null
-          ? setEditableSource(rawValue, [key], next)
-          : null;
+    let edited: string | null = null;
+
+    if (isEditablePrimitive(next) && isEditablePrimitive(current)) {
+      edited = setEditableValue(rawValue, [key], next);
+    } else if (
+      typeof next === 'string' &&
+      typeof current === 'object' &&
+      current !== null
+    ) {
+      edited = setEditableSource(rawValue, [key], next);
+    }
 
     if (edited !== null && edited !== rawValue) {
       onChange(edited);
@@ -115,37 +118,40 @@ const ObjectField = ({ binding, onNodeChange }: FieldProps) => {
         const val = objectValue[key];
         const isFunction =
           source !== undefined && isFunctionBindingSource(nested.type, source);
-        const nestedBinding: PanelBinding = isFunction
-          ? {
-              ...toBindingFields(nested),
-              type: 'function',
-              id,
-              value: source,
-              rawValue: source,
-              onChange: next => commitFunctionKey(key, nested.label, next),
-            }
-          : Object.hasOwn(objectValue, key)
-            ? {
-                ...toBindingFields(nested),
-                id,
-                value: val,
-                rawValue:
-                  typeof val === 'object' && val !== null
-                    ? (getEditableSource(rawValue, [key]) ??
-                      JSON.stringify(val))
-                    : String(val),
-                onChange: next => commitKey(key, next),
-              }
-            : // An expression that isn't a function, such as a call or an
-              // untyped reference: shown as written, on its own.
-              {
-                ...toBindingFields(nested),
-                id,
-                value: source,
-                rawValue: source ?? '',
-                canEditValue: false,
-                onChange: () => {},
-              };
+        let nestedBinding: PanelBinding;
+
+        if (isFunction) {
+          nestedBinding = {
+            ...toBindingFields(nested),
+            type: 'function',
+            id,
+            value: source,
+            rawValue: source,
+            onChange: next => commitFunctionKey(key, nested.label, next),
+          };
+        } else if (Object.hasOwn(objectValue, key)) {
+          nestedBinding = {
+            ...toBindingFields(nested),
+            id,
+            value: val,
+            rawValue:
+              typeof val === 'object' && val !== null
+                ? (getEditableSource(rawValue, [key]) ?? JSON.stringify(val))
+                : String(val),
+            onChange: next => commitKey(key, next),
+          };
+        } else {
+          // An expression that isn't a function, such as a call or an
+          // untyped reference: shown as written, on its own.
+          nestedBinding = {
+            ...toBindingFields(nested),
+            id,
+            value: source,
+            rawValue: source ?? '',
+            canEditValue: false,
+            onChange: () => {},
+          };
+        }
 
         return (
           <div key={key} className={styles.stack}>

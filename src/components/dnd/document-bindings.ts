@@ -36,19 +36,25 @@ export const resolveDocumentBindings = (
       const value =
         isFunction || !entry?.isLiteral ? entry?.source : entry.value;
 
+      // A literal shows its value; a function or another expression shows
+      // its source.
+      const showsValue =
+        entry !== undefined &&
+        entry.isLiteral &&
+        !isFunction &&
+        (typeof entry.value !== 'object' || entry.value === null);
+      let rawValue = '';
+
+      if (entry !== undefined) {
+        rawValue = showsValue ? String(entry.value) : entry.source;
+      }
+
       return {
         ...toBindingFields(binding),
         ...(isFunction && { type: 'function' as const }),
         id: name,
         value: value ?? '',
-        rawValue:
-          entry === undefined
-            ? ''
-            : entry.isLiteral &&
-                !isFunction &&
-                (typeof entry.value !== 'object' || entry.value === null)
-              ? String(entry.value)
-              : entry.source,
+        rawValue,
         // A key that isn't there, or holds an expression other than a
         // function, is shown but can't be edited from the panel.
         ...(!(entry && (entry.isLiteral || isFunction)) && {

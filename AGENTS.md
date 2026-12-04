@@ -115,7 +115,9 @@ live-editor/
 
 - 디렉토리명은 kebab-case (`error/`, `dnd/panel/` 등)
 - "그룹화된" 컴포넌트(하위 컴포넌트를 가진 부모, 예: `error/`, `editor/`, `frame/`)는 하위 컴포넌트마다 파일 하나만 감싼 서브 디렉토리를 만들지 않고 **같은 폴더 내 named file**로 둔다 (예: `error/boundary.tsx`, `editor/core.tsx`) — `ui-kit`의 `input/` 컴포넌트와 동일한 패턴. 폴더에 서로 다른 영역이 섞이면 기능 하위 폴더로 나눈다(예: `dnd/panel/`의 `items/`, `children/`, `fields/`, `selection/`)
-- `index.ts`는 그 파일들을 import해서 조합/재수출만 하는 얇은 **barrel**. 정적 프로퍼티로 합성되는 경우(`Editor.Core`, `Error.Boundary` 등)는 barrel에서 조합하고, 구현 파일(`error.tsx` 등)은 원래 export 식별자명을 그대로 유지 — barrel에서만 `import ErrorImpl from './error'`처럼 import 시점에 별칭을 준다
+- `index.ts`는 그 파일들을 import해서 조합/재수출만 하는 얇은 **barrel**. 정적 프로퍼티로 합성되는 경우(`Editor.Core`, `Error.Boundary` 등)는 barrel에서 조합하고, 구현 파일(`error.tsx` 등)은 원래 export 식별자명을 그대로 유지 — barrel에서만 import 시점에 별칭을 준다
+- 새로 쓰는 파일과 barrel은 **named export**로 쓴다(공유 `coding-style` 스킬 K2, F2). 별칭도 named import로 준다: `import { Error as ErrorImpl } from './error'`. 지금 default export인 파일(예: `error/error.tsx`, 그래서 barrel이 `import ErrorImpl from './error'`)은 그 파일을 고칠 때 바꾸되, export 방식 변경은 동작 변경과 다른 커밋으로 낸다
+- 공개 진입점의 default export는 다음 major 버전까지 유지한다. 루트의 `export default App`(`import Live from '@jbpark/live-editor'`)과 `./provider`, `./dnd`, `./editor`, `./preview`, `./error`의 `default`가 그렇다. 바꾸면 소비자의 import가 깨진다(K2 엣지 케이스). 내부 파일과 barrel은 각 subpath가 내보내는 이름이 그대로인 한 named로 옮겨도 된다
 - 정적으로 합성되지 않고 내부적으로만 쓰이거나 직접 subpath import되는 하위 파일(예: `editor/core.tsx`, `context/states.ts`)은 barrel을 거치지 않고 그대로 둔다
 - 일반 규칙과 기존 중첩 구조를 옮기는 절차는 공유 `coding-style` 스킬의 "F. 서브컴포넌트가 있는 컴포넌트의 파일 구조"를 따른다
 - 한 폴더에 서로 다른 화면 영역·기능의 파일이 평평하게 쌓이면 기능 단위 하위 폴더(`items/`, `fields/`)로 나눈다. `hooks/`·`utils/` 같은 기술 유형 폴더는 만들지 않고, 파일 하나만 감싸는 폴더도 만들지 않는다. `dnd/` 아래 기능 하위 폴더(`canvas/`, `state/`, `palette/`)는 배럴 없이 파일을 직접 import 하므로(2026-10 확인) 새 기능 폴더도 그렇게 둔다. 기존 폴더를 옮길 때는 import 관계로 나눈 안을 먼저 정하고, 배치만 바꾸는 커밋으로 낸다(공유 `coding-style` 스킬 I절)
@@ -232,14 +234,14 @@ pnpm --dir website build # 라이브러리·데모 선행 빌드 후 문서 빌�
 
 모든 pjb0811 저장소가 함께 쓰는 **결정**(언어, 트레일러, 코드 스타일 기본값 등)은 공개 저장소 [`pjb0811/skills`](https://github.com/pjb0811/skills)의 [`global/CLAUDE.md`](https://github.com/pjb0811/skills/blob/main/global/CLAUDE.md)에, **절차**는 같은 저장소의 전역 Claude Code 스킬에 있습니다. 둘을 설치하지 않은 에이전트는 이 파일의 요약을 따릅니다.
 
-| 스킬                                  | 용도                                                                                                                                                    |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `commit`, `pr`, `issue`               | 커밋 메시지, PR·이슈 본문                                                                                                                               |
-| `coding-style`                        | 컨벤션, 일괄 리네임, 주석(C), boolean 이름(D), 중괄호(E), 서브컴포넌트 구조(F), 빈 줄(G), 컴포넌트 내부 순서(H), 기능 단위 하위 폴더(I), 긴 클래스명(J) |
-| `changesets-release`, `publish-check` | 릴리스 흐름과 배포 전 점검                                                                                                                              |
-| `shared-library-first`                | 재사용 UI는 ui-kit, 훅은 use-hooks에 먼저 구현                                                                                                          |
-| `ref-verification`                    | 저장소 상태를 작업 트리가 아니라 git ref 기준으로 확인                                                                                                  |
-| `repo-settings`                       | 저장소 GitHub 설정(머지 방식, auto-merge, 기본 브랜치 ruleset)을 표준에 맞춤                                                                            |
+| 스킬                                  | 용도                                                                                                                                                                                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `commit`, `pr`, `issue`               | 커밋 메시지, PR·이슈 본문                                                                                                                                                                                                                                                       |
+| `coding-style`                        | 컨벤션, 일괄 리네임, 주석(C), boolean 이름(D), 중괄호(E), 서브컴포넌트 구조(F), 빈 줄(G), 컴포넌트 내부 순서(H), 기능 단위 하위 폴더(I), 긴 클래스명(J), 함수·export·타입 작성 방식(K: 화살표 함수, named export, props 구조 분해, enum 금지, `handleX` 핸들러, 중첩 삼항 금지) |
+| `changesets-release`, `publish-check` | 릴리스 흐름과 배포 전 점검                                                                                                                                                                                                                                                      |
+| `shared-library-first`                | 재사용 UI는 ui-kit, 훅은 use-hooks에 먼저 구현                                                                                                                                                                                                                                  |
+| `ref-verification`                    | 저장소 상태를 작업 트리가 아니라 git ref 기준으로 확인                                                                                                                                                                                                                          |
+| `repo-settings`                       | 저장소 GitHub 설정(머지 방식, auto-merge, 기본 브랜치 ruleset)을 표준에 맞춤                                                                                                                                                                                                    |
 
 ### 커밋 메시지
 
@@ -258,9 +260,9 @@ pnpm --dir website build # 라이브러리·데모 선행 빌드 후 문서 빌�
 
 ### 중괄호, 빈 줄, 컴포넌트 내부 순서
 
-이 저장소의 ESLint 설정(`eslint.config.js`)은 `curly`, `padding-line-between-statements`, 함수 컴포넌트 안의 순서를 정하지 않으므로(2026-10 확인), 새로 쓰거나 크게 고친 코드에는 아래 기본값을 적용합니다. 손대지 않은 코드는 이 이유만으로 고치지 않습니다.
+이 저장소의 ESLint 설정(`eslint.config.js`)은 `.ts`/`.tsx`에서 중괄호(`curly: ['error', 'all']`), 중첩 삼항(`no-nested-ternary`), `enum`(`no-restricted-syntax`)을 검사합니다(#819). `padding-line-between-statements`와 함수 컴포넌트 안의 순서는 정하지 않으므로(2026-12 확인), 새로 쓰거나 크게 고친 코드에는 아래 기본값을 적용합니다. 손대지 않은 코드는 이 이유만으로 고치지 않습니다.
 
-- `if`/`else`/`for`/`while` 본문은 한 줄이라도 중괄호로 감쌉니다.
+- `if`/`else`/`for`/`while` 본문은 한 줄이라도 중괄호로 감쌉니다. lint가 검사합니다.
 - 선언 뒤, 연속된 가드절 사이, `return` 앞(블록의 첫 문장이 아닐 때)에 빈 줄을 한 줄 넣습니다. 한 덩어리로 읽히는 문장은 붙여 둡니다.
 - 함수 컴포넌트와 커스텀 훅 안은 외부 훅(context, 커스텀 훅) → 상태·ref → 파생 값·`useMemo` → 핸들러·`useCallback` → 이펙트 → early return → JSX(훅은 값) 순서로 쓰고, 그룹 사이에 빈 줄을 둡니다. 모든 훅은 early return보다 앞에 두고, 의존성 배열에 넣는 값은 그보다 위에 선언합니다. 이 둘과 순서가 부딪히면 이 둘이 우선입니다.
 

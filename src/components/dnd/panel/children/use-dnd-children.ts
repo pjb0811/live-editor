@@ -34,12 +34,13 @@ const producedBy = (
     return revision => revision === moved;
   }
 
-  const added =
-    action.type === 'append'
-      ? 1
-      : action.type === 'duplicate'
-        ? action.indices.length
-        : 0;
+  let added = 0;
+
+  if (action.type === 'append') {
+    added = 1;
+  } else if (action.type === 'duplicate') {
+    added = action.indices.length;
+  }
 
   return revision => {
     const next = JSON.parse(revision) as string[];
