@@ -151,12 +151,12 @@ export const useDndKeyboard = ({
   // the panel follows. Outside a drag only: during one, dnd-kit owns them.
   const onNavigate = (fromId: string, to: SectionNavigation) => {
     const from = sections.findIndex(section => section.id === fromId);
-    const index =
-      to === 'first'
-        ? 0
-        : to === 'last'
-          ? sections.length - 1
-          : from + (to === 'next' ? 1 : -1);
+    const index = {
+      first: 0,
+      last: sections.length - 1,
+      next: from + 1,
+      previous: from - 1,
+    }[to];
     const target = sections[index];
 
     if (from < 0 || !target || target.id === fromId) {

@@ -423,12 +423,16 @@ const readNodeBindingInfo = (
   // Its own `data-binding` first, even an empty one (how an element opts
   // out), then its `data-binding-key`, then its component's entry
   // (#509, #513).
+  let ownBindings: ReturnType<typeof parseBinding> | undefined;
+
+  if (bindingExpr) {
+    ownBindings = parseBindingExpression(bindingExpr);
+  } else if (bindingAttr) {
+    ownBindings = parseBinding(bindingAttr.value);
+  }
+
   const bindings = resolveBindings(
-    bindingExpr
-      ? parseBindingExpression(bindingExpr)
-      : bindingAttr
-        ? parseBinding(bindingAttr.value)
-        : undefined,
+    ownBindings,
     keyAttr && (keyAttr.isStringLiteral ? keyAttr.value : null),
     tagName,
     options,

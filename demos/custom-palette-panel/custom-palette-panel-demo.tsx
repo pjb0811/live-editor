@@ -668,6 +668,52 @@ const MyPanel = ({ mode }: { mode: PanelMode }) => {
         const useTextarea =
           isMultiline || (!entries && binding.rawValue.length > 120);
 
+        // The control for this binding: the structural editor, a form
+        // for a parsed value, a slider, a select, a textarea, or a text
+        // field, in that order.
+        let control: React.ReactNode;
+
+        if (isStructural) {
+          control = (
+            <StructuralField
+              binding={binding}
+              onNodeChange={onNodeChange}
+              headless={mode === 'headless'}
+            />
+          );
+        } else if (entries) {
+          control = <ParsedValueEditor binding={binding} entries={entries} />;
+        } else if (binding.widget?.type === 'slider') {
+          control = <SliderField binding={binding} />;
+        } else if (binding.options) {
+          control = (
+            <select
+              className="w-full rounded border border-gray-300 px-2 py-1
+                text-sm"
+              value={binding.rawValue}
+              onChange={e => binding.onChange(e.target.value)}
+            >
+              {binding.options.map(option => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          );
+        } else if (useTextarea) {
+          control = (
+            <textarea
+              className="w-full rounded border border-gray-300 px-2 py-1
+                text-sm"
+              rows={3}
+              defaultValue={binding.rawValue}
+              onBlur={e => binding.onChange(e.target.value)}
+            />
+          );
+        } else {
+          control = <ValidatedField binding={binding} />;
+        }
+
         return (
           <label
             key={`${binding.id}-${binding.property}-${index}`}
@@ -676,40 +722,7 @@ const MyPanel = ({ mode }: { mode: PanelMode }) => {
             <span className="text-xs font-semibold text-gray-700">
               {binding.label}
             </span>
-            {isStructural ? (
-              <StructuralField
-                binding={binding}
-                onNodeChange={onNodeChange}
-                headless={mode === 'headless'}
-              />
-            ) : entries ? (
-              <ParsedValueEditor binding={binding} entries={entries} />
-            ) : binding.widget?.type === 'slider' ? (
-              <SliderField binding={binding} />
-            ) : binding.options ? (
-              <select
-                className="w-full rounded border border-gray-300 px-2 py-1
-                  text-sm"
-                value={binding.rawValue}
-                onChange={e => binding.onChange(e.target.value)}
-              >
-                {binding.options.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            ) : useTextarea ? (
-              <textarea
-                className="w-full rounded border border-gray-300 px-2 py-1
-                  text-sm"
-                rows={3}
-                defaultValue={binding.rawValue}
-                onBlur={e => binding.onChange(e.target.value)}
-              />
-            ) : (
-              <ValidatedField binding={binding} />
-            )}
+            {control}
           </label>
         );
       })}

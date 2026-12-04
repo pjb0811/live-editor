@@ -105,15 +105,21 @@ export const useInspectorState = ({
     onNodePick?.(pick);
   };
 
+  // The picker's hover box while picking, otherwise the field's element.
+  // `fieldRect` is only read while a field points somewhere, so a stale box
+  // from the last target never shows.
+  let highlightRect = inspecting ? hoverRect : null;
+
+  if (!inspecting && fieldTarget) {
+    highlightRect = fieldRect;
+  }
+
   return {
     inspector,
     inspecting,
     onInspectMove,
     onInspectPick,
     onInspectLeave: () => setHoverRect(null),
-    // The picker's hover box while picking, otherwise the field's element.
-    // `fieldRect` is only read while a field points somewhere, so a stale
-    // box from the last target never shows.
-    highlightRect: inspecting ? hoverRect : fieldTarget ? fieldRect : null,
+    highlightRect,
   };
 };
