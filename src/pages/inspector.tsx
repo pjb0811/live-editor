@@ -255,15 +255,17 @@ const Inspector = () => {
 
   // `uiKitFields` for the rich controls, then the annotation around
   // whichever control renders.
-  const renderField: DndRenderField | undefined = options.annotateFields
-    ? (props, builtin) =>
-        annotate(
-          props,
-          (options.useUiKitFields && uiKitFields(props, builtin)) || builtin,
-        )
-    : options.useUiKitFields
-      ? uiKitFields
-      : undefined;
+  let renderField: DndRenderField | undefined = options.useUiKitFields
+    ? uiKitFields
+    : undefined;
+
+  if (options.annotateFields) {
+    renderField = (props, builtin) =>
+      annotate(
+        props,
+        (options.useUiKitFields && uiKitFields(props, builtin)) || builtin,
+      );
+  }
 
   const modeSwitch = <ModeSwitch value={mode} onChange={setMode} />;
 

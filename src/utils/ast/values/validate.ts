@@ -93,7 +93,11 @@ const compareToBound = (value: string, bound: string) => {
   const a = value.slice(0, length);
   const b = bound.slice(0, length);
 
-  return a < b ? -1 : a > b ? 1 : 0;
+  if (a === b) {
+    return 0;
+  }
+
+  return a < b ? -1 : 1;
 };
 
 // A basic `local@domain.tld` check: no spaces, one `@`, a dot in the domain.

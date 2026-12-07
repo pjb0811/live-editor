@@ -46,6 +46,18 @@ export default tseslint.config([
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-misused-promises': 'error',
       '@typescript-eslint/await-thenable': 'error',
+      // The shared coding-style rules lint can check: braces on every
+      // block (section E), no nested ternaries and no `enum` (section K,
+      // #819).
+      curly: ['error', 'all'],
+      'no-nested-ternary': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'TSEnumDeclaration',
+          message: 'Use a union of string literals or an `as const` object.',
+        },
+      ],
     },
   },
 ]);

@@ -200,11 +200,11 @@ const BuiltinField = ({ binding, onNodeChange }: FieldProps) => {
           className={styles.control}
           onChange={e => setText(e.target.value)}
           placeholder={
-            kind === 'url'
-              ? messages.panel.urlPlaceholder
-              : kind === 'email'
-                ? messages.panel.emailPlaceholder
-                : messages.panel.telPlaceholder
+            {
+              url: messages.panel.urlPlaceholder,
+              email: messages.panel.emailPlaceholder,
+              tel: messages.panel.telPlaceholder,
+            }[kind]
           }
           onBlur={e => validateAndCommit(e.target.value.trim())}
         />
