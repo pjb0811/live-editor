@@ -357,17 +357,20 @@ without it.
   `onDragEnd` turns it into `add`, and a canvas drag into `reorder`. `canvas/overlay.tsx` renders the dragged section.
 - **The panel** (`panel/panel.tsx`) groups `bindings` by element and renders a
   `Field` for each. `Field` asks `renderField` first, then falls back to
-  `BuiltinField`, which switches on `getFieldKind`. The object, `items` and
-  `children` editors render `Field` again for each nested value, so
-  `field.tsx` and `object-field.tsx`, `field.tsx` and `items/items.tsx`, and
-  `field.tsx`, `children/children.tsx` and `element-fields.tsx`, import each
-  other on purpose: a field holding fields is recursion, and passing `Field`
+  `BuiltinField`, which holds the field's input state (`useFieldState`) and
+  renders the control `getFieldKind` picks from the table in
+  `field-controls.tsx`, one control per `FieldKind` (#827). Leaf controls are
+  files in `fields/`. The object, `items` and `children` editors render
+  `Field` again for each nested value, so `field.tsx`, `field-controls.tsx`
+  and `object-field.tsx`, `items/items.tsx`, or `children/children.tsx` and
+  `element-fields.tsx`, import each other on purpose: a field holding fields is recursion, and passing `Field`
   in through a prop or context would only hide it (#805). These are the only
   import cycles in `src`. Types that only describe data live apart from the
   components and hooks to keep it that way: `FieldProps` in `panel/types.ts`,
   the `useDndItems` types in `panel/items/types.ts`. `field.tsx`,
-  `object-field.tsx` and `element-fields.tsx` stay at the root of `panel/` for
-  this reason, so the leaf controls in `fields/` never import `Field`.
+  `field-controls.tsx`, `object-field.tsx` and `element-fields.tsx` stay at
+  the root of `panel/` for this reason, so the leaf controls in `fields/` never
+  import `Field`.
 
 ## The AST layer
 
@@ -457,7 +460,7 @@ provider to unmount clears them (`utils/editor-caches.ts`).
 | You want to...                                            | Start in                                                                                                                                 |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Support a new authored syntax in a field                  | `utils/ast/write/edit-source.ts` and `update.ts` (write) and `read/extract.ts` / `values/value.ts` (read); then the Editable Syntax page |
-| Add a binding `type` or change which control a field gets | `BINDING_TYPES` in `utils/ast/types.ts`, `panel/fields/field-kind.ts`, `panel/field.tsx`                                                 |
+| Add a binding `type` or change which control a field gets | `BINDING_TYPES` in `utils/ast/types.ts`, `panel/fields/field-kind.ts`, `panel/field-controls.tsx` and a control in `panel/fields/`       |
 | Change what a section operation does                      | `utils/ast/document/commands.ts` (the edit), `dnd/state/use-section-document.ts` (selection after it)                                    |
 | Change how panel edits commit                             | `commitChanges` in `dnd/state/use-section-editing.ts`                                                                                    |
 | Change array or children editing                          | `panel/items/use-dnd-items.ts` / `children/use-dnd-children.ts`, `utils/ast/structure/items.ts` / `children.ts`                          |
