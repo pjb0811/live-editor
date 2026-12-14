@@ -313,7 +313,10 @@ the element's JSX children.
 `components/dnd/dnd.tsx` only assembles (#805). `useDndEngine`
 (`state/use-dnd-engine.ts`) does everything that isn't markup: it calls the
 hooks that hold state, runs the one set of actions, and builds the plain data
-objects the regions read. `dnd.tsx` puts them in context and places the drag
+objects the regions read with the functions in `state/region-apis.ts`
+(`createPaletteApi`, `createPanelApi`, `createSectionsApi`,
+`createDocumentApi`), so what each region gets is testable without rendering
+`Live.Dnd` (#827). `dnd.tsx` puts them in context and places the drag
 context, the regions and the drag overlay. The canvas markup is
 `canvas/canvas-content.tsx`.
 
@@ -331,6 +334,7 @@ Dnd (dnd.tsx)                    assembles; no state, no API objects
    ├─ useSectionEditing    fields memo (read path) and commitChanges (② above)
    │
    └─ regions = { palette, panel, sections, document, inspector, layout state }
+                           palette, panel, sections, document from region-apis.ts
 
 Contexts dnd.tsx provides:
 ├─ DndRegionContext        regions + canvas (<CanvasContent>) → useDndPalette / useDndPanel /

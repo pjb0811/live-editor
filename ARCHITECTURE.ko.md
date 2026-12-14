@@ -220,7 +220,7 @@ extractSections              → Section[] { id, name, code }
 
 ## `Live.Dnd` 내부
 
-`components/dnd/dnd.tsx`는 조립만 합니다(#805). 마크업이 아닌 일은 모두 `useDndEngine`(`state/use-dnd-engine.ts`)이 합니다. 상태를 가진 훅들을 부르고, 동작 한 벌을 실행하고, 영역들이 읽는 평범한 데이터 객체를 만듭니다. `dnd.tsx`는 그것을 context에 넣고 드래그 context, 영역, 드래그 오버레이를 배치합니다. 캔버스 마크업은 `canvas/canvas-content.tsx`에 있습니다.
+`components/dnd/dnd.tsx`는 조립만 합니다(#805). 마크업이 아닌 일은 모두 `useDndEngine`(`state/use-dnd-engine.ts`)이 합니다. 상태를 가진 훅들을 부르고, 동작 한 벌을 실행하고, 영역들이 읽는 평범한 데이터 객체를 `state/region-apis.ts`의 함수(`createPaletteApi`, `createPanelApi`, `createSectionsApi`, `createDocumentApi`)로 만듭니다. 그래서 각 영역이 받는 것을 `Live.Dnd`를 렌더하지 않고 테스트할 수 있습니다(#827). `dnd.tsx`는 그것을 context에 넣고 드래그 context, 영역, 드래그 오버레이를 배치합니다. 캔버스 마크업은 `canvas/canvas-content.tsx`에 있습니다.
 
 ```text
 Dnd (dnd.tsx)                    조립만 함. 상태도 API 객체 생성도 없음
@@ -236,6 +236,7 @@ Dnd (dnd.tsx)                    조립만 함. 상태도 API 객체 생성도 �
    ├─ useSectionEditing    fields memo(읽기 경로)와 commitChanges(위의 ②)
    │
    └─ regions = { palette, panel, sections, document, inspector, 레이아웃 상태 }
+                           palette, panel, sections, document는 region-apis.ts가 만듦
 
 dnd.tsx가 제공하는 context:
 ├─ DndRegionContext        regions + canvas(<CanvasContent>) → useDndPalette / useDndPanel /
