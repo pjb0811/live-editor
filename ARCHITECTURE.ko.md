@@ -214,7 +214,7 @@ extractSections              → Section[] { id, name, code }
 
 어떤 값은 그 자체로 구조를 가집니다. `items` 값은 배열 리터럴이라 행을 이동·복제·추가·삭제할 수 있고, `children` 값은 요소의 JSX 자식입니다.
 
-- **`useDndItems`**(`components/dnd/panel/items/use-dnd-items.ts`)는 배열을 파싱하고(`items-source.ts`), 편집을 거쳐도 유지되는 식별자(`item-identity.ts`)와 패널 바인딩(`item-bindings.ts`)을 각 행에 주고, 각 동작을 배열 소스의 편집으로 바꿉니다(`utils/ast/structure/items.ts`, `array-source.ts`). 새 배열 소스는 바인딩의 `onChange`, 즉 ② 단계로 갑니다.
+- **`useDndItems`**(`components/dnd/panel/items/use-dnd-items.ts`)는 배열을 파싱하고(`items-source.ts`), 편집을 거쳐도 유지되는 식별자(`item-identity.ts`)와 패널 바인딩(`item-bindings.ts`)을 각 행에 주고, 각 동작을 배열 소스의 편집으로 바꿉니다(`utils/ast/structure/items.ts`, `array-source.ts`). 각 동작이 하는 일은 `item-transitions.ts`의 순수 함수로, 배열·항목 id·선택의 스냅숏을 받아 다음 스냅숏이나 거절 사유를 돌려줍니다(#827). Hook에는 그 둘레의 React 상태만 남습니다: 같은 tick의 스냅숏, 렌더 사이의 식별자, 오류 보고, 커밋. 새 배열 소스는 바인딩의 `onChange`, 즉 ② 단계로 갑니다.
 - **`useDndChildren`**(`components/dnd/panel/children/use-dnd-children.ts`)는 동작(이동, 복제, 삭제, 추가)과 대상을 기술해서 `children` property의 값으로 ② 단계에 보냅니다. `update()`는 이것을 `editChildrenSource`(`utils/ast/structure/children.ts`)에 넘기고, 이 함수는 현재 소스와 대조한 뒤에 적용합니다.
 - **중첩 바인딩.** 배열 항목 안의 JSX(`{ label: <b data-id="x" ... /> }`)는 최상위 `extract()`에 보이지 않습니다. `extract()`는 속성 값 안으로 들어가지 않기 때문입니다. Items 편집기가 그 JSX를 다시 extract하고, 그 필드를 `data-id`로 `onNodeChange`를 통해 commit합니다(#308).
 
@@ -312,16 +312,16 @@ code ─► compile(code, modules)          utils/compile.ts
 
 ## 자주 하는 변경은 어디서 시작하나
 
-| 하고 싶은 것                          | 시작할 곳                                                                                                                        |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 필드에서 새 작성 문법 지원            | `utils/ast/write/edit-source.ts`와 `update.ts`(쓰기), `read/extract.ts` / `values/value.ts`(읽기), 그다음 Editable Syntax 페이지 |
-| 바인딩 `type` 추가나 필드 컨트롤 변경 | `utils/ast/types.ts`의 `BINDING_TYPES`, `panel/fields/field-kind.ts`, `panel/field-controls.tsx`와 `panel/fields/`의 컨트롤      |
-| 섹션 작업의 동작 변경                 | `utils/ast/document/commands.ts`(편집), `dnd/state/use-section-document.ts`(편집 후 선택)                                        |
-| 패널 편집의 commit 방식 변경          | `dnd/state/use-section-editing.ts`의 `commitChanges`                                                                             |
-| 배열이나 children 편집 변경           | `panel/items/use-dnd-items.ts` / `children/use-dnd-children.ts`, `utils/ast/structure/items.ts` / `children.ts`                  |
-| 커스텀 패널에 무언가 공개             | `dnd/types.ts`의 `DndPanel`, 그다음 `dnd/index.ts`와 공개 API 스냅샷                                                             |
-| 미리보기 격리나 크기 조절 변경        | `components/frame/`                                                                                                              |
-| UI 문구 추가                          | `components/context/messages.ts`와 한국어 세트                                                                                   |
+| 하고 싶은 것                          | 시작할 곳                                                                                                                               |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 필드에서 새 작성 문법 지원            | `utils/ast/write/edit-source.ts`와 `update.ts`(쓰기), `read/extract.ts` / `values/value.ts`(읽기), 그다음 Editable Syntax 페이지        |
+| 바인딩 `type` 추가나 필드 컨트롤 변경 | `utils/ast/types.ts`의 `BINDING_TYPES`, `panel/fields/field-kind.ts`, `panel/field-controls.tsx`와 `panel/fields/`의 컨트롤             |
+| 섹션 작업의 동작 변경                 | `utils/ast/document/commands.ts`(편집), `dnd/state/use-section-document.ts`(편집 후 선택)                                               |
+| 패널 편집의 commit 방식 변경          | `dnd/state/use-section-editing.ts`의 `commitChanges`                                                                                    |
+| 배열이나 children 편집 변경           | `panel/items/use-dnd-items.ts` (`item-transitions.ts`) / `children/use-dnd-children.ts`, `utils/ast/structure/items.ts` / `children.ts` |
+| 커스텀 패널에 무언가 공개             | `dnd/types.ts`의 `DndPanel`, 그다음 `dnd/index.ts`와 공개 API 스냅샷                                                                    |
+| 미리보기 격리나 크기 조절 변경        | `components/frame/`                                                                                                                     |
+| UI 문구 추가                          | `components/context/messages.ts`와 한국어 세트                                                                                          |
 
 패키지가 export하는 것이 바뀌면 `.github/scripts/api-surface.snapshot.json`도 갱신합니다(`pnpm check-api-surface --update`).
 
