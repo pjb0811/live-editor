@@ -292,8 +292,12 @@ the element's JSX children.
 - **`useDndItems`** (`components/dnd/panel/items/use-dnd-items.ts`) parses the array
   (`items-source.ts`), gives each row a stable identity across edits
   (`item-identity.ts`) and its panel bindings (`item-bindings.ts`), and turns
-  each action into an edit of the array's source (`utils/ast/structure/items.ts`, `array-source.ts`). The new
-  array source goes to the binding's `onChange`, which is level ②.
+  each action into an edit of the array's source (`utils/ast/structure/items.ts`, `array-source.ts`).
+  What each action does is a pure function in `item-transitions.ts`: a snapshot
+  of the array, its item ids and the selection in, the next snapshot or a
+  refusal out (#827). The hook keeps only the React state around them: the
+  same-tick snapshot, identity across renders, error reporting and the commit.
+  The new array source goes to the binding's `onChange`, which is level ②.
 - **`useDndChildren`** (`components/dnd/panel/children/use-dnd-children.ts`) describes
   the action (move, duplicate, delete, add) and its targets, and sends that to
   level ② as the `children` property's value. `update()` hands it to
@@ -463,7 +467,7 @@ provider to unmount clears them (`utils/editor-caches.ts`).
 | Add a binding `type` or change which control a field gets | `BINDING_TYPES` in `utils/ast/types.ts`, `panel/fields/field-kind.ts`, `panel/field-controls.tsx` and a control in `panel/fields/`       |
 | Change what a section operation does                      | `utils/ast/document/commands.ts` (the edit), `dnd/state/use-section-document.ts` (selection after it)                                    |
 | Change how panel edits commit                             | `commitChanges` in `dnd/state/use-section-editing.ts`                                                                                    |
-| Change array or children editing                          | `panel/items/use-dnd-items.ts` / `children/use-dnd-children.ts`, `utils/ast/structure/items.ts` / `children.ts`                          |
+| Change array or children editing                          | `panel/items/use-dnd-items.ts` (`item-transitions.ts`) / `children/use-dnd-children.ts`, `utils/ast/structure/items.ts` / `children.ts`  |
 | Expose something to custom panels                         | `DndPanel` in `dnd/types.ts`, then `dnd/index.ts` and the public API snapshot                                                            |
 | Change preview isolation or sizing                        | `components/frame/`                                                                                                                      |
 | Add UI text                                               | `components/context/messages.ts` and the Korean set                                                                                      |
