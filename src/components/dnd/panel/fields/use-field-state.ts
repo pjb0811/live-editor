@@ -92,3 +92,5 @@ export const useFieldState = (binding: PanelBinding) => {
     validateAndCommit,
   };
 };
+
+export type FieldState = ReturnType<typeof useFieldState>;

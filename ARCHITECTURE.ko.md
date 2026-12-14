@@ -252,7 +252,7 @@ dnd.tsx가 제공하는 context:
 - **컴포넌트가 아니라 데이터를 넘깁니다.** 기본 팔레트와 패널도 커스텀 구현과 똑같이 `useDndPalette()`, `useDndPanel()`로 읽습니다. 그래서 공개 API가 기본 구현이 쓰는 것보다 뒤처질 수 없습니다(#237).
 - **영역은 배치만 담당합니다.** `Live.Dnd.Palette`, `Canvas`, `Panel`(`layout.tsx`)은 영역의 내용을 필요한 컨테이너로 감쌀 뿐입니다. 커스텀 레이아웃은 자기 `children`을 넘기고, 드래그 context 안이라면 어디든 배치할 수 있습니다.
 - **드래그 앤 드롭**은 `@dnd-kit`입니다. 팔레트 섹션은 `palette/palette-drag.ts`의 드래그 데이터를 싣고, 모든 곳이 이를 `paletteSectionOf`로 읽습니다. `onDragEnd`가 이를 `add`로, 캔버스 안의 드래그는 `reorder`로 바꿉니다. 끌고 있는 섹션은 `canvas/overlay.tsx`가 그립니다.
-- **패널**(`panel/panel.tsx`)은 `bindings`를 요소별로 묶고 각각 `Field`를 그립니다. `Field`는 먼저 `renderField`에 묻고, 없으면 `getFieldKind`로 분기하는 `BuiltinField`를 씁니다. 객체, `items`, `children` 편집기는 중첩된 값마다 `Field`를 다시 그리므로, `field.tsx`와 `object-field.tsx`, `field.tsx`와 `items/items.tsx`, 그리고 `field.tsx`, `children/children.tsx`, `element-fields.tsx`는 서로를 일부러 import합니다. 필드 안에 필드가 있는 것은 재귀이고, `Field`를 prop이나 context로 넘기면 그 재귀가 가려질 뿐입니다(#805). `src`의 import 순환은 이것뿐이며, 데이터만 설명하는 타입은 컴포넌트·Hook과 따로 두어 순환이 늘지 않게 합니다: `FieldProps`는 `panel/types.ts`, `useDndItems`의 타입은 `panel/items/types.ts`에 있습니다. 같은 이유로 `field.tsx`, `object-field.tsx`, `element-fields.tsx`는 `panel/` 루트에 두어, `fields/`의 말단 컨트롤은 `Field`를 import하지 않습니다.
+- **패널**(`panel/panel.tsx`)은 `bindings`를 요소별로 묶고 각각 `Field`를 그립니다. `Field`는 먼저 `renderField`에 묻고, 없으면 `BuiltinField`를 씁니다. `BuiltinField`는 필드의 입력 상태(`useFieldState`)를 갖고, `getFieldKind`가 고른 종류의 컨트롤을 `field-controls.tsx`의 표에서 꺼내 그립니다. `FieldKind`마다 컨트롤이 하나씩 있고(#827), 말단 컨트롤은 `fields/`의 파일입니다. 객체, `items`, `children` 편집기는 중첩된 값마다 `Field`를 다시 그리므로, `field.tsx`, `field-controls.tsx`와 `object-field.tsx`, `items/items.tsx`, 또는 `children/children.tsx`, `element-fields.tsx`는 서로를 일부러 import합니다. 필드 안에 필드가 있는 것은 재귀이고, `Field`를 prop이나 context로 넘기면 그 재귀가 가려질 뿐입니다(#805). `src`의 import 순환은 이것뿐이며, 데이터만 설명하는 타입은 컴포넌트·Hook과 따로 두어 순환이 늘지 않게 합니다: `FieldProps`는 `panel/types.ts`, `useDndItems`의 타입은 `panel/items/types.ts`에 있습니다. 같은 이유로 `field.tsx`, `field-controls.tsx`, `object-field.tsx`, `element-fields.tsx`는 `panel/` 루트에 두어, `fields/`의 말단 컨트롤은 `Field`를 import하지 않습니다.
 
 ## AST 계층
 
@@ -315,7 +315,7 @@ code ─► compile(code, modules)          utils/compile.ts
 | 하고 싶은 것                          | 시작할 곳                                                                                                                        |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | 필드에서 새 작성 문법 지원            | `utils/ast/write/edit-source.ts`와 `update.ts`(쓰기), `read/extract.ts` / `values/value.ts`(읽기), 그다음 Editable Syntax 페이지 |
-| 바인딩 `type` 추가나 필드 컨트롤 변경 | `utils/ast/types.ts`의 `BINDING_TYPES`, `panel/fields/field-kind.ts`, `panel/field.tsx`                                          |
+| 바인딩 `type` 추가나 필드 컨트롤 변경 | `utils/ast/types.ts`의 `BINDING_TYPES`, `panel/fields/field-kind.ts`, `panel/field-controls.tsx`와 `panel/fields/`의 컨트롤      |
 | 섹션 작업의 동작 변경                 | `utils/ast/document/commands.ts`(편집), `dnd/state/use-section-document.ts`(편집 후 선택)                                        |
 | 패널 편집의 commit 방식 변경          | `dnd/state/use-section-editing.ts`의 `commitChanges`                                                                             |
 | 배열이나 children 편집 변경           | `panel/items/use-dnd-items.ts` / `children/use-dnd-children.ts`, `utils/ast/structure/items.ts` / `children.ts`                  |
