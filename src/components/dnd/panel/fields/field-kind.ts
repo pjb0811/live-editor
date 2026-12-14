@@ -36,12 +36,28 @@ export type FieldKind =
   | 'email'
   | 'tel'
   | 'number'
+  // A class string with `widget: { type: 'layout' }`: display, direction,
+  // alignment, gap, padding and grid columns as Tailwind classes (#823).
+  | 'layout'
   | 'text';
 
 export type FieldKindBinding = Pick<
   PanelBinding,
-  'property' | 'type' | 'value' | 'options' | 'optionsOnly' | 'canEditValue'
+  | 'property'
+  | 'type'
+  | 'value'
+  | 'options'
+  | 'optionsOnly'
+  | 'canEditValue'
+  | 'widget'
 >;
+
+// A plain `className="..."` value, or none yet. A string or template literal
+// inside braces (`{"..."}`, `` {`...`} ``) arrives as its source, quotes
+// included, so it isn't a class string the layout control can rewrite.
+const isClassString = (value: unknown): boolean =>
+  value === undefined ||
+  (typeof value === 'string' && !/^(["'`])[\s\S]*\1$/.test(value));
 
 const isColorProperty = (property: string): boolean =>
   property.toLowerCase().includes('color');
@@ -53,6 +69,12 @@ export const getFieldKind = (binding: FieldKindBinding): FieldKind => {
 
   if (binding.canEditValue === false) {
     return 'readonly';
+  }
+
+  // The one widget the built-in panel draws itself. Any other widget name is
+  // left to a custom panel, as before (#823).
+  if (binding.widget?.type === 'layout' && isClassString(value)) {
+    return 'layout';
   }
 
   // A closed list is always a select, whatever the current value (#769).

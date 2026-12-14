@@ -1094,3 +1094,76 @@ describe('Field object with function keys', () => {
     ).toEqual(['Go']);
   });
 });
+
+// The layout control on a class string (#823).
+describe('Field layout bindings', () => {
+  const layoutBinding = (classes: string, onChange = vi.fn()) =>
+    binding({
+      label: 'Layout',
+      property: 'className',
+      value: classes,
+      rawValue: classes,
+      widget: { type: 'layout' },
+      onChange,
+    });
+
+  it('shows each setting the classes make, and none for the rest', () => {
+    render(
+      <Field binding={layoutBinding('flex items-center gap-4 rounded')} />,
+    );
+
+    expect(screen.getByLabelText('Display')).toHaveProperty('value', 'flex');
+    expect(screen.getByLabelText('Align items')).toHaveProperty(
+      'value',
+      'center',
+    );
+    expect(screen.getByLabelText('Gap')).toHaveProperty('value', '4');
+    expect(screen.getByLabelText('Justify content')).toHaveProperty(
+      'value',
+      '',
+    );
+  });
+
+  it('commits the classes with only the changed setting replaced', () => {
+    const onChange = vi.fn();
+
+    render(
+      <Field
+        binding={layoutBinding('flex md:gap-8 gap-4 rounded', onChange)}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText('Gap'), { target: { value: '6' } });
+    fireEvent.change(screen.getByLabelText('Justify content'), {
+      target: { value: 'between' },
+    });
+
+    expect(onChange.mock.calls).toEqual([
+      ['flex md:gap-8 gap-6 rounded'],
+      ['flex md:gap-8 gap-4 rounded justify-between'],
+    ]);
+  });
+
+  it('clears a setting with "Not set", and shows an arbitrary value as current', () => {
+    const onChange = vi.fn();
+
+    render(<Field binding={layoutBinding('grid gap-[13px]', onChange)} />);
+
+    const gap = screen.getByLabelText('Gap');
+
+    expect(gap).toHaveProperty('value', '[13px]');
+    expect(screen.getByRole('option', { name: /\[13px\]/ })).toHaveProperty(
+      'disabled',
+      true,
+    );
+
+    fireEvent.change(gap, { target: { value: '' } });
+
+    expect(onChange).toHaveBeenCalledWith('grid');
+  });
+
+  it('names the group by the field label', () => {
+    render(<Field binding={layoutBinding('')} />);
+
+    expect(screen.getByRole('group', { name: 'Layout' })).not.toBeNull();
+  });
+});

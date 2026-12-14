@@ -60,6 +60,7 @@ import { Config, koKR } from '@jbpark/ui-kit';
 | `section`       | The section toolbar on the canvas and the panel header: move, duplicate, delete.                                |
 | `canvas`        | Empty states, the drop zone, the element picker, the mobile Drawers, the pane resize handles, the stale banner. |
 | `panel`         | The panel's notices, placeholders and the fallback validation message.                                          |
+| `layout`        | The layout control of a `widget: { type: 'layout' }` binding. See [Data Binding](./data-binding.mdx#layout-classes). |
 | `items`         | The built-in editor for an array value.                                                                         |
 | `children`      | The built-in editor for child elements.                                                                         |
 | `selection`     | The bar shown while items or children are selected.                                                             |
@@ -167,6 +168,19 @@ export const koMessages: LiveMessages = {
     uploadingImage: '업로드 중…',
     currentValue: value => `현재 값: ${value}`,
     documentSettings: '문서',
+  },
+  layout: {
+    display: '표시 방식',
+    direction: '방향',
+    wrap: '줄바꿈',
+    align: '세로 정렬',
+    justify: '가로 배치',
+    gap: '간격',
+    padding: '안쪽 여백',
+    paddingX: '좌우 여백',
+    paddingY: '상하 여백',
+    columns: '그리드 열',
+    unset: '지정 안 함',
   },
   items: {
     heading: count => `항목 (${count})`,

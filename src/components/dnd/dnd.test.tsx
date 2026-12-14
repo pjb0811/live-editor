@@ -2171,6 +2171,76 @@ describe('one action per operation', () => {
   });
 });
 
+// The layout control through the built-in panel: one select changes one
+// class, and nothing else in the document (#823).
+describe('layout bindings', () => {
+  const sectionWith = (className: string) =>
+    documentWith(
+      `<section data-id="s1" data-name="Hero"><div data-id="box" ${className} data-binding={[{ label: 'Layout', property: 'className', widget: { type: 'layout' } }]}>x</div></section>`,
+    );
+
+  const renderLayout = (code: string) => {
+    const onChange = vi.fn();
+    const utils = render(
+      <PreviewContext.Provider value={{ code: '', setCode: vi.fn() }}>
+        <Dnd value={code} onChange={onChange}>
+          <Canvas />
+          <Panel />
+        </Dnd>
+      </PreviewContext.Provider>,
+    );
+
+    act(() =>
+      utils.container
+        .querySelector<HTMLElement>('[aria-roledescription="sortable"]')!
+        .click(),
+    );
+
+    return { ...utils, onChange };
+  };
+
+  it('replaces only the changed class in the className string', () => {
+    const code = sectionWith('className="flex items-center gap-4 rounded-lg"');
+    const { onChange, getByLabelText } = renderLayout(code);
+
+    fireEvent.change(getByLabelText('Gap'), { target: { value: '8' } });
+
+    expect(onChange.mock.calls.at(-1)![0]).toBe(
+      code.replace('gap-4 rounded-lg', 'gap-8 rounded-lg'),
+    );
+  });
+
+  it('adds a className attribute the element did not have', () => {
+    const code = sectionWith('');
+    const { onChange, getByLabelText } = renderLayout(code);
+
+    fireEvent.change(getByLabelText('Display'), { target: { value: 'flex' } });
+
+    // A new attribute goes after the element's last one, as for any
+    // binding (#426).
+    expect(onChange.mock.calls.at(-1)![0]).toBe(
+      code.replace('}]}>x</div>', '}]} className="flex">x</div>'),
+    );
+  });
+
+  it('keeps the text field for a string or template literal in braces', () => {
+    const { queryByLabelText } = renderLayout(
+      sectionWith('className={`flex gap-4`}'),
+    );
+
+    expect(queryByLabelText('Gap')).toBeNull();
+  });
+
+  it('shows a class expression read-only', () => {
+    const { queryByLabelText, getByText } = renderLayout(
+      sectionWith("className={cn('flex', 'gap-4')}"),
+    );
+
+    expect(queryByLabelText('Gap')).toBeNull();
+    expect(getByText(/use the code editor/i)).toBeTruthy();
+  });
+});
+
 describe('onBeforeDelete', () => {
   const renderDeletable = (onBeforeDelete?: (section: Section) => unknown) => {
     const onChange = vi.fn();
