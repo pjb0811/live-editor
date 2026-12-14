@@ -7,27 +7,22 @@ import {
   useStableValue,
 } from '@jbpark/use-hooks';
 
-import { PALETTE_SECTIONS } from '~/constants';
 import type { Section } from '~/types';
-import { updateDocumentValue } from '~/utils/ast/document/settings';
 import type { BindingOptions } from '~/utils/ast/types';
 import { preloadScripts } from '~/utils/scripts';
 
 import { usePreview } from '../../context/states';
-import {
-  describeDocumentFailure,
-  resolveDocumentBindings,
-} from '../document-bindings';
+import { resolveDocumentBindings } from '../document-bindings';
 import type { DndRegions } from '../layout-context';
 import { paletteSectionOf } from '../palette/palette-drag';
-import type {
-  DndDocument,
-  DndPalette,
-  DndPanel,
-  DndSections,
-  Props,
-} from '../types';
+import type { Props } from '../types';
 import { useEditErrors } from './edit-errors';
+import {
+  createDocumentApi,
+  createPaletteApi,
+  createPanelApi,
+  createSectionsApi,
+} from './region-apis';
 import { useDndKeyboard } from './use-dnd-keyboard';
 import { useInspectorState } from './use-inspector-state';
 import { useSectionActions } from './use-section-actions';
@@ -40,8 +35,9 @@ import { useSectionEditing } from './use-section-editing';
 const NO_MODULES: Record<string, unknown> = {};
 
 // Everything `Live.Dnd` does that isn't markup (#805): reads the document,
-// keeps the selection, runs the one set of section actions, and builds the
-// data each region reads. `dnd.tsx` only places what this returns.
+// keeps the selection, runs the one set of section actions, and hands the
+// data each region reads, built in `region-apis.ts`. `dnd.tsx` only places
+// what this returns.
 export const useDndEngine = ({
   value: _value,
   onChange,
@@ -207,78 +203,33 @@ export const useDndEngine = ({
     }
   }, [frame?.scripts]);
 
-  // Data, not components: the built-in palette and panel read these through
-  // `useDndPalette()` and `useDndPanel()`, the same way a custom one does
-  // (#237).
-  const palette: DndPalette = {
-    sections: paletteSections?.length ? paletteSections : PALETTE_SECTIONS,
-    onAdd: section => {
-      actions.add(section);
-      setPaletteOpen(false);
-    },
-  };
-
-  const panel: DndPanel = {
-    section: selectedSection,
-    onChange: editSection,
+  const palette = createPaletteApi({
+    paletteSections,
+    actions,
+    setPaletteOpen,
+  });
+  const panel = createPanelApi({
+    selectedSection,
+    editSection,
     bindings,
-    onNodeChange: onFieldChange,
-    onNodesChange: commitChanges,
-    readOnly: stale,
+    onFieldChange,
+    commitChanges,
+    stale,
     bindingOptions,
-  };
-
-  const sectionsApi: DndSections = {
+  });
+  const sectionsApi = createSectionsApi({
     sections,
     selectedId: effectiveSelectedId,
-    select: actions.select,
-    move: actions.move,
-    moveTo: actions.moveTo,
-    duplicate: actions.duplicate,
-    remove: id => actions.remove(id),
-    canMove: (id, direction) => {
-      const index = sections.findIndex(section => section.id === id);
-      const to = direction === 'up' ? index - 1 : index + 1;
-
-      return index >= 0 && to >= 0 && to < sections.length;
-    },
-    readOnly: stale,
-  };
-
-  const documentApi: DndDocument = {
-    bindings: documentFields.map(binding => ({
-      ...binding,
-      onChange: (next: unknown) =>
-        actions.editDocument(current => {
-          const result = updateDocumentValue(
-            current,
-            binding.id,
-            binding,
-            next,
-          );
-
-          if (result.success) {
-            return result.code;
-          }
-
-          reportError({
-            type: 'document',
-            name: binding.id,
-            label: binding.label,
-            property: binding.property,
-            failure: result.failure,
-            ...describeDocumentFailure(
-              result.failure,
-              binding.label,
-              messages.editErrors,
-            ),
-          });
-
-          return null;
-        }),
-    })),
-    readOnly: stale,
-  };
+    actions,
+    stale,
+  });
+  const documentApi = createDocumentApi({
+    documentFields,
+    actions,
+    reportError,
+    messages,
+    stale,
+  });
 
   // What `DndRegionContext` carries, but the canvas node, which `dnd.tsx`
   // renders from the rest of what this returns.
