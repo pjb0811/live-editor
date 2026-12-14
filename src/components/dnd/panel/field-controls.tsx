@@ -9,6 +9,7 @@ import { DateTimeField } from './fields/date-time-field';
 import type { FieldKind } from './fields/field-kind';
 import { FunctionField } from './fields/function-field';
 import ImageField from './fields/image-field';
+import { LayoutField } from './fields/layout-field';
 import { NumberField } from './fields/number-field';
 import { ReadonlyField } from './fields/readonly-field';
 import { RichTextField } from './fields/rich-text-field';
@@ -73,6 +74,7 @@ const CONTROLS: Record<FieldKind, ComponentType<FieldControlProps>> = {
   email: TypedTextField,
   tel: TypedTextField,
   number: NumberField,
+  layout: LayoutField,
   text: TextField,
 };
 

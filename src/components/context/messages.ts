@@ -66,6 +66,21 @@ export interface LiveMessages {
     documentSettings: string;
   };
   // The built-in editor for an array value.
+  // The layout control on a `widget: { type: 'layout' }` binding: one label
+  // per Tailwind layout setting, and the choice that sets none (#823).
+  layout: {
+    display: string;
+    direction: string;
+    wrap: string;
+    align: string;
+    justify: string;
+    gap: string;
+    padding: string;
+    paddingX: string;
+    paddingY: string;
+    columns: string;
+    unset: string;
+  };
   items: {
     heading: (count: number) => string;
     add: string;
@@ -228,6 +243,19 @@ export const defaultMessages: LiveMessages = {
     uploadingImage: 'Uploading…',
     currentValue: value => `Current: ${value}`,
     documentSettings: 'Document',
+  },
+  layout: {
+    display: 'Display',
+    direction: 'Direction',
+    wrap: 'Wrap',
+    align: 'Align items',
+    justify: 'Justify content',
+    gap: 'Gap',
+    padding: 'Padding',
+    paddingX: 'Horizontal padding',
+    paddingY: 'Vertical padding',
+    columns: 'Grid columns',
+    unset: 'Not set',
   },
   items: {
     heading: count => `Items (${count})`,

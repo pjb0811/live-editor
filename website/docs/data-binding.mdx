@@ -42,8 +42,9 @@ built-in panel picks a default control from those and validates edits against
 them.
 
 How a field is **drawn** belongs to the panel. `widget` is carried through to
-your panel untouched; the built-in panel never reads it. The library ships no
-widgets, so a `widget` value does nothing until your own code handles it (see
+your panel untouched. The built-in panel reads one widget,
+[`'layout'`](#layout-classes) on a class string, and ignores every other name,
+so any other `widget` value does nothing until your own code handles it (see
 [`widget`](#widget-a-hint-for-your-own-controls)). Switch on it in
 [`renderField`](./custom-palette-panel.mdx#replacing-one-control-everywhere-renderfield)
 to replace individual controls while keeping the built-in panel, or in a
@@ -68,7 +69,7 @@ to replace individual controls while keeping the built-in panel, or in a
 | `minDate` / `maxDate`     | `string`                                    | The earliest and latest `date` or `datetime` value, as `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm`. A date-only bound includes the whole day.                                             |
 | `protocols`               | `string[]`                                  | The schemes a `url` value may use, such as `['https:', 'mailto:']`. Unset allows any.                                                                                            |
 | `render`                  | `BindingRenderMap`                          | Types the keys inside an `object` or `array` value. See [Nested fields](#nested-fields).                                                                                         |
-| `widget`                  | `string` or `{ type: string; ...settings }` | A control name **you** define, plus any settings your control needs. Not a built-in option; ignored by the built-in panel. See [`widget`](#widget-a-hint-for-your-own-controls). |
+| `widget`                  | `string` or `{ type: string; ...settings }` | A control name **you** define, plus any settings your control needs. The built-in panel draws only `'layout'` ([Layout classes](#layout-classes)) and ignores any other name. See [`widget`](#widget-a-hint-for-your-own-controls). |
 | _any other key_           | `unknown`                                   | Kept as-is under `binding.meta` for your own panel (a group name, a hint, ...).                                                                                                  |
 
 A malformed value never removes the field. An unknown `type`, a `min` that is
@@ -721,20 +722,67 @@ The built-in panel shows a number input for this field and ignores both. With
 [`metaPanelLayout`](#common-meta-keys), it boxes this field with the element's
 other `motion` fields.
 
+### Layout classes
+
+Bind an element's `className` with `widget: { type: 'layout' }` to edit its
+Tailwind layout classes in the panel, instead of the raw class string:
+
+```tsx
+<div
+  data-id="cards"
+  className="flex items-center gap-4 px-6 rounded-lg"
+  data-binding={[
+    { label: 'Layout', property: 'className', widget: { type: 'layout' } },
+  ]}
+>
+```
+
+The panel shows one select per setting, each reading and writing these base
+classes:
+
+| Setting | Classes |
+| --- | --- |
+| Display | `flex`, `grid`, `block` (and reads `inline-flex`, `hidden`, …) |
+| Direction | `flex-row`, `flex-col`, `flex-row-reverse`, `flex-col-reverse` |
+| Wrap | `flex-wrap`, `flex-nowrap`, `flex-wrap-reverse` |
+| Align items | `items-start`, `items-center`, `items-end`, `items-baseline`, `items-stretch` |
+| Justify content | `justify-start`, `justify-center`, `justify-end`, `justify-between`, `justify-around`, `justify-evenly` |
+| Gap | `gap-*` |
+| Padding, horizontal, vertical | `p-*`, `px-*`, `py-*` |
+| Grid columns | `grid-cols-*` |
+
+- **Only what you change is rewritten.** Setting the gap to `6` turns `gap-4`
+  into `gap-6` in place; every other class keeps its place and order, and the
+  string is written back with single spaces between classes. A class the new
+  one overrides goes too, by [tailwind-merge](https://github.com/dcastil/tailwind-merge)'s
+  rules: `grid` replaces `block`, and padding on every side (`p-8`) clears
+  `px-*` and `py-*`. **Not set** removes the setting's class.
+- **Variants are kept.** `md:flex-row`, `hover:gap-2` and every class the
+  control doesn't know stay as written and aren't shown.
+- **Spacing** is offered on Tailwind v4's scale (`0` to `24`). A value off it,
+  such as `gap-[13px]` or `gap-7`, shows as the current value and stays until
+  you pick another.
+- **Only a plain class string is edited**: `className="…"`, or no `className`
+  yet (the first setting adds the attribute). Other forms keep the control
+  they'd get without the widget. A value built in code, such as
+  `className={cn(…)}` or `className={styles.root}`, shows read-only. A string
+  or template literal inside braces (`` className={`…`} ``) gets the plain
+  text field.
+
 ### `widget`: a hint for your own controls
 
-`widget` is not a list of built-in controls to choose from. The library ships
-no widgets, and `'slider'` is not a built-in option either; it's just the name
-these docs and the demos use. Nothing happens to a `widget` value until your
-own code reads it:
+`widget` is not a list of built-in controls to choose from. The built-in
+panel draws one, [`'layout'`](#layout-classes), and no others: `'slider'` is
+not a built-in option, just the name these docs and the demos use. Nothing
+happens to any other `widget` value until your own code reads it:
 
 1. You pick a name for the control you want and write it on the binding.
 2. Your code checks `binding.widget.type` in
    [`renderField`](./custom-palette-panel.mdx#replacing-one-control-everywhere-renderfield)
    or in a [custom panel](./custom-palette-panel.mdx#choosing-a-control-is-the-panels-job)
    and draws that control.
-3. Anywhere the name isn't handled, including the built-in panel, the field
-   gets the default control for its `type`.
+3. Anywhere the name isn't handled, including the built-in panel for any
+   name but `'layout'`, the field gets the default control for its `type`.
 
 Any string works, so name controls after what your panel actually draws. For
 example:

@@ -16,12 +16,13 @@ import Live, { useLiveHistory } from '~/index';
 
 import { EditorView, ModeSwitch, type ViewMode } from '../shared/editor-view';
 import { IFRAME_FRAME } from '../shared/frames';
+import { LAYOUT_EXAMPLE } from '../shared/layout-example';
 import { SECTION_ROOT_EXAMPLE } from '../shared/section-root-example';
 import DiffModal from './diff-modal';
 
 // The default palette plus a Banner whose own `<section>` carries a
 // `data-binding`, to try section-root bindings (#429) by hand.
-const PALETTE = [...uiKitPaletteSections, SECTION_ROOT_EXAMPLE];
+const PALETTE = [...uiKitPaletteSections, SECTION_ROOT_EXAMPLE, LAYOUT_EXAMPLE];
 
 // The whole editing loop on one document: the code editor and the Dnd
 // canvas edit the same value, with undo/redo across both and a reviewed save

@@ -67,6 +67,29 @@ describe('getFieldKind from the dnd entry', () => {
         options: [{ label: 'A', value: '/a.png' }],
       },
     ],
+    [
+      'layout',
+      {
+        property: 'className',
+        value: 'flex gap-4',
+        widget: { type: 'layout' },
+      },
+    ],
+    [
+      'layout',
+      { property: 'className', value: undefined, widget: { type: 'layout' } },
+    ],
+    // Any other widget is left to a custom panel; a non-string value isn't
+    // a class string.
+    ['text', { property: 'className', widget: { type: 'slider' } }],
+    ['number', { value: 1, widget: { type: 'layout' } }],
+    // A string or template literal in braces arrives as its source.
+    ['text', { value: '`flex gap-4`', widget: { type: 'layout' } }],
+    ['text', { value: '"flex gap-4"', widget: { type: 'layout' } }],
+    [
+      'readonly',
+      { canEditValue: false, value: 'flex', widget: { type: 'layout' } },
+    ],
   ])('%s for %o', (kind, override) => {
     expect(kindOf(override)).toBe(kind);
   });

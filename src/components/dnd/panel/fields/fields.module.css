@@ -90,6 +90,26 @@
     background: var(--live-editor-color-surface-muted);
   }
 
+  /* The layout control: one labeled select per setting, two to a row (#823). */
+  .layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border: 1px solid var(--live-editor-color-border-subtle);
+    border-radius: var(--live-editor-radius);
+    background: var(--live-editor-color-surface-muted);
+  }
+
+  .layoutSetting {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    font-size: var(--live-editor-font-size-xs);
+    color: var(--live-editor-color-text-muted);
+  }
+
   .readonly {
     display: flex;
     flex-direction: column;
