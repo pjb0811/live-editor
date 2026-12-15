@@ -313,37 +313,39 @@ export const moveSelectedItems = (
   direction: 'up' | 'down',
   { kind }: ItemsLimits,
 ): ItemsTransition => {
-  const nextIdentity = moveSelectedIndices(
-    snapshot.ids,
-    snapshot.selected,
-    direction,
-  );
-  const result = moveArrayItems(
-    snapshot.value,
-    elementIndicesOf(snapshot, snapshot.selected),
-    direction,
-  );
+  const selected = elementIndicesOf(snapshot, snapshot.selected);
+  const result = moveArrayItems(snapshot.value, selected, direction);
 
   if (!result) {
     return { type: 'fail' };
   }
 
-  // Translate the moved source positions back into the visible kind.
   const parsed = parseArrayExpression(result.code);
-  const visible =
-    parsed?.elements.flatMap((node, index) =>
-      t.isExpression(node) && t.isObjectExpression(node) === (kind === 'object')
-        ? [index]
-        : [],
-    ) ?? [];
+  const elements = parsed?.elements ?? [];
+  // Where each element of the result was before the move: the same reorder
+  // `moveArrayItems` applied, run on the positions.
+  const origins = moveSelectedIndices(
+    elements.map((_, position) => position),
+    selected,
+    direction,
+  ).items;
+  const idAt = new Map(
+    snapshot.items.map(item => [item.elementIndex, snapshot.ids[item.index]!]),
+  );
+  // The positions of the visible kind in the result.
+  const visible = elements.flatMap((node, index) =>
+    t.isExpression(node) && t.isObjectExpression(node) === (kind === 'object')
+      ? [index]
+      : [],
+  );
 
-  // The moved block, mapped back from element positions: in a mixed array a
-  // step can pass a hidden element, so this is not the same as shifting the
-  // visible indices.
+  // Ids and selection follow the elements, not the visible rows: in a mixed
+  // array a step can pass a hidden element, which leaves the visible order,
+  // and so every row's id, as it was (#835).
   return toCommit(
     snapshot,
     result.code,
-    nextIdentity.items,
+    visible.map(position => idAt.get(origins[position]!)!),
     new Set(
       visible.flatMap((position, index) =>
         result.indices.has(position) ? [index] : [],
