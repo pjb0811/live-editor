@@ -31,6 +31,10 @@ export const KO_MESSAGES: LiveMessages = {
     stale:
       '마지막으로 파싱된 버전을 보여 주고 있습니다. 여기서 다시 편집하려면 코드의 문법 오류를 고치세요.',
   },
+  palette: {
+    search: '컴포넌트 검색',
+    noMatches: query => `"${query}"에 맞는 컴포넌트가 없습니다`,
+  },
   panel: {
     selectSection: '섹션을 선택하세요.',
     noEditableElements: '편집할 수 있는 요소가 없습니다.',

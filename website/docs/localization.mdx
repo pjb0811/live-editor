@@ -59,6 +59,7 @@ import { Config, koKR } from '@jbpark/ui-kit';
 | --------------- | --------------------------------------------------------------------------------------------------------------- |
 | `section`       | The section toolbar on the canvas and the panel header: move, duplicate, delete.                                |
 | `canvas`        | Empty states, the drop zone, the element picker, the mobile Drawers, the pane resize handles, the stale banner. |
+| `palette`       | The built-in palette's name search.                                                                             |
 | `panel`         | The panel's notices, placeholders and the fallback validation message.                                          |
 | `layout`        | The layout control of a `widget: { type: 'layout' }` binding. See [Data Binding](./data-binding.mdx#layout-classes). |
 | `items`         | The built-in editor for an array value.                                                                         |
@@ -148,6 +149,10 @@ export const koMessages: LiveMessages = {
       `섹션은 id="${containerId}"인 요소 안에 둡니다`,
     stale:
       '마지막으로 파싱된 버전을 보여 주고 있습니다. 여기서 다시 편집하려면 코드의 문법 오류를 고치세요.',
+  },
+  palette: {
+    search: '컴포넌트 검색',
+    noMatches: query => `"${query}"에 맞는 컴포넌트가 없습니다`,
   },
   panel: {
     selectSection: '섹션을 선택하세요.',

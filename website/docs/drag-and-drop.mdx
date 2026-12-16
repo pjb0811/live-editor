@@ -63,6 +63,11 @@ export default function DragAndDrop() {
   The same sections built with `@jbpark/ui-kit` come from
   `@jbpark/live-editor/ui-kit` — see
   [ui-kit sections](./custom-palette-panel.mdx#ui-kit-sections-and-modules).
+- The built-in palette has a search field at the top. Typing filters the
+  cards by name, ignoring case, and a message says when nothing matches.
+  Escape in the field clears it; with the field empty, Escape closes the
+  mobile palette Drawer as before. The search only changes what the built-in
+  palette shows: `useDndPalette().sections` is still the full list.
 - A section's name, shown on the canvas and in the panel, comes from its
   `data-name`. A `<section>` without one is named by `sectionNameFallback`,
   which gets the section's 0-based position. The default gives `Section 1`,

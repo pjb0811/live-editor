@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { Crosshair, LayoutGrid } from 'lucide-react';
 
 import Button from '~/components/chrome/button';
@@ -9,6 +11,7 @@ import { cn } from '~/utils/cn';
 import styles from './layout.module.css';
 
 import { useDndInspector, useDndRegions } from './layout-context';
+import { filterPaletteSections } from './palette/palette-search';
 import { DefaultPaletteSection } from './palette/palette-section';
 import PropertyPanel from './panel';
 
@@ -27,10 +30,32 @@ const PaletteItems = ({ subject }: { subject: string }) => {
     palette: { sections, onAdd },
     isMobile,
   } = useDndRegions(subject);
+  const messages = useLiveMessages();
+  const [query, setQuery] = useState('');
+
+  const shown = filterPaletteSections(sections, query);
 
   return (
     <div className={styles.paletteItems}>
-      {sections.map(section => (
+      <div className={styles.paletteSearchBar}>
+        <input
+          type="search"
+          className={styles.paletteSearch}
+          value={query}
+          placeholder={messages.palette.search}
+          aria-label={messages.palette.search}
+          onChange={event => setQuery(event.target.value)}
+          onKeyDown={event => {
+            // Escape clears a search first. With nothing typed it goes on to
+            // the mobile Drawer, which closes.
+            if (event.key === 'Escape' && query !== '') {
+              event.preventDefault();
+              setQuery('');
+            }
+          }}
+        />
+      </div>
+      {shown.map(section => (
         <DefaultPaletteSection
           key={section.id}
           section={section}
@@ -38,6 +63,11 @@ const PaletteItems = ({ subject }: { subject: string }) => {
           tapToAdd={isMobile}
         />
       ))}
+      {shown.length === 0 && query.trim() !== '' && (
+        <p role="status" className={styles.paletteEmpty}>
+          {messages.palette.noMatches(query.trim())}
+        </p>
+      )}
     </div>
   );
 };

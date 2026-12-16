@@ -21,6 +21,52 @@
     gap: 0.5rem;
   }
 
+  /* The bar holding the palette's name search. It stays at the top while a
+     long list of cards scrolls under it, covering the scroll container's
+     1rem padding and the gap below it with the palette's background. */
+  .paletteSearchBar {
+    position: sticky;
+    z-index: 1;
+    top: -1rem;
+    margin: -1rem -1rem -0.5rem;
+    padding: 1rem 1rem 0.5rem;
+    background: var(--live-editor-color-surface);
+  }
+
+  /* The desktop pane's background; the mobile Drawer is the surface color. */
+  .palette .paletteSearchBar {
+    background: var(--live-editor-color-surface-muted);
+  }
+
+  /* The native input look of the panel's fields. `appearance` is set
+     because a host reset may turn it off. */
+  .paletteSearch {
+    appearance: auto;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--live-editor-color-border);
+    border-radius: var(--live-editor-radius);
+    background: var(--live-editor-color-surface);
+    color: var(--live-editor-color-text);
+    font: inherit;
+    font-size: var(--live-editor-font-size-sm);
+
+    &:focus {
+      border-color: var(--live-editor-color-focus);
+      outline: none;
+    }
+  }
+
+  .paletteEmpty {
+    margin: 0;
+    padding: 0.5rem 0;
+    color: var(--live-editor-color-text-muted);
+    font-size: var(--live-editor-font-size-sm);
+  }
+
   .canvas {
     position: relative;
     width: 100%;
