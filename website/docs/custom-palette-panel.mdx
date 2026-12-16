@@ -267,7 +267,7 @@ const [templates, setTemplates] = useState<Section[]>([]);
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `sections` | `Section[]` | The palette's available sections: `Live.Dnd`'s `paletteSections`, or the default set. |
+| `sections` | `Section[]` | The palette's available sections: `Live.Dnd`'s `paletteSections`, or the default set. Always the full list: the built-in palette's name search filters only what the built-in palette shows, so a custom palette builds its own search if it wants one. |
 | `onAdd` | `(section: Section) => void` | Add a section to the canvas. |
 
 Wrap your own markup in the exported `Live.Dnd.PaletteSection` so sections stay

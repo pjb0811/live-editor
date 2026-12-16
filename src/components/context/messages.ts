@@ -40,6 +40,12 @@ export interface LiveMessages {
     missingContainerDetail: (containerId: string) => string;
     stale: string;
   };
+  // The built-in palette's name search.
+  palette: {
+    // The search field's placeholder and accessible name.
+    search: string;
+    noMatches: (query: string) => string;
+  };
   panel: {
     selectSection: string;
     noEditableElements: string;
@@ -222,6 +228,10 @@ export const defaultMessages: LiveMessages = {
       `Sections go inside the element with id="${containerId}"`,
     stale:
       'Showing the last version that parsed. Fix the syntax error in the code to edit here again.',
+  },
+  palette: {
+    search: 'Search components',
+    noMatches: query => `No components match "${query}"`,
   },
   panel: {
     selectSection: 'Please select a section.',

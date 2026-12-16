@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_TEMPLATE, PALETTE_SECTIONS } from '~/constants';
@@ -82,6 +82,89 @@ describe('the built-in layout', () => {
     // itself until it does.
     expect(container.querySelector('[aria-label="Components"]')).not.toBeNull();
     expect(container.textContent).not.toContain(stats.name);
+  });
+});
+
+describe("the built-in palette's search", () => {
+  // The palette next to a probe of what `useDndPalette()` returns.
+  const PaletteProbe = () => {
+    const { sections } = useDndPalette();
+
+    return <p data-testid="palette-count">{sections.length}</p>;
+  };
+
+  const renderPalette = (onChange = vi.fn()) => {
+    withViewportWidth(1280);
+
+    const view = render(
+      <PreviewContext.Provider value={{ code: '', setCode: vi.fn() }}>
+        <Dnd value={document_} onChange={onChange}>
+          <Palette data-testid="palette" />
+          <PaletteProbe />
+        </Dnd>
+      </PreviewContext.Provider>,
+    );
+    const palette = view.getByTestId('palette');
+    const search = view.getByRole('searchbox', { name: 'Search components' });
+    const cardNames = () =>
+      [...palette.querySelectorAll('[role="button"]')].map(
+        card => card.textContent,
+      );
+
+    return { ...view, palette, search, cardNames, onChange };
+  };
+
+  it('filters the cards by name and leaves useDndPalette() whole', () => {
+    const { search, cardNames, getByTestId } = renderPalette();
+
+    expect(cardNames()).toEqual(PALETTE_SECTIONS.map(section => section.name));
+
+    fireEvent.change(search, { target: { value: 'feat' } });
+
+    expect(cardNames()).toEqual(['Features', 'Key Features']);
+    expect(getByTestId('palette-count').textContent).toBe(
+      String(PALETTE_SECTIONS.length),
+    );
+  });
+
+  it('says when nothing matches', () => {
+    const { search, cardNames, palette } = renderPalette();
+
+    fireEvent.change(search, { target: { value: 'pricing' } });
+
+    expect(cardNames()).toEqual([]);
+    expect(palette.querySelector('[role="status"]')!.textContent).toBe(
+      'No components match "pricing"',
+    );
+  });
+
+  it('clears the search on Escape, and lets Escape through once empty', () => {
+    const { search, cardNames } = renderPalette();
+
+    fireEvent.change(search, { target: { value: 'faq' } });
+    expect(cardNames()).toEqual(['FAQ']);
+
+    // `fireEvent` returns false when the handler called preventDefault.
+    expect(fireEvent.keyDown(search, { key: 'Escape' })).toBe(false);
+    expect((search as HTMLInputElement).value).toBe('');
+    expect(cardNames()).toHaveLength(PALETTE_SECTIONS.length);
+
+    expect(fireEvent.keyDown(search, { key: 'Escape' })).toBe(true);
+  });
+
+  it('adds a filtered card with Enter', () => {
+    const { search, palette, onChange } = renderPalette();
+
+    fireEvent.change(search, { target: { value: 'roadmap' } });
+
+    const card = palette.querySelector<HTMLElement>('[role="button"]')!;
+
+    expect(card.textContent).toBe('Roadmap');
+
+    fireEvent.keyDown(card, { key: 'Enter' });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0]![0]).toContain('data-name="Roadmap"');
   });
 });
 

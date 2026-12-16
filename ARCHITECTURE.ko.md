@@ -92,7 +92,7 @@ src/
 │  ├─ error/            Live.Error — 에러 박스, React error boundary, window 에러 guard
 │  └─ dnd/              Live.Dnd ("Live.Dnd 내부" 참고)
 │     ├─ canvas/        섹션 칸: 드롭 영역, 정렬, renderer, fallback, overlay
-│     ├─ palette/       드래그할 수 있는 팔레트 섹션과 그 드래그 데이터
+│     ├─ palette/       드래그할 수 있는 팔레트 섹션, 그 드래그 데이터, 이름 검색
 │     ├─ state/         훅: 섹션 문서, 키보드, 요소 picker, 삭제
 │     └─ panel/         기본 패널과 필드 편집기들
 └─ utils/
