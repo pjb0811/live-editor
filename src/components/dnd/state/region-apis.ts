@@ -33,6 +33,7 @@ export const createPaletteApi = ({
 
 export const createPanelApi = ({
   selectedSection,
+  locked,
   editSection,
   bindings,
   onFieldChange,
@@ -41,6 +42,8 @@ export const createPanelApi = ({
   bindingOptions,
 }: {
   selectedSection: Section | undefined;
+  // The selected section is locked (#824).
+  locked: boolean;
   editSection: DndPanel['onChange'];
   bindings: DndPanel['bindings'];
   onFieldChange: DndPanel['onNodeChange'];
@@ -54,6 +57,7 @@ export const createPanelApi = ({
   onNodeChange: onFieldChange,
   onNodesChange: commitChanges,
   readOnly: stale,
+  locked,
   bindingOptions,
 });
 
@@ -61,6 +65,7 @@ export const createSectionsApi = ({
   sections,
   selectedId,
   actions,
+  isLocked,
   stale,
 }: {
   sections: Section[];
@@ -71,6 +76,8 @@ export const createSectionsApi = ({
     SectionActions,
     'select' | 'move' | 'moveTo' | 'duplicate' | 'remove'
   >;
+  // Whether the section with this id is locked (#824).
+  isLocked: (id: string) => boolean;
   stale: boolean;
 }): DndSections => ({
   sections,
@@ -81,11 +88,16 @@ export const createSectionsApi = ({
   duplicate: actions.duplicate,
   remove: id => actions.remove(id),
   canMove: (id, direction) => {
+    if (isLocked(id)) {
+      return false;
+    }
+
     const index = sections.findIndex(section => section.id === id);
     const to = direction === 'up' ? index - 1 : index + 1;
 
     return index >= 0 && to >= 0 && to < sections.length;
   },
+  isLocked,
   readOnly: stale,
 });
 

@@ -16,6 +16,8 @@ export interface LiveMessages {
     moveDown: string;
     duplicate: string;
     delete: string;
+    // Marks a locked section's toolbar, in place of its buttons (#824).
+    locked: string;
   };
   canvas: {
     // The mobile palette button and Drawer title.
@@ -49,6 +51,8 @@ export interface LiveMessages {
   panel: {
     selectSection: string;
     noEditableElements: string;
+    // Above a locked section's fields (#824).
+    locked: string;
     readOnly: string;
     expressionPreserved: string;
     useCodeEditor: string;
@@ -155,6 +159,9 @@ export interface LiveMessages {
     missingContainerDetail: (containerId: string) => string;
     sectionParseFailed: string;
     itemsParseFailed: string;
+    // A locked section refused a move, copy, delete or edit (#824).
+    sectionLocked: (name: string) => string;
+    sectionLockedDetail: string;
     itemUpdateFailed: string;
     itemUpdateFailedDetail: string;
     // `onUpload` rejected (#752).
@@ -206,6 +213,7 @@ export const defaultMessages: LiveMessages = {
     moveDown: 'Move section down',
     duplicate: 'Duplicate section',
     delete: 'Delete section',
+    locked: 'Locked',
   },
   canvas: {
     palette: 'Components',
@@ -236,6 +244,8 @@ export const defaultMessages: LiveMessages = {
   panel: {
     selectSection: 'Please select a section.',
     noEditableElements: 'No editable elements.',
+    locked:
+      'This section is locked. Its fields can be read here but not changed.',
     readOnly:
       "The document has a syntax error. These fields are from the last version that parsed, and can't be edited until it parses again.",
     expressionPreserved:
@@ -340,6 +350,9 @@ export const defaultMessages: LiveMessages = {
       `Sections are the <section> elements inside the element with id="${containerId}". Start from createDocument(), or set containerId to match your document.`,
     sectionParseFailed: 'Failed to parse this section',
     itemsParseFailed: 'Failed to parse items',
+    sectionLocked: name => `"${name}" is locked`,
+    sectionLockedDetail:
+      "A locked section can't be moved, duplicated, deleted or edited on the canvas or in the panel.",
     itemUpdateFailed: 'Failed to update this item',
     itemUpdateFailedDetail:
       'The source was preserved. Structural edits require a dense array without spreads; use the code editor for unsupported syntax.',

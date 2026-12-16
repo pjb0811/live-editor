@@ -74,6 +74,26 @@
     gap: 0.5rem;
   }
 
+  /* Marks a locked section's toolbar: the size of a toolbar button, but not
+     one (#824). */
+  .sectionLocked {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--live-editor-color-border);
+    border-radius: var(--live-editor-radius-lg);
+    background: var(--live-editor-color-surface);
+    color: var(--live-editor-color-text-muted);
+
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
   .stale {
     position: sticky;
     top: 0;

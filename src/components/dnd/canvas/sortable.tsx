@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ChevronDown, ChevronUp, Copy, Trash } from 'lucide-react';
+import { ChevronDown, ChevronUp, Copy, Lock, Trash } from 'lucide-react';
 
 import Button from '~/components/chrome/button';
 import { useLiveMessages } from '~/components/context/messages';
@@ -19,6 +19,9 @@ interface Props {
   name?: string;
   children: React.ReactNode;
   selected?: boolean;
+  // `isSectionLocked` locks it: it can't be picked up, and its toolbar shows
+  // that it's locked instead of the built-in buttons (#824).
+  locked?: boolean;
   onClick?: () => void;
   onDelete?: (id: string) => void;
   onCopy?: (id: string) => void;
@@ -45,6 +48,7 @@ const Sortable = ({
   name,
   children,
   selected,
+  locked = false,
   onClick,
   onDelete,
   onCopy,
@@ -68,14 +72,27 @@ const Sortable = ({
     isDragging,
     isOver,
     active,
-  } = useSortable({ id, disabled: inspecting });
+  } = useSortable({
+    id,
+    // A locked section still takes drops, so a section can be added or
+    // moved next to it.
+    disabled: { draggable: inspecting || locked, droppable: inspecting },
+  });
   const messages = useLiveMessages();
+
+  const cursorOf = () => {
+    if (inspecting) {
+      return 'crosshair';
+    }
+
+    return locked ? 'default' : 'grab';
+  };
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
-    cursor: inspecting ? 'crosshair' : 'grab',
+    cursor: cursorOf(),
   };
 
   const isPaletteSectionOver = isOver && !!paletteSectionOf(active?.data);
@@ -157,6 +174,9 @@ const Sortable = ({
       style={style}
       {...attributes}
       {...listeners}
+      // dnd-kit marks a section it can't pick up as disabled. A locked one
+      // can still be selected, so only the element picker disables it.
+      aria-disabled={inspecting}
       aria-label={name}
       onKeyDown={onKeyDown}
       onClick={onClick}
@@ -215,7 +235,19 @@ const Sortable = ({
           <SectionToolbarSlot render={toolbar} />
         </div>
       )}
-      {selected && !toolbar && (
+      {selected && !toolbar && locked && (
+        <div className={styles.sectionToolbar}>
+          <span
+            role="img"
+            aria-label={messages.section.locked}
+            title={messages.section.locked}
+            className={styles.sectionLocked}
+          >
+            <Lock aria-hidden="true" />
+          </span>
+        </div>
+      )}
+      {selected && !toolbar && !locked && (
         <div className={styles.sectionToolbar}>
           {onMoveUp && (
             <Button

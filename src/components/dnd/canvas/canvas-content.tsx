@@ -77,6 +77,7 @@ const CanvasContent = ({
     canvasWidth,
     modules,
     isForced,
+    isLocked,
     actions,
     keyboard,
     inspectorState,
@@ -116,50 +117,58 @@ const CanvasContent = ({
             items={sections.map(s => s.id)}
             strategy={verticalListSortingStrategy}
           >
-            {sections.map((section, index) => (
-              <Sortable
-                key={section.id}
-                id={section.id}
-                name={section.name}
-                selected={selectedId === section.id}
-                onClick={() => actions.toggle(section.id)}
-                onDelete={canvasActions.remove}
-                onCopy={canvasActions.duplicate}
-                onMoveUp={() => canvasActions.move(section.id, 'up')}
-                onMoveDown={() => canvasActions.move(section.id, 'down')}
-                canMoveUp={index > 0}
-                canMoveDown={index < sections.length - 1}
-                toolbar={
-                  renderSectionToolbar &&
-                  (() =>
-                    renderSectionToolbar({
-                      section,
-                      index,
-                      canMoveUp: index > 0,
-                      canMoveDown: index < sections.length - 1,
-                      readOnly: stale,
-                      moveUp: () => canvasActions.move(section.id, 'up'),
-                      moveDown: () => canvasActions.move(section.id, 'down'),
-                      duplicate: () => canvasActions.duplicate(section.id),
-                      remove: () => canvasActions.remove(section.id),
-                    }))
-                }
-              >
-                <Renderer
-                  preview={previews[index]!}
-                  sectionId={section.id}
-                  sectionName={section.name}
-                  sectionCode={section.code}
-                  forceFallback={isForced(section)}
-                  inert={!inspecting}
-                  modules={modules}
-                  frame={frame}
-                  dynamicTailwind={dynamicTailwind}
-                  provider={provider}
-                  componentProps={props}
-                />
-              </Sortable>
-            ))}
+            {sections.map((section, index) => {
+              const locked = isLocked(section.id);
+              const canMoveUp = !locked && index > 0;
+              const canMoveDown = !locked && index < sections.length - 1;
+
+              return (
+                <Sortable
+                  key={section.id}
+                  id={section.id}
+                  name={section.name}
+                  selected={selectedId === section.id}
+                  locked={locked}
+                  onClick={() => actions.toggle(section.id)}
+                  onDelete={canvasActions.remove}
+                  onCopy={canvasActions.duplicate}
+                  onMoveUp={() => canvasActions.move(section.id, 'up')}
+                  onMoveDown={() => canvasActions.move(section.id, 'down')}
+                  canMoveUp={canMoveUp}
+                  canMoveDown={canMoveDown}
+                  toolbar={
+                    renderSectionToolbar &&
+                    (() =>
+                      renderSectionToolbar({
+                        section,
+                        index,
+                        canMoveUp,
+                        canMoveDown,
+                        locked,
+                        readOnly: stale,
+                        moveUp: () => canvasActions.move(section.id, 'up'),
+                        moveDown: () => canvasActions.move(section.id, 'down'),
+                        duplicate: () => canvasActions.duplicate(section.id),
+                        remove: () => canvasActions.remove(section.id),
+                      }))
+                  }
+                >
+                  <Renderer
+                    preview={previews[index]!}
+                    sectionId={section.id}
+                    sectionName={section.name}
+                    sectionCode={section.code}
+                    forceFallback={isForced(section)}
+                    inert={!inspecting}
+                    modules={modules}
+                    frame={frame}
+                    dynamicTailwind={dynamicTailwind}
+                    provider={provider}
+                    componentProps={props}
+                  />
+                </Sortable>
+              );
+            })}
           </SortableContext>
         )}
       </Droppable>

@@ -45,6 +45,7 @@ export const useDndEngine = ({
   paletteSections,
   onEditError,
   shouldForceSectionFallback,
+  isSectionLocked,
   onBeforeDelete,
   sectionNameFallback,
   containerId,
@@ -97,8 +98,38 @@ export const useDndEngine = ({
     stale,
   } = sectionDocument;
 
-  // The one set of section actions every entry point calls (#805).
-  const actions = useSectionActions(sectionDocument, onBeforeDelete);
+  // A throwing predicate counts as "not locked", as `isForced` below treats
+  // a throwing `shouldForceSectionFallback`, rather than taking the whole
+  // editor down with it.
+  const isLocked = (section: Section) => {
+    try {
+      return isSectionLocked?.(section) === true;
+    } catch (error) {
+      console.error('isSectionLocked threw', error);
+
+      return false;
+    }
+  };
+
+  // The one set of section actions every entry point calls (#805). A locked
+  // section refuses through it, from every entry point at once (#824).
+  const actions = useSectionActions(sectionDocument, {
+    onBeforeDelete,
+    isLocked,
+    onLocked: (section, action) =>
+      reportError({
+        type: 'locked',
+        id: section.id,
+        action,
+        title: messages.editErrors.sectionLocked(section.name),
+        description: messages.editErrors.sectionLockedDetail,
+      }),
+  });
+  const isLockedId = (id: string) => {
+    const section = sections.find(candidate => candidate.id === id);
+
+    return section !== undefined && isLocked(section);
+  };
   const keyboard = useDndKeyboard({
     sections,
     selectedId,
@@ -210,6 +241,7 @@ export const useDndEngine = ({
   });
   const panel = createPanelApi({
     selectedSection,
+    locked: selectedSection !== undefined && isLocked(selectedSection),
     editSection,
     bindings,
     onFieldChange,
@@ -221,6 +253,7 @@ export const useDndEngine = ({
     sections,
     selectedId: effectiveSelectedId,
     actions,
+    isLocked: isLockedId,
     stale,
   });
   const documentApi = createDocumentApi({
@@ -264,6 +297,7 @@ export const useDndEngine = ({
     keyboard,
     inspectorState,
     isForced,
+    isLocked: isLockedId,
     onDragEnd,
     regions,
     editOptions: { reportError, bindingOptions },

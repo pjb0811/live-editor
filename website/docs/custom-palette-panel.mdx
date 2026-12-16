@@ -175,7 +175,8 @@ the section toolbar does:
 | `moveTo` | `(id: string, index: number) => void` | To a position in `sections`, clamped to the list, for a sortable list of your own. |
 | `duplicate` | `(id: string) => void` | Copies the section below itself and selects the copy. |
 | `remove` | `(id: string) => void` | Deletes the section, asking [`onBeforeDelete`](./drag-and-drop.mdx#confirming-a-delete) first. |
-| `canMove` | `(id: string, direction: 'up' \| 'down') => boolean` | Whether `move(id, direction)` would move the section: `false` at that end of the list, and for an unknown id. Disable a move control with it. |
+| `canMove` | `(id: string, direction: 'up' \| 'down') => boolean` | Whether `move(id, direction)` would move the section: `false` at that end of the list, for a locked section, and for an unknown id. Disable a move control with it. |
+| `isLocked` | `(id: string) => boolean` | Whether [`isSectionLocked`](./drag-and-drop.mdx#locking-sections-issectionlocked) locks the section. `move`, `moveTo`, `duplicate` and `remove` refuse a locked section and report it through `onEditError`. `false` for an unknown id. |
 | `readOnly` | `boolean` | `true` while the document doesn't parse: `sections` is the last version that did, and every change is refused and reported through `onEditError`. |
 
 ```tsx
@@ -349,6 +350,7 @@ for any section, and come from [`useDndSections()`](#sections-outline-usedndsect
 | `onNodeChange` | `(params: { id: string; label: string; property: string; value: unknown }) => void` | Commit an edit to an element addressed by its own `data-id`, rather than through a binding you were handed. Needed for the nested elements `bindings` can't reach — pass it to `Live.Dnd.Field` along with the binding. See [below](#reusing-the-built-in-control-for-one-binding). |
 | `onNodesChange` | `(changes: { id: string; label: string; property: string; value: unknown }[]) => void` | Commit several node-level edits as one change. They apply in array order, all or none: if any is refused, nothing is committed and the error names the one that failed. See [below](#writing-several-bindings-at-once). |
 | `readOnly` | `boolean` | `true` while the document doesn't parse. `section` and `bindings` are from the last version that did, and every commit is refused and reported through `onEditError` until it parses again. Disable your controls, or say why edits aren't landing. |
+| `locked` | `boolean` | `true` when [`isSectionLocked`](./drag-and-drop.mdx#locking-sections-issectionlocked) locks `section`: every commit and section action on it is refused and reported through `onEditError`. Disable your controls, or say the section is locked. |
 | `bindingOptions` | `{ bindings?, bindingKeys? }` | `Live.Dnd`'s [component registry and key map](./data-binding.mdx#binding-by-key). Pass it to `extract()` when the panel reads a section's elements itself, so they get the same fields the built-in panel shows. |
 
 `bindings` carries each field's `type`, current `value`, `options` (when
@@ -860,6 +862,7 @@ failed:
 | `'parse'`  | The selected section, or an `items` value inside it, doesn't parse.                                                                                                                                    | `target` (`'section'` or `'items'`), `error`                 |
 | `'items'`  | An array edit would have lost source (a spread, a hole), so it was refused.                                                                                                                            | —                                                            |
 | `'upload'` | `onUpload` rejected for an image field. The value is unchanged. See [Images](./data-binding.mdx#images). | `id`, `label`, `property`, `error` |
+| `'locked'` | A locked section was asked to move, be duplicated, be deleted or take a panel edit. The document is unchanged. See [Locking sections](./drag-and-drop.mdx#locking-sections-issectionlocked). | `id`, `action` (`'move'`, `'duplicate'`, `'remove'` or `'edit'`) |
 
 ### Your own markup for an array binding: `useDndItems`
 

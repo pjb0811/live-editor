@@ -7,10 +7,13 @@ export interface DndSectionToolbarArgs {
   section: Section;
   // The section's 0-based position on the canvas.
   index: number;
-  // `false` for the first section, `true` otherwise.
+  // `false` for the first section and for a locked one, `true` otherwise.
   canMoveUp: boolean;
-  // `false` for the last section, `true` otherwise.
+  // `false` for the last section and for a locked one, `true` otherwise.
   canMoveDown: boolean;
+  // `true` when `isSectionLocked` locks the section. The actions below then
+  // refuse and report it through `onEditError`, so leave them out (#824).
+  locked: boolean;
   // `true` while the document doesn't parse. The actions below then refuse
   // and call `onBlockedEdit`, as the built-in buttons do.
   readOnly: boolean;

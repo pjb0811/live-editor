@@ -133,7 +133,8 @@ Here there's no duplicate button, so this toolbar can't copy a section.
 | --- | --- |
 | `section` | The selected section: `{ id, name, code }` |
 | `index` | Its 0-based position on the canvas |
-| `canMoveUp`, `canMoveDown` | `false` on the first and on the last section |
+| `canMoveUp`, `canMoveDown` | `false` on the first and on the last section, and on a locked one |
+| `locked` | `true` when [`isSectionLocked`](#locking-sections-issectionlocked) locks the section. The actions then refuse and report it, so leave them out |
 | `readOnly` | `true` while the document doesn't parse. The actions then refuse and call `onBlockedEdit` |
 | `moveUp()`, `moveDown()` | Move it one place. When the move leaves focus nowhere, such as on a button it disabled at either end, focus goes to the section |
 | `duplicate()` | Copies it below itself, and selects and focuses the copy |
@@ -148,6 +149,47 @@ Here there's no duplicate button, so this toolbar can't copy a section.
   and Delete edits a text field instead of deleting the section.
 - Your buttons need their own accessible names. The built-in ones take theirs
   from the `section` messages.
+
+### Locking sections: `isSectionLocked`
+
+Some sections must stay as they are: a header and footer from a shared
+template, a legal notice, a section another team owns. Return `true` from
+`isSectionLocked` to lock one:
+
+```tsx
+<Live.Dnd
+  value={value}
+  onChange={setValue}
+  isSectionLocked={section => section.name === 'Header' || section.name === 'Footer'}
+/>
+```
+
+A locked section can't be moved, duplicated, deleted or edited, from any
+entry point: the toolbar, `renderSectionToolbar`'s actions, the keyboard
+(Alt+Arrow, Cmd/Ctrl+D, Delete), a drag, the panel and `useDndSections()`.
+Each attempt leaves the document unchanged and is reported through
+`onEditError` with `type: 'locked'`, the section's `id` and the refused
+`action` (`'move'`, `'duplicate'`, `'remove'` or `'edit'`).
+
+- Its toolbar shows a lock instead of the move, duplicate and delete buttons,
+  and it can't be picked up for a drag. `renderSectionToolbar` gets
+  `locked: true`.
+- The built-in panel shows a note, leaves out the move and delete buttons,
+  and disables the fields. A custom panel reads `locked` from
+  `useDndPanel()`, and `useDndSections()` has `isLocked(id)`; `canMove` is
+  `false` for a locked section.
+- It can still be selected, and the element picker still works, so its
+  fields can be read.
+- The lock covers the section itself. Other sections can move past it, which
+  changes its position in the list, and a palette section can be added above
+  or below it.
+- The lock is a canvas rule. `Live.Editor` still edits the whole document,
+  locked sections included.
+- The function runs on every render, for each section. One that throws
+  counts as "not locked" and is logged with `console.error`.
+- To lock by a marker in the code, read it from `section.code`:
+  `isSectionLocked={section => section.code.includes('data-locked')}`.
+  Anyone with the code editor can remove such a marker.
 - Only the canvas toolbar changes. The panel's buttons, the keyboard
   shortcuts and `useDndSections()` work as before.
 
