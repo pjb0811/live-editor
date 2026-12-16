@@ -58,6 +58,11 @@ script again (#507).
 types again, then edits through the DnD panel, and checks the panel built on
 the undone document rather than the undone text.
 
+`clipboard` copies a section in one editor and pastes it into another with
+Cmd/Ctrl+C and Cmd/Ctrl+V (#825). The keys go through the browser's real
+`copy` and `paste` events and clipboard, which jsdom only imitates, and a
+paste into a plain text field shows the canvas leaves other fields alone.
+
 Chromium is the supported browser for this initial suite. Expand to Firefox
 or WebKit when a browser-specific behavior or support requirement warrants
 their download and CI cost. On failure, Playwright retains a trace and

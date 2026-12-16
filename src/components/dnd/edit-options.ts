@@ -82,6 +82,13 @@ export type DndEditError =
       description?: string;
     }
   | {
+      // Text pasted onto the canvas, or passed to `useDndSections().paste`,
+      // isn't one `<section>` element, so nothing was inserted (#825).
+      type: 'paste';
+      title: string;
+      description?: string;
+    }
+  | {
       // `onUpload` rejected for an image field. Its value is unchanged
       // (#752).
       type: 'upload';

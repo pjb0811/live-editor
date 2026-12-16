@@ -59,6 +59,15 @@ export interface DndSections {
   duplicate: (id: string) => void;
   // Deletes the section, asking `onBeforeDelete` first like the toolbar.
   remove: (id: string) => void;
+  // The section's code as written, for a host's own copy command, or
+  // `undefined` for an unknown id. A locked section can be copied (#825).
+  copy: (id: string) => string | undefined;
+  // Inserts the section `code` holds below `afterId`, or at the end, with
+  // every `data-id` in it renewed, and selects it. `code` must be one
+  // `<section>` element; anything else inserts nothing and is reported
+  // through `onEditError` with `type: 'paste'`. Returns the new section's id,
+  // or `undefined` when nothing was inserted (#825).
+  paste: (code: string, afterId?: string) => string | undefined;
   // Whether `move(id, direction)` would move the section: `false` at that
   // end of the list, for a locked section, and for an unknown id.
   canMove: (id: string, direction: 'up' | 'down') => boolean;

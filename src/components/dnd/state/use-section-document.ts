@@ -10,6 +10,7 @@ import {
   editSection,
   moveSection,
   moveSectionTo,
+  pasteSection,
   removeSection,
   reorderSections,
 } from '~/utils/ast/document/commands';
@@ -40,6 +41,10 @@ interface SectionDocument {
   remove: (id: string) => void;
   // Returns the copy's id, or `undefined` when nothing was copied.
   copy: (id: string) => string | undefined;
+  // Inserts a section copied from elsewhere at `atIndex`, or at the end,
+  // with new ids, and selects it (#825). `sectionCode` is one `<section>`
+  // element. Returns its id, or `undefined` when it was refused.
+  paste: (sectionCode: string, atIndex?: number) => string | undefined;
   move: (id: string | null, direction: 'up' | 'down') => void;
   reorder: (activeId: string, overId: string) => void;
   // Moves `id` to `index` in `sections`, clamped to the list (#750).
@@ -272,6 +277,21 @@ export const useSectionDocument = (
     [options, run],
   );
 
+  const paste = useCallback(
+    (sectionCode: string, atIndex?: number) => {
+      const pasted = run(code =>
+        pasteSection(code, sectionCode, atIndex, options),
+      );
+
+      if (pasted) {
+        setSelectedId(pasted.sectionId ?? null);
+      }
+
+      return pasted?.sectionId;
+    },
+    [options, run],
+  );
+
   // The selection follows a moved section, since its id moves with it.
   const move = useCallback(
     (id: string | null, direction: 'up' | 'down') => {
@@ -326,6 +346,7 @@ export const useSectionDocument = (
     add,
     remove,
     copy,
+    paste,
     move,
     reorder,
     moveTo,

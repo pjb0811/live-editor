@@ -124,6 +124,12 @@ export const useDndEngine = ({
         title: messages.editErrors.sectionLocked(section.name),
         description: messages.editErrors.sectionLockedDetail,
       }),
+    onInvalidPaste: () =>
+      reportError({
+        type: 'paste',
+        title: messages.editErrors.pasteNotSection,
+        description: messages.editErrors.pasteNotSectionDetail,
+      }),
   });
   const isLockedId = (id: string) => {
     const section = sections.find(candidate => candidate.id === id);

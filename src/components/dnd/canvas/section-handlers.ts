@@ -33,6 +33,12 @@ export interface SectionHandlers {
   onMoveKey: (sectionId: string, direction: 'up' | 'down') => void;
   // Cmd/Ctrl+D on a focused section (#640).
   onCopyKey: (sectionId: string) => void;
+  // A `copy` event on a focused section: the code to put on the clipboard
+  // (#825).
+  onClipboardCopy: (sectionId: string) => string | undefined;
+  // A `paste` event on a focused section, or on the empty canvas without
+  // `afterId`: inserts the clipboard's text (#825).
+  onClipboardPaste: (text: string, afterId?: string) => void;
 }
 
 // Provided around the canvas only. The drag overlay's copy of a section

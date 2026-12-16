@@ -30,6 +30,8 @@ const setup = ({
     remove: vi.fn(),
     edit: vi.fn(),
     editDocument: vi.fn(),
+    copy: vi.fn(),
+    paste: vi.fn(),
   };
   const actions = Object.assign(mocks, overrides) as typeof mocks;
   const { result, rerender } = renderHook(() =>

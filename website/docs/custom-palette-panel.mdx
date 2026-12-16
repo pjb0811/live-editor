@@ -175,6 +175,8 @@ the section toolbar does:
 | `moveTo` | `(id: string, index: number) => void` | To a position in `sections`, clamped to the list, for a sortable list of your own. |
 | `duplicate` | `(id: string) => void` | Copies the section below itself and selects the copy. |
 | `remove` | `(id: string) => void` | Deletes the section, asking [`onBeforeDelete`](./drag-and-drop.mdx#confirming-a-delete) first. |
+| `copy` | `(id: string) => string \| undefined` | The section's code as written, for your own copy command, or `undefined` for an unknown id. A locked section can be copied. |
+| `paste` | `(code: string, afterId?: string) => string \| undefined` | Inserts the section `code` holds below `afterId`, or at the end, with every `data-id` renewed, and selects it. `code` must be one `<section>` element; anything else inserts nothing and is reported through `onEditError` with `type: 'paste'`. Returns the new section's id. See [Copying sections between documents](./drag-and-drop.mdx#copying-sections-between-documents). |
 | `canMove` | `(id: string, direction: 'up' \| 'down') => boolean` | Whether `move(id, direction)` would move the section: `false` at that end of the list, for a locked section, and for an unknown id. Disable a move control with it. |
 | `isLocked` | `(id: string) => boolean` | Whether [`isSectionLocked`](./drag-and-drop.mdx#locking-sections-issectionlocked) locks the section. `move`, `moveTo`, `duplicate` and `remove` refuse a locked section and report it through `onEditError`. `false` for an unknown id. |
 | `readOnly` | `boolean` | `true` while the document doesn't parse: `sections` is the last version that did, and every change is refused and reported through `onEditError`. |
@@ -863,6 +865,7 @@ failed:
 | `'items'`  | An array edit would have lost source (a spread, a hole), so it was refused.                                                                                                                            | —                                                            |
 | `'upload'` | `onUpload` rejected for an image field. The value is unchanged. See [Images](./data-binding.mdx#images). | `id`, `label`, `property`, `error` |
 | `'locked'` | A locked section was asked to move, be duplicated, be deleted or take a panel edit. The document is unchanged. See [Locking sections](./drag-and-drop.mdx#locking-sections-issectionlocked). | `id`, `action` (`'move'`, `'duplicate'`, `'remove'` or `'edit'`) |
+| `'paste'` | Text pasted onto the canvas, or passed to `useDndSections().paste`, isn't one `<section>` element, so nothing was inserted. | — |
 
 ### Your own markup for an array binding: `useDndItems`
 

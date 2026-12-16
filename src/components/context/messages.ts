@@ -159,6 +159,9 @@ export interface LiveMessages {
     missingContainerDetail: (containerId: string) => string;
     sectionParseFailed: string;
     itemsParseFailed: string;
+    // Pasted text that isn't one `<section>` element (#825).
+    pasteNotSection: string;
+    pasteNotSectionDetail: string;
     // A locked section refused a move, copy, delete or edit (#824).
     sectionLocked: (name: string) => string;
     sectionLockedDetail: string;
@@ -350,6 +353,9 @@ export const defaultMessages: LiveMessages = {
       `Sections are the <section> elements inside the element with id="${containerId}". Start from createDocument(), or set containerId to match your document.`,
     sectionParseFailed: 'Failed to parse this section',
     itemsParseFailed: 'Failed to parse items',
+    pasteNotSection: 'Nothing to paste',
+    pasteNotSectionDetail:
+      "The clipboard doesn't hold a single <section> element. Copy a section on a canvas, or its code, and paste again.",
     sectionLocked: name => `"${name}" is locked`,
     sectionLockedDetail:
       "A locked section can't be moved, duplicated, deleted or edited on the canvas or in the panel.",
