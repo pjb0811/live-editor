@@ -108,7 +108,7 @@ src/
 │  ├─ error/            Live.Error — error box, React error boundary, window error guard
 │  └─ dnd/              Live.Dnd (see "Inside Live.Dnd")
 │     ├─ canvas/        Section slots: drop area, sortable, renderer, fallback, overlay
-│     ├─ palette/       Draggable palette sections and their drag data
+│     ├─ palette/       Draggable palette sections, their drag data and the name search
 │     ├─ state/         Hooks: the section document, keyboard, element picker, delete
 │     └─ panel/         The built-in panel and its field editors
 └─ utils/
