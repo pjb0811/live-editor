@@ -49,6 +49,22 @@
     color: var(--live-editor-color-warning-text);
   }
 
+  .locked {
+    display: block;
+    font-size: var(--live-editor-font-size-xs);
+    color: var(--live-editor-color-text-muted);
+  }
+
+  /* Only groups the fields, so a locked section can disable them all; no
+     box of its own. */
+  .fields {
+    display: contents;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
   .element {
     border-radius: var(--live-editor-radius);
 

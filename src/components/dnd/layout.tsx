@@ -74,7 +74,7 @@ const PaletteItems = ({ subject }: { subject: string }) => {
 
 const PanelFields = ({ subject }: { subject: string }) => {
   const {
-    panel: { section, bindings, onNodeChange, readOnly },
+    panel: { section, bindings, onNodeChange, readOnly, locked },
     sections,
     document,
   } = useDndRegions(subject);
@@ -92,6 +92,7 @@ const PanelFields = ({ subject }: { subject: string }) => {
       bindings={bindings}
       onNodeChange={onNodeChange}
       readOnly={readOnly}
+      locked={locked}
       documentBindings={document.bindings}
     />
   );

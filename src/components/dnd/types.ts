@@ -60,8 +60,12 @@ export interface DndSections {
   // Deletes the section, asking `onBeforeDelete` first like the toolbar.
   remove: (id: string) => void;
   // Whether `move(id, direction)` would move the section: `false` at that
-  // end of the list, and for an unknown id.
+  // end of the list, for a locked section, and for an unknown id.
   canMove: (id: string, direction: 'up' | 'down') => boolean;
+  // Whether `isSectionLocked` locks the section. `move`, `moveTo`,
+  // `duplicate` and `remove` refuse a locked section and report it through
+  // `onEditError` (#824). `false` for an unknown id.
+  isLocked: (id: string) => boolean;
   // True while the document doesn't parse: `sections` is the last version
   // that did, and every change is refused (and reported through
   // `onEditError`) until it parses again.
@@ -106,6 +110,10 @@ export interface DndPanel {
   // `onEditError`) until the source parses again. Disable your controls, or
   // say why edits aren't landing (#433).
   readOnly: boolean;
+  // True when `isSectionLocked` locks `section`: every commit and section
+  // action on it is refused and reported through `onEditError`. Disable
+  // your controls, or say the section is locked (#824).
+  locked: boolean;
   // `Live.Dnd`'s `bindings` and `bindingKeys`. Pass it to `extract()` when a
   // custom panel reads a section's elements itself, so they get the same
   // fields the built-in panel shows (#513).
@@ -155,6 +163,12 @@ export interface Props extends Omit<
   // compiling it (so none of its top-level code runs) and render the
   // fallback with reason `forced`.
   shouldForceSectionFallback?: (section: Section) => boolean;
+  // Return `true` to lock a section on the canvas and in the panel: it can't
+  // be moved, duplicated, deleted or edited there, and each attempt is
+  // reported through `onEditError` with `type: 'locked'`. It can still be
+  // selected and its fields read. Other sections can move past it and be
+  // added next to it. `Live.Editor` still edits the whole document (#824).
+  isSectionLocked?: (section: Section) => boolean;
   // Asked before a section is deleted, from the canvas, the panel, or a
   // custom panel's `onDelete`. Return `false` (or a promise of it) to keep the
   // section; use it to show your own confirmation. Deleting is immediate and

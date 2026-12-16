@@ -327,6 +327,7 @@ Dnd (dnd.tsx)                    assembles; no state, no API objects
    ├─ useSectionActions    the one set of section actions (select, add, move, duplicate,
    │                       remove through useDeleteFlow's onBeforeDelete, edit) that every
    │                       entry point calls: toolbar, keyboard, panel, palette, drag, hooks
+   │                       isSectionLocked refuses here, for all of them at once (#824)
    ├─ useDndKeyboard       sensors, keyboard navigation, screen-reader announcements, and
    │                       canvasActions: the same actions plus where focus goes on the canvas
    ├─ useInspectorState    the element picker: hover highlight, pick → select + onNodePick

@@ -72,6 +72,16 @@ export type DndEditError =
       description?: string;
     }
   | {
+      // A locked section (`isSectionLocked`) was asked to move, be
+      // duplicated, be deleted or take a panel edit. The document is
+      // unchanged (#824).
+      type: 'locked';
+      id: string;
+      action: 'move' | 'duplicate' | 'remove' | 'edit';
+      title: string;
+      description?: string;
+    }
+  | {
       // `onUpload` rejected for an image field. Its value is unchanged
       // (#752).
       type: 'upload';

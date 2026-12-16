@@ -51,6 +51,7 @@ describe('createPanelApi', () => {
   it('is read-only while the canvas is stale', () => {
     const options = {
       selectedSection: SECTIONS[0],
+      locked: false,
       editSection: vi.fn(),
       bindings: [],
       onFieldChange: vi.fn(),
@@ -81,14 +82,20 @@ describe('createSectionsApi', () => {
     sections: SECTIONS,
     selectedId: 's1',
     actions,
+    isLocked: id => id === 's2',
     stale: false,
   });
 
   it('says which moves stay inside the list', () => {
     expect(api.canMove('s1', 'up')).toBe(false);
     expect(api.canMove('s1', 'down')).toBe(true);
-    expect(api.canMove('s2', 'down')).toBe(false);
     expect(api.canMove('missing', 'down')).toBe(false);
+  });
+
+  it('never moves a locked section (#824)', () => {
+    expect(api.isLocked('s2')).toBe(true);
+    expect(api.isLocked('s1')).toBe(false);
+    expect(api.canMove('s2', 'up')).toBe(false);
   });
 
   it('removes by id only, without a callback from the caller', () => {

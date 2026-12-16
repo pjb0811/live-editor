@@ -9,6 +9,7 @@ export const KO_MESSAGES: LiveMessages = {
     moveDown: '섹션 아래로 이동',
     duplicate: '섹션 복제',
     delete: '섹션 삭제',
+    locked: '잠김',
   },
   canvas: {
     palette: '컴포넌트',
@@ -38,6 +39,7 @@ export const KO_MESSAGES: LiveMessages = {
   panel: {
     selectSection: '섹션을 선택하세요.',
     noEditableElements: '편집할 수 있는 요소가 없습니다.',
+    locked: '잠긴 섹션입니다. 필드는 여기서 볼 수만 있고 바꿀 수 없습니다.',
     readOnly:
       '문서에 문법 오류가 있습니다. 이 필드는 마지막으로 파싱된 버전의 것이며, 다시 파싱될 때까지 편집할 수 없습니다.',
     expressionPreserved: '이 표현식은 보존되지만 여기서는 편집할 수 없습니다.',
@@ -140,6 +142,9 @@ export const KO_MESSAGES: LiveMessages = {
       `섹션은 id="${containerId}"인 요소 안의 <section> 요소입니다. createDocument()로 시작하거나, containerId를 문서에 맞추세요.`,
     sectionParseFailed: '이 섹션을 파싱하지 못했습니다',
     itemsParseFailed: '항목을 파싱하지 못했습니다',
+    sectionLocked: name => `"${name}" 섹션은 잠겨 있습니다`,
+    sectionLockedDetail:
+      '잠긴 섹션은 캔버스나 패널에서 이동, 복제, 삭제, 편집할 수 없습니다.',
     itemUpdateFailed: '이 항목을 수정하지 못했습니다',
     itemUpdateFailedDetail:
       '원본은 그대로 두었습니다. 구조 편집은 spread가 없는 배열에서만 됩니다. 지원하지 않는 문법은 코드 편집기를 쓰세요.',

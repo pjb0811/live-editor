@@ -2171,6 +2171,246 @@ describe('one action per operation', () => {
   });
 });
 
+// `isSectionLocked` refuses every action on a locked section, from every
+// entry point, and reports it (#824).
+describe('locked sections', () => {
+  const threeSections = documentWith(`
+    <section data-id="s1" data-name="First"><p>1</p></section>
+    <section data-id="s2" data-name="Second"><p data-id="t2" data-binding={[{ label: 'Text', property: 'innerText' }]}>2</p></section>
+    <section data-id="s3" data-name="Third"><p>3</p></section>`);
+
+  // Renders the editor with `s2` locked and selected.
+  const renderLocked = ({ hostToolbar = false } = {}) => {
+    const onChange = vi.fn();
+    const onEditError = vi.fn();
+    const onBeforeDelete = vi.fn(() => true);
+    const view: {
+      panel?: DndPanel;
+      sections?: DndSections;
+      toolbar?: DndSectionToolbarArgs;
+    } = {};
+
+    const Probe = () => {
+      view.panel = useDndPanel();
+      view.sections = useDndSections();
+
+      return null;
+    };
+
+    const utils = render(
+      <PreviewContext.Provider value={{ code: '', setCode: vi.fn() }}>
+        <Dnd
+          value={threeSections}
+          onChange={onChange}
+          onEditError={onEditError}
+          onBeforeDelete={onBeforeDelete}
+          isSectionLocked={section => section.id === 's2'}
+          renderSectionToolbar={
+            hostToolbar
+              ? args => {
+                  view.toolbar = args;
+
+                  return null;
+                }
+              : undefined
+          }
+        >
+          <Canvas />
+          <Panel />
+          <Probe />
+        </Dnd>
+      </PreviewContext.Provider>,
+    );
+    const sortable = (index: number) =>
+      utils.container.querySelectorAll<HTMLElement>(
+        '[aria-roledescription="sortable"]',
+      )[index]!;
+
+    act(() => sortable(1).click());
+
+    return { ...utils, view, sortable, onChange, onEditError, onBeforeDelete };
+  };
+
+  const lockedError = (action: string) => ({
+    type: 'locked',
+    id: 's2',
+    action,
+    title: '"Second" is locked',
+    description:
+      "A locked section can't be moved, duplicated, deleted or edited on the canvas or in the panel.",
+  });
+
+  it.each([
+    [
+      'the keyboard: Alt+Arrow',
+      'move',
+      (sortable: HTMLElement) =>
+        fireEvent.keyDown(sortable, { key: 'ArrowUp', altKey: true }),
+    ],
+    [
+      'the keyboard: Cmd/Ctrl+D',
+      'duplicate',
+      (sortable: HTMLElement) =>
+        fireEvent.keyDown(sortable, { key: 'd', ctrlKey: true }),
+    ],
+    [
+      'the keyboard: Delete',
+      'remove',
+      (sortable: HTMLElement) => fireEvent.keyDown(sortable, { key: 'Delete' }),
+    ],
+  ])('refuses %s', (_entry, action, press) => {
+    const { sortable, onChange, onEditError, onBeforeDelete } = renderLocked();
+
+    act(() => {
+      press(sortable(1));
+    });
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onBeforeDelete).not.toHaveBeenCalled();
+    expect(onEditError).toHaveBeenCalledWith(lockedError(action));
+  });
+
+  it.each([
+    ['move', (sections: DndSections) => sections.move('s2', 'up')],
+    ['move', (sections: DndSections) => sections.moveTo('s2', 0)],
+    ['duplicate', (sections: DndSections) => sections.duplicate('s2')],
+    ['remove', (sections: DndSections) => sections.remove('s2')],
+  ])('refuses useDndSections() %s', (action, run) => {
+    const { view, onChange, onEditError, onBeforeDelete } = renderLocked();
+
+    act(() => run(view.sections!));
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onBeforeDelete).not.toHaveBeenCalled();
+    expect(onEditError).toHaveBeenCalledWith(lockedError(action));
+  });
+
+  it.each([
+    ['move', (toolbar: DndSectionToolbarArgs) => toolbar.moveUp()],
+    ['duplicate', (toolbar: DndSectionToolbarArgs) => toolbar.duplicate()],
+    ['remove', (toolbar: DndSectionToolbarArgs) => toolbar.remove()],
+  ])("refuses a host toolbar's %s", (action, run) => {
+    const { view, onChange, onEditError } = renderLocked({
+      hostToolbar: true,
+    });
+
+    expect(view.toolbar).toMatchObject({
+      locked: true,
+      canMoveUp: false,
+      canMoveDown: false,
+    });
+
+    act(() => run(view.toolbar!));
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onEditError).toHaveBeenCalledWith(lockedError(action));
+  });
+
+  it('refuses a panel edit and disables the built-in fields', () => {
+    const { view, onChange, onEditError, getByText, getByLabelText } =
+      renderLocked();
+
+    expect(view.panel!.locked).toBe(true);
+    expect(
+      getByText(
+        'This section is locked. Its fields can be read here but not changed.',
+      ),
+    ).not.toBeNull();
+    // Disabled through the fieldset around the fields, not on itself.
+    expect(getByLabelText(/Text/).matches(':disabled')).toBe(true);
+
+    act(() =>
+      view.panel!.onNodeChange({
+        id: view.panel!.bindings[0]!.id,
+        label: 'Text',
+        property: 'innerText',
+        value: 'changed',
+      }),
+    );
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onEditError).toHaveBeenCalledWith(lockedError('edit'));
+  });
+
+  it('shows no move, duplicate or delete buttons for it', () => {
+    const { sortable, queryByRole } = renderLocked();
+
+    expect(within(sortable(1)).queryAllByRole('button')).toEqual([]);
+    expect(
+      within(sortable(1)).getByRole('img', { name: 'Locked' }),
+    ).not.toBeNull();
+    expect(queryByRole('button', { name: 'Delete section' })).toBeNull();
+    expect(queryByRole('button', { name: 'Move section up' })).toBeNull();
+  });
+
+  it("can't be picked up for a drag, and isn't marked disabled", () => {
+    const { sortable } = renderLocked();
+
+    // Space picks a section up (dnd-kit marks it pressed), but not this one.
+    act(() => {
+      fireEvent.keyDown(sortable(1), { key: ' ', code: 'Space' });
+    });
+    expect(sortable(1).getAttribute('aria-pressed')).not.toBe('true');
+    act(() => {
+      fireEvent.keyDown(sortable(0), { key: ' ', code: 'Space' });
+    });
+    expect(sortable(0).getAttribute('aria-pressed')).toBe('true');
+    act(() => {
+      fireEvent.keyDown(sortable(0), { key: 'Escape', code: 'Escape' });
+    });
+
+    // dnd-kit leaves out its drag listeners for a section it can't pick up.
+    expect(sortable(1).getAttribute('aria-disabled')).toBe('false');
+    expect(sortable(0).getAttribute('aria-disabled')).toBe('false');
+    expect(sortable(1).style.cursor).toBe('default');
+    expect(sortable(0).style.cursor).toBe('grab');
+  });
+
+  it('lets another section move past it', () => {
+    const { view, onChange, onEditError } = renderLocked();
+
+    act(() => view.sections!.move('s1', 'down'));
+
+    expect(onEditError).not.toHaveBeenCalled();
+    expect(
+      onChange.mock.calls.at(-1)![0].indexOf('data-id="s1"'),
+    ).toBeGreaterThan(onChange.mock.calls.at(-1)![0].indexOf('data-id="s2"'));
+    expect(view.sections!.isLocked('s2')).toBe(true);
+    expect(view.sections!.canMove('s2', 'down')).toBe(false);
+  });
+
+  it('treats a throwing isSectionLocked as unlocked', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const onChange = vi.fn();
+    let sections: DndSections | undefined;
+
+    const Probe = () => {
+      sections = useDndSections();
+
+      return null;
+    };
+
+    render(
+      <PreviewContext.Provider value={{ code: '', setCode: vi.fn() }}>
+        <Dnd
+          value={threeSections}
+          onChange={onChange}
+          isSectionLocked={() => {
+            throw new Error('boom');
+          }}
+        >
+          <Probe />
+        </Dnd>
+      </PreviewContext.Provider>,
+    );
+
+    expect(sections!.isLocked('s2')).toBe(false);
+    act(() => sections!.move('s2', 'up'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+});
+
 // The layout control through the built-in panel: one select changes one
 // class, and nothing else in the document (#823).
 describe('layout bindings', () => {

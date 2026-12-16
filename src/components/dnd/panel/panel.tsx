@@ -37,6 +37,9 @@ interface PanelProps {
   // The document doesn't parse, so these fields are from the last version
   // that did and edits are refused (#433).
   readOnly?: boolean;
+  // `isSectionLocked` locks `section`: no move or delete buttons, and the
+  // fields are disabled (#824).
+  locked?: boolean;
   // The document's settings fields from `documentBindings`, shown while no
   // section is selected (#770).
   documentBindings?: PanelBinding[];
@@ -76,6 +79,25 @@ const nodeIdOf = (target: EventTarget | null) =>
     target.closest('[data-node-id]')?.getAttribute('data-node-id')) ||
   null;
 
+// A locked section's fields in a disabled fieldset, which disables every
+// native control inside, nested Items and Children editors included. An
+// edit that still gets through is refused by the section actions (#824).
+// Unlocked fields render as they are.
+const LockedFields = ({
+  locked,
+  children,
+}: {
+  locked: boolean;
+  children: React.ReactNode;
+}) =>
+  locked ? (
+    <fieldset disabled role="presentation" className={styles.fields}>
+      {children}
+    </fieldset>
+  ) : (
+    children
+  );
+
 const Panel = ({
   section,
   onDelete,
@@ -86,6 +108,7 @@ const Panel = ({
   bindings,
   onNodeChange,
   readOnly = false,
+  locked = false,
   documentBindings = [],
 }: PanelProps) => {
   const messages = useLiveMessages();
@@ -193,7 +216,7 @@ const Panel = ({
       <div className={styles.header}>
         <h2 className={styles.title}>{section.name}</h2>
         <div className={styles.actions}>
-          {onMoveUp && (
+          {onMoveUp && !locked && (
             <Button
               icon={<ChevronUp />}
               disabled={!canMoveUp}
@@ -201,7 +224,7 @@ const Panel = ({
               aria-label={messages.section.moveUp}
             />
           )}
-          {onMoveDown && (
+          {onMoveDown && !locked && (
             <Button
               icon={<ChevronDown />}
               disabled={!canMoveDown}
@@ -209,7 +232,7 @@ const Panel = ({
               aria-label={messages.section.moveDown}
             />
           )}
-          {onDelete && (
+          {onDelete && !locked && (
             <Button
               tone="danger"
               icon={<Trash />}
@@ -224,38 +247,49 @@ const Panel = ({
           {messages.panel.readOnly}
         </span>
       )}
+      {locked && (
+        <span role="status" className={styles.locked}>
+          {messages.panel.locked}
+        </span>
+      )}
       {!bindings.length && (
         <span className={styles.note}>{messages.panel.noEditableElements}</span>
       )}
-      <ElementSelectionContext.Provider value={selection}>
-        {groups.map(group => {
-          const element = describeElement(group[0]!);
+      <LockedFields locked={locked}>
+        <ElementSelectionContext.Provider value={selection}>
+          {groups.map(group => {
+            const element = describeElement(group[0]!);
 
-          return (
-            <ElementFields
-              key={group[0]!.id}
-              id={group[0]!.id}
-              role="group"
-              aria-label={element.label}
-              className={styles.element}
-              header={
-                // Only needed once fields of more than one element share the
-                // panel; a single element reads the same as before (#514).
-                groups.length > 1 && (
-                  <div className={styles.elementHeader}>
-                    <code className={styles.elementTag}>{element.tagName}</code>
-                    {element.text && (
-                      <span className={styles.elementText}>{element.text}</span>
-                    )}
-                  </div>
-                )
-              }
-              bindings={group}
-              onNodeChange={onNodeChange}
-            />
-          );
-        })}
-      </ElementSelectionContext.Provider>
+            return (
+              <ElementFields
+                key={group[0]!.id}
+                id={group[0]!.id}
+                role="group"
+                aria-label={element.label}
+                className={styles.element}
+                header={
+                  // Only needed once fields of more than one element share the
+                  // panel; a single element reads the same as before (#514).
+                  groups.length > 1 && (
+                    <div className={styles.elementHeader}>
+                      <code className={styles.elementTag}>
+                        {element.tagName}
+                      </code>
+                      {element.text && (
+                        <span className={styles.elementText}>
+                          {element.text}
+                        </span>
+                      )}
+                    </div>
+                  )
+                }
+                bindings={group}
+                onNodeChange={onNodeChange}
+              />
+            );
+          })}
+        </ElementSelectionContext.Provider>
+      </LockedFields>
     </div>
   );
 };

@@ -34,9 +34,22 @@ export interface SectionActions {
   editDocument: (edit: (document: string) => string | null) => void;
 }
 
+// What a lock refuses on a section (#824).
+type LockedAction = 'move' | 'duplicate' | 'remove' | 'edit';
+
+interface Options {
+  onBeforeDelete?: (section: Section) => boolean | Promise<boolean>;
+  // Whether a section is locked (`isSectionLocked`). A locked section can't
+  // be moved, duplicated, deleted or edited; it can still be selected, and
+  // other sections can move past it or be added next to it.
+  isLocked?: (section: Section) => boolean;
+  // Reports a refused action. The document is left unchanged.
+  onLocked?: (section: Section, action: LockedAction) => void;
+}
+
 export const useSectionActions = (
   document: SectionDocument,
-  onBeforeDelete?: (section: Section) => boolean | Promise<boolean>,
+  { onBeforeDelete, isLocked, onLocked }: Options = {},
 ): SectionActions => {
   const { sections, selectOnly, clearSelection } = document;
   const remove = useDeleteFlow({
@@ -44,6 +57,19 @@ export const useSectionActions = (
     remove: document.remove,
     onBeforeDelete,
   });
+
+  // `true`, after reporting it, when `id` is a locked section.
+  const refuses = (id: string, action: LockedAction) => {
+    const section = sections.find(candidate => candidate.id === id);
+
+    if (!section || !isLocked?.(section)) {
+      return false;
+    }
+
+    onLocked?.(section, action);
+
+    return true;
+  };
 
   return {
     select: id => {
@@ -59,12 +85,34 @@ export const useSectionActions = (
     },
     toggle: document.select,
     add: document.add,
-    move: document.move,
-    moveTo: document.moveTo,
-    reorder: document.reorder,
-    duplicate: document.copy,
-    remove,
-    edit: document.patch,
+    move: (id, direction) => {
+      if (!refuses(id, 'move')) {
+        document.move(id, direction);
+      }
+    },
+    moveTo: (id, index) => {
+      if (!refuses(id, 'move')) {
+        document.moveTo(id, index);
+      }
+    },
+    // Only the dragged section counts: dropping past a locked one is a move
+    // of the other section.
+    reorder: (activeId, overId) => {
+      if (!refuses(activeId, 'move')) {
+        document.reorder(activeId, overId);
+      }
+    },
+    duplicate: id => (refuses(id, 'duplicate') ? undefined : document.copy(id)),
+    remove: (id, onRemoved) => {
+      if (!refuses(id, 'remove')) {
+        remove(id, onRemoved);
+      }
+    },
+    edit: next => {
+      if (!refuses(next.id, 'edit')) {
+        document.patch(next);
+      }
+    },
     editDocument: document.editDocument,
   };
 };
