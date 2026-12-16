@@ -154,6 +154,33 @@ const Sortable = ({
     }
   };
 
+  // Copy and paste on the focused section itself, not on its toolbar's
+  // controls (#825). Anywhere else, such as the code editor or a panel
+  // field, the browser's own copy and paste run.
+  const handleCopy = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || !handlers) {
+      return;
+    }
+
+    const code = handlers.onClipboardCopy(id);
+
+    if (code === undefined) {
+      return;
+    }
+
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', code);
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || !handlers) {
+      return;
+    }
+
+    e.preventDefault();
+    handlers.onClipboardPaste(e.clipboardData.getData('text/plain'), id);
+  };
+
   // The same element is the activator, so Space on a toolbar button presses
   // that button instead of picking the section up.
   const setRefs = (node: HTMLDivElement | null) => {
@@ -179,6 +206,8 @@ const Sortable = ({
       aria-disabled={inspecting}
       aria-label={name}
       onKeyDown={onKeyDown}
+      onCopy={handleCopy}
+      onPaste={handlePaste}
       onClick={onClick}
       className={cn(
         styles.section,

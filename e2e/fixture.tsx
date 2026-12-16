@@ -984,6 +984,48 @@ const ToolbarFixture = () => {
   );
 };
 
+// #825: two editors on one page, each with its own document, and a plain
+// text field, to copy a section from one and paste it into the other with
+// the keyboard.
+const clipboardTarget = `const App = () => (
+  <main id="app-container">
+    <section data-id="section-a" data-name="Target">
+      <h1 data-id="title-a">Target title</h1>
+    </section>
+  </main>
+);
+
+export default App;`;
+
+const ClipboardEditor = ({
+  name,
+  initial,
+}: {
+  name: string;
+  initial: string;
+}) => {
+  const [code, setCode] = useState(initial);
+
+  return (
+    <Live>
+      <div data-testid={`${name}-editor`} style={{ height: 300 }}>
+        <Live.Dnd value={code} onChange={setCode}>
+          <Live.Dnd.Canvas />
+        </Live.Dnd>
+      </div>
+      <output data-testid={`${name}-source`}>{code}</output>
+    </Live>
+  );
+};
+
+const ClipboardFixture = () => (
+  <>
+    <ClipboardEditor name="from" initial={documentCode} />
+    <ClipboardEditor name="to" initial={clipboardTarget} />
+    <textarea aria-label="Notes" />
+  </>
+);
+
 const scenario = new URLSearchParams(window.location.search).get('scenario');
 
 const fixtures = {
@@ -1007,6 +1049,7 @@ const fixtures = {
   'canvas-width': <CanvasWidthFixture />,
   'live-history': <LiveHistoryFixture />,
   toolbar: <ToolbarFixture />,
+  clipboard: <ClipboardFixture />,
 } as const;
 
 createRoot(document.getElementById('root')!).render(

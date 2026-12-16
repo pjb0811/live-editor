@@ -55,7 +55,7 @@ export const getAttrValue = (
   return attr && t.isStringLiteral(attr.value) ? attr.value.value : undefined;
 };
 
-const isSectionElement = (node: t.Node): node is t.JSXElement =>
+export const isSectionElement = (node: t.Node): node is t.JSXElement =>
   t.isJSXElement(node) && getJSXTagName(node.openingElement) === SECTION_TAG;
 
 const findContainer = (

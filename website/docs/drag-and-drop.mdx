@@ -210,6 +210,8 @@ since the picker finds elements under the pointer.
 | Home / End | — | Goes to the first or last section and selects it |
 | Alt+Arrow Up / Alt+Arrow Down | — | Moves the section up or down one place, selects it and keeps focus on it. Nothing happens at either end |
 | Cmd+D (macOS) / Ctrl+D | — | Duplicates the section below itself, and selects and focuses the copy |
+| Cmd+C (macOS) / Ctrl+C | — | Copies the section's code to the clipboard. See [Copying sections between documents](#copying-sections-between-documents) |
+| Cmd+V (macOS) / Ctrl+V | — | Pastes a copied section below this one, and selects and focuses it. On the empty canvas, focus it with Tab and paste there |
 | Delete or Backspace | — | Deletes the section (through `onBeforeDelete`) and moves focus to the next one |
 | Space | Picks the card up to drag it | Picks the section up to move it |
 | Arrow keys, while picked up | Move what's picked up | Move the section |
@@ -219,6 +221,38 @@ since the picker finds elements under the pointer.
 Screen readers hear the section's name and its new position while it moves.
 The selected section is scrolled into view whenever it moves out of sight, from
 the keyboard or from the move buttons on the canvas or in the panel.
+
+## Copying sections between documents
+
+Copy a section on one canvas and paste it into another, through the system
+clipboard:
+
+1. Focus a section (Tab, or click it) and press Cmd+C (macOS) or Ctrl+C. Its
+   code goes to the clipboard as plain text, the JSX as written.
+2. In the other editor, focus a section, or the empty canvas, and press Cmd+V
+   or Ctrl+V. The section is added below the focused one, or at the end, and
+   selected and focused, as a duplicate is.
+
+- Every `data-id` in the pasted section is renewed, so none of them is used
+  anywhere else in the document.
+- The clipboard text must be a single `<section>` element. Anything else
+  inserts nothing and is reported through `onEditError` with
+  `type: 'paste'`. Code copied from a code view, a chat or a commit works the
+  same way as a section copied on a canvas.
+- Copy and paste only act on the focused section or the empty canvas. In the
+  code editor, a panel field or your own toolbar controls they do what they
+  always do.
+- A locked section can be copied, and a section can be pasted next to it.
+- A pasted section may use imports, components or `modules` the document
+  doesn't have. It's still added, and shows its compile error like any broken
+  section (see [Sections that fail](#sections-that-fail)).
+  Copying between documents built on the same template avoids this.
+- Pasted code runs like any other document code (see
+  [Security](./security.mdx)). Pasting from a source you don't trust is the
+  same as typing it into the code editor.
+- A host can do the same from its own UI: `useDndSections().copy(id)` returns
+  a section's code, and `paste(code, afterId?)` inserts one (see
+  [Custom Palette & Panel](./custom-palette-panel.mdx)).
 
 ## Confirming a delete
 

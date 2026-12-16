@@ -73,6 +73,8 @@ interface Options {
 // - `remove` focuses the section that takes the removed one's place.
 type CanvasActions = Pick<SectionActions, 'move' | 'duplicate'> & {
   remove: (id: string) => void;
+  // Pastes and focuses the new section, as a duplicate is (#825).
+  paste: (text: string, afterId?: string) => void;
 };
 
 // Everything the keyboard does on the canvas (#435): dnd-kit's sensors and
@@ -224,6 +226,13 @@ export const useDndKeyboard = ({
 
       return copyId;
     },
+    paste: (text, afterId) => {
+      const pastedId = actions.paste(text, afterId);
+
+      if (pastedId !== undefined) {
+        pendingFocusRef.current = { id: pastedId, always: true };
+      }
+    },
     remove: id => {
       const index = sections.findIndex(section => section.id === id);
       const neighbor = sections[index + 1] ?? sections[index - 1];
@@ -257,6 +266,13 @@ export const useDndKeyboard = ({
   // Cmd/Ctrl+D on a focused section: copies it, and the copy is selected.
   const onCopyKey = (id: string) => canvasActions.duplicate(id);
 
+  // Cmd/Ctrl+C and Cmd/Ctrl+V on a focused section, or Cmd/Ctrl+V on the
+  // empty canvas: the section's code for the clipboard, and the clipboard's
+  // text pasted below the section, or at the end (#825).
+  const onClipboardCopy = (id: string) => actions.copy(id);
+  const onClipboardPaste = (text: string, afterId?: string) =>
+    canvasActions.paste(text, afterId);
+
   // Keeps the selected section on screen when it moves out of view without
   // the keyboard taking it there: a move from the panel, or a copy that lands
   // below the fold. After the next frame, once the new order is laid out.
@@ -281,6 +297,8 @@ export const useDndKeyboard = ({
     onDeleteKey,
     onMoveKey,
     onCopyKey,
+    onClipboardCopy,
+    onClipboardPaste,
     canvasActions,
   };
 };

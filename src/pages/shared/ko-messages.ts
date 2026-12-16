@@ -142,6 +142,9 @@ export const KO_MESSAGES: LiveMessages = {
       `섹션은 id="${containerId}"인 요소 안의 <section> 요소입니다. createDocument()로 시작하거나, containerId를 문서에 맞추세요.`,
     sectionParseFailed: '이 섹션을 파싱하지 못했습니다',
     itemsParseFailed: '항목을 파싱하지 못했습니다',
+    pasteNotSection: '붙여 넣을 섹션이 없습니다',
+    pasteNotSectionDetail:
+      '클립보드에 <section> 요소 하나가 들어 있지 않습니다. 캔버스의 섹션이나 그 코드를 복사한 뒤 다시 붙여 넣으세요.',
     sectionLocked: name => `"${name}" 섹션은 잠겨 있습니다`,
     sectionLockedDetail:
       '잠긴 섹션은 캔버스나 패널에서 이동, 복제, 삭제, 편집할 수 없습니다.',

@@ -95,6 +95,8 @@ const CanvasContent = ({
     onDeleteKey: keyboard.onDeleteKey,
     onMoveKey: keyboard.onMoveKey,
     onCopyKey: keyboard.onCopyKey,
+    onClipboardCopy: keyboard.onClipboardCopy,
+    onClipboardPaste: keyboard.onClipboardPaste,
   };
 
   return (
@@ -109,7 +111,22 @@ const CanvasContent = ({
         width={canvasWidth}
       >
         {!sections.length ? (
-          <div className={styles.empty}>
+          // Focusable, so a section can be pasted onto the empty canvas
+          // (#825).
+          <div
+            tabIndex={0}
+            className={styles.empty}
+            onPaste={event => {
+              if (event.target !== event.currentTarget) {
+                return;
+              }
+
+              event.preventDefault();
+              keyboard.onClipboardPaste(
+                event.clipboardData.getData('text/plain'),
+              );
+            }}
+          >
             <CanvasNotice {...emptyCanvasNotice(messages, problem, isMobile)} />
           </div>
         ) : (

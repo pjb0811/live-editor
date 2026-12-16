@@ -230,6 +230,7 @@ Dnd (dnd.tsx)                    조립만 함. 상태도 API 객체 생성도 �
    │                       useDeleteFlow의 onBeforeDelete를 거치는 삭제, 편집): 툴바, 키보드,
    │                       패널, 팔레트, 드래그, 공개 Hook
    │                       isSectionLocked의 거절도 여기서 모든 입구에 한 번에 적용(#824)
+   │                       copy와 paste는 클립보드용으로 섹션을 읽고 넣음(#825)
    ├─ useDndKeyboard       센서, 키보드 이동, 스크린 리더 안내, 그리고 canvasActions:
    │                       같은 동작에 캔버스의 포커스 처리를 더한 것
    ├─ useInspectorState    요소 picker: hover 강조, 선택 → 섹션 선택 + onNodePick

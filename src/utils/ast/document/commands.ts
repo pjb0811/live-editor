@@ -1,6 +1,8 @@
+import { parseExpression } from '@babel/parser';
+
 import type { Section } from '../../../types';
 import { copySectionCode, writtenIds } from '../structure/tree';
-import { type DocumentOptions, parseDocument } from './parse';
+import { type DocumentOptions, isSectionElement, parseDocument } from './parse';
 import { replaceDocumentSections } from './replace';
 import { fillSectionIds, getSections } from './sections';
 
@@ -75,6 +77,46 @@ export const addSection = (
 
   return { code: next, sectionId: sectionsOf(next, options)[index]?.id };
 };
+
+// The section `text` holds, trimmed, when it's exactly one `<section>`
+// element and nothing else; otherwise `null`. Reads clipboard text before a
+// paste (#825).
+export const readSectionCode = (text: string): string | null => {
+  const code = text.trim();
+
+  if (code === '') {
+    return null;
+  }
+
+  try {
+    const node = parseExpression(code, { plugins: ['jsx', 'typescript'] });
+
+    return isSectionElement(node) &&
+      node.start === 0 &&
+      node.end === code.length
+      ? code
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+// Adds a section copied from elsewhere at `atIndex`, or at the end, with a
+// new value for every string `data-id` in it that `code` doesn't use, as a
+// duplicate gets (#825). `sectionCode` is one `<section>` element, as
+// `readSectionCode` returns it.
+export const pasteSection = (
+  code: string,
+  sectionCode: string,
+  atIndex?: number,
+  options?: DocumentOptions,
+): SectionEdit =>
+  addSection(
+    code,
+    copySectionCode(sectionCode, writtenIds(code)),
+    atIndex,
+    options,
+  );
 
 // Removes the section `id`, by its position, so a duplicated id can never
 // remove two.

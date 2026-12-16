@@ -11,6 +11,7 @@ import type { Section } from '~/types';
 import { PreviewContext } from '../context/states';
 import type { DndSectionToolbarArgs } from './canvas/section-toolbar';
 import Dnd from './dnd';
+import type { DndEditError } from './edit-options';
 import type { DndInspector } from './inspector';
 import { Canvas, Palette, Panel } from './layout';
 import type { DndLayout } from './layout-context';
@@ -2408,6 +2409,263 @@ describe('locked sections', () => {
     act(() => sections!.move('s2', 'up'));
     expect(onChange).toHaveBeenCalledTimes(1);
     error.mockRestore();
+  });
+});
+
+// Copy and paste sections through the clipboard events of a focused section
+// or the empty canvas (#825).
+describe('section clipboard', () => {
+  const source = documentWith(`
+    <section data-id="s1" data-name="First"><p data-id="p1">one</p></section>
+    <section data-id="s2" data-name="Hero"><h1 data-id="t2">Hi</h1><p data-id="p2">there</p></section>`);
+  const target = documentWith(`
+    <section data-id="t1" data-name="Only"><p data-id="t2">x</p></section>`);
+
+  // A clipboard the events read and write, as a browser's would.
+  const createClipboard = (text = '') => {
+    const data = { text };
+
+    return {
+      data,
+      clipboardData: {
+        setData: (_type: string, value: string) => {
+          data.text = value;
+        },
+        getData: () => data.text,
+      },
+    };
+  };
+
+  const idsIn = (code: string) =>
+    [...code.matchAll(/data-id="([^"]+)"/g)].map(match => match[1]!);
+
+  const Editor = ({
+    value,
+    onChange,
+    onEditError,
+    testId,
+    isSectionLocked,
+  }: {
+    value: string;
+    onChange: (next: string) => void;
+    onEditError?: (error: DndEditError) => void;
+    testId: string;
+    isSectionLocked?: (section: Section) => boolean;
+  }) => (
+    <div data-testid={testId}>
+      <PreviewContext.Provider value={{ code: '', setCode: vi.fn() }}>
+        <Dnd
+          value={value}
+          onChange={onChange}
+          onEditError={onEditError}
+          isSectionLocked={isSectionLocked}
+        >
+          <Canvas />
+        </Dnd>
+      </PreviewContext.Provider>
+    </div>
+  );
+
+  const sortablesIn = (root: HTMLElement) => [
+    ...root.querySelectorAll<HTMLElement>('[aria-roledescription="sortable"]'),
+  ];
+
+  it('copies a section and pastes it into another editor with new ids', () => {
+    const onSourceChange = vi.fn();
+    const onTargetChange = vi.fn();
+    const { getByTestId } = render(
+      <>
+        <Editor value={source} onChange={onSourceChange} testId="source" />
+        <Editor value={target} onChange={onTargetChange} testId="target" />
+      </>,
+    );
+    const clipboard = createClipboard();
+    const hero = sortablesIn(getByTestId('source'))[1]!;
+
+    const copied = fireEvent.copy(hero, {
+      clipboardData: clipboard.clipboardData,
+    });
+
+    expect(copied).toBe(false);
+    expect(clipboard.data.text).toBe(
+      '<section data-id="s2" data-name="Hero"><h1 data-id="t2">Hi</h1><p data-id="p2">there</p></section>',
+    );
+    expect(onSourceChange).not.toHaveBeenCalled();
+
+    act(() => {
+      fireEvent.paste(sortablesIn(getByTestId('target'))[0]!, {
+        clipboardData: clipboard.clipboardData,
+      });
+    });
+
+    const next = onTargetChange.mock.calls.at(-1)![0] as string;
+    const pastedIds = idsIn(next).filter(id => !idsIn(target).includes(id));
+
+    // The same JSX below the focused section, with every id renewed: none of
+    // the target's ids (`t2` included) and none of the source's.
+    expect(pastedIds).toHaveLength(3);
+    expect(pastedIds.filter(id => ['s2', 't2', 'p2'].includes(id))).toEqual([]);
+    expect(next.replace(/data-id="[^"]+"/g, 'data-id="*"')).toBe(
+      target
+        .replace(
+          '<p data-id="t2">x</p></section>',
+          '<p data-id="t2">x</p></section>\n    <section data-id="s2" data-name="Hero"><h1 data-id="t2">Hi</h1><p data-id="p2">there</p></section>',
+        )
+        .replace(/data-id="[^"]+"/g, 'data-id="*"'),
+    );
+  });
+
+  it('pastes onto the empty canvas at the end', () => {
+    const onChange = vi.fn();
+    const empty = documentWith('');
+    const { getByTestId } = render(
+      <Editor value={empty} onChange={onChange} testId="empty" />,
+    );
+    const canvas =
+      getByTestId('empty').querySelector<HTMLElement>('[tabindex="0"]')!;
+
+    act(() => {
+      fireEvent.paste(canvas, {
+        clipboardData: createClipboard('<section data-name="New">x</section>')
+          .clipboardData,
+      });
+    });
+
+    expect(onChange.mock.calls.at(-1)![0]).toContain(
+      'data-name="New">x</section>',
+    );
+  });
+
+  it.each([
+    ['plain text', 'hello'],
+    ['another element', '<div>x</div>'],
+    ['two sections', '<section>a</section><section>b</section>'],
+  ])('refuses %s and reports it', (_case, text) => {
+    const onChange = vi.fn();
+    const onEditError = vi.fn();
+    const { getByTestId } = render(
+      <Editor
+        value={target}
+        onChange={onChange}
+        onEditError={onEditError}
+        testId="target"
+      />,
+    );
+
+    act(() => {
+      fireEvent.paste(sortablesIn(getByTestId('target'))[0]!, {
+        clipboardData: createClipboard(text).clipboardData,
+      });
+    });
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onEditError).toHaveBeenCalledWith({
+      type: 'paste',
+      title: 'Nothing to paste',
+      description:
+        "The clipboard doesn't hold a single <section> element. Copy a section on a canvas, or its code, and paste again.",
+    });
+  });
+
+  it('leaves copy and paste inside the section toolbar to the browser', () => {
+    const onChange = vi.fn();
+    const { getByTestId } = render(
+      <Editor value={source} onChange={onChange} testId="source" />,
+    );
+    const first = sortablesIn(getByTestId('source'))[0]!;
+
+    act(() => first.click());
+
+    const button = within(first).getAllByRole('button')[0]!;
+    const clipboard = createClipboard('<section>x</section>');
+
+    expect(
+      fireEvent.copy(button, { clipboardData: clipboard.clipboardData }),
+    ).toBe(true);
+    expect(
+      fireEvent.paste(button, { clipboardData: clipboard.clipboardData }),
+    ).toBe(true);
+    expect(clipboard.data.text).toBe('<section>x</section>');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('copies a locked section and pastes next to it', () => {
+    const onChange = vi.fn();
+    const onEditError = vi.fn();
+    const { getByTestId } = render(
+      <Editor
+        value={source}
+        onChange={onChange}
+        onEditError={onEditError}
+        testId="source"
+        isSectionLocked={section => section.id === 's2'}
+      />,
+    );
+    const clipboard = createClipboard();
+    const hero = sortablesIn(getByTestId('source'))[1]!;
+
+    fireEvent.copy(hero, { clipboardData: clipboard.clipboardData });
+    act(() => {
+      fireEvent.paste(hero, { clipboardData: clipboard.clipboardData });
+    });
+
+    expect(onEditError).not.toHaveBeenCalled();
+    expect(idsIn(onChange.mock.calls.at(-1)![0] as string)).toHaveLength(8);
+  });
+
+  it('copies and pastes through useDndSections()', () => {
+    const onChange = vi.fn();
+    let sections: DndSections | undefined;
+
+    const Probe = () => {
+      sections = useDndSections();
+
+      return null;
+    };
+
+    const Stateful = () => {
+      const [value, setValue] = useState(source);
+
+      return (
+        <PreviewContext.Provider value={{ code: '', setCode: vi.fn() }}>
+          <Dnd
+            value={value}
+            onChange={next => {
+              onChange(next);
+              setValue(next);
+            }}
+          >
+            <Probe />
+          </Dnd>
+        </PreviewContext.Provider>
+      );
+    };
+
+    render(<Stateful />);
+
+    const code = sections!.copy('s1')!;
+
+    expect(code).toBe(
+      '<section data-id="s1" data-name="First"><p data-id="p1">one</p></section>',
+    );
+    expect(sections!.copy('missing')).toBeUndefined();
+
+    let pastedId: string | undefined;
+
+    act(() => {
+      pastedId = sections!.paste(code, 's1');
+    });
+
+    const next = onChange.mock.calls.at(-1)![0] as string;
+
+    expect(pastedId).toBeDefined();
+    expect(sections!.sections.map(section => section.id)).toEqual([
+      's1',
+      pastedId,
+      's2',
+    ]);
+    expect(next).toContain(`data-id="${pastedId}" data-name="First"`);
+    expect(sections!.selectedId).toBe(pastedId);
   });
 });
 

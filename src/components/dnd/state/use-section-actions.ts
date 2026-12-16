@@ -1,4 +1,5 @@
 import type { Section } from '~/types';
+import { readSectionCode } from '~/utils/ast/document/commands';
 
 import { useDeleteFlow } from './use-delete-flow';
 import type { useSectionDocument } from './use-section-document';
@@ -32,6 +33,13 @@ export interface SectionActions {
   edit: (next: Partial<Section> & { id: string }) => void;
   // Commits an edit outside the sections, such as a document setting.
   editDocument: (edit: (document: string) => string | null) => void;
+  // The section's code, for the clipboard, or `undefined` for an unknown id
+  // (#825).
+  copy: (id: string) => string | undefined;
+  // Inserts the section `text` holds below `afterId`, or at the end, with
+  // new ids, and selects it. Text that isn't one `<section>` element is
+  // refused through `onInvalidPaste`. Returns the new section's id.
+  paste: (text: string, afterId?: string) => string | undefined;
 }
 
 // What a lock refuses on a section (#824).
@@ -45,11 +53,13 @@ interface Options {
   isLocked?: (section: Section) => boolean;
   // Reports a refused action. The document is left unchanged.
   onLocked?: (section: Section, action: LockedAction) => void;
+  // Reports pasted text that isn't one `<section>` element (#825).
+  onInvalidPaste?: () => void;
 }
 
 export const useSectionActions = (
   document: SectionDocument,
-  { onBeforeDelete, isLocked, onLocked }: Options = {},
+  { onBeforeDelete, isLocked, onLocked, onInvalidPaste }: Options = {},
 ): SectionActions => {
   const { sections, selectOnly, clearSelection } = document;
   const remove = useDeleteFlow({
@@ -114,5 +124,23 @@ export const useSectionActions = (
       }
     },
     editDocument: document.editDocument,
+    // Copying reads the section without changing it, so a locked section
+    // can be copied too.
+    copy: id => sections.find(section => section.id === id)?.code,
+    // Adding next to a locked section is allowed, as for a palette drop.
+    paste: (text, afterId) => {
+      const sectionCode = readSectionCode(text);
+
+      if (sectionCode === null) {
+        onInvalidPaste?.();
+
+        return undefined;
+      }
+
+      // Below `afterId`, or at the end without it or for an unknown id.
+      const after = sections.findIndex(section => section.id === afterId);
+
+      return document.paste(sectionCode, after < 0 ? undefined : after + 1);
+    },
   };
 };

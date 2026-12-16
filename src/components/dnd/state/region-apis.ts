@@ -74,7 +74,7 @@ export const createSectionsApi = ({
   selectedId: string | null;
   actions: Pick<
     SectionActions,
-    'select' | 'move' | 'moveTo' | 'duplicate' | 'remove'
+    'select' | 'move' | 'moveTo' | 'duplicate' | 'remove' | 'copy' | 'paste'
   >;
   // Whether the section with this id is locked (#824).
   isLocked: (id: string) => boolean;
@@ -87,6 +87,8 @@ export const createSectionsApi = ({
   moveTo: actions.moveTo,
   duplicate: actions.duplicate,
   remove: id => actions.remove(id),
+  copy: actions.copy,
+  paste: actions.paste,
   canMove: (id, direction) => {
     if (isLocked(id)) {
       return false;

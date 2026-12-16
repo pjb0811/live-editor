@@ -77,6 +77,8 @@ describe('createSectionsApi', () => {
     moveTo: vi.fn(),
     duplicate: vi.fn(),
     remove: vi.fn(),
+    copy: vi.fn(),
+    paste: vi.fn(),
   };
   const api = createSectionsApi({
     sections: SECTIONS,

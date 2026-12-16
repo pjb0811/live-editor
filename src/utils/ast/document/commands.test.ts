@@ -6,6 +6,8 @@ import {
   editSection,
   moveSection,
   moveSectionTo,
+  pasteSection,
+  readSectionCode,
   removeSection,
   reorderSections,
   writeSections,
@@ -98,6 +100,55 @@ describe('copySection', () => {
 
   it('does nothing for an unknown id', () => {
     expect(copySection(abc, 'x')).toBeNull();
+  });
+});
+
+describe('readSectionCode', () => {
+  it('returns one <section> element, trimmed', () => {
+    expect(readSectionCode(`\n  ${sec('a')}\n`)).toBe(sec('a'));
+    expect(
+      readSectionCode(
+        '<section data-id="x">{items.map(i => <p>{i}</p>)}</section>',
+      ),
+    ).toBe('<section data-id="x">{items.map(i => <p>{i}</p>)}</section>');
+  });
+
+  it.each([
+    ['empty text', '   '],
+    ['plain text', 'hello'],
+    ['another element', '<div>a</div>'],
+    ['two sections', `${sec('a')}${sec('b')}`],
+    ['a section and more', `${sec('a')} + 1`],
+    ['a section in parentheses', `(${sec('a')})`],
+    ['code that does not parse', '<section>'],
+  ])('rejects %s', (_case, text) => {
+    expect(readSectionCode(text)).toBeNull();
+  });
+});
+
+describe('pasteSection', () => {
+  it('inserts with every data-id new and unused in the document', () => {
+    const pasted = pasteSection(
+      abc,
+      '<section data-id="a" data-name="Copied"><p data-id="b">x</p></section>',
+      1,
+    );
+    const next = ids(pasted.code);
+
+    expect(next).toHaveLength(4);
+    expect([next[0], next[2], next[3]]).toEqual(['a', 'b', 'c']);
+    expect(pasted.sectionId).toBe(next[1]);
+    expect(['a', 'b', 'c']).not.toContain(next[1]);
+    // The nested element's `b` was taken too, so it's renewed.
+    expect(pasted.code.match(/data-id="b"/g)).toHaveLength(1);
+    expect(pasted.code).toContain('data-name="Copied"');
+  });
+
+  it('adds at the end without an index', () => {
+    const pasted = pasteSection(abc, sec('a'));
+
+    expect(ids(pasted.code).slice(0, 3)).toEqual(['a', 'b', 'c']);
+    expect(pasted.sectionId).toBe(ids(pasted.code)[3]);
   });
 });
 
