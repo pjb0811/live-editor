@@ -190,19 +190,35 @@ describe('moveSelectedItems', () => {
     });
   });
 
-  it('maps the selection back to visible items in a mixed array', () => {
-    // The objects are visible; the string between them is not. Moving the
-    // second object up passes the hidden string, so it is still the second
-    // object, and the selection stays on it.
+  it('keeps every id when a step only passes a hidden element (#835)', () => {
+    // The objects are visible; the string between them is not. Moving `b`
+    // up passes the hidden string, so the visible order stays `a`, `b`.
     const value = `[{ key: 'a' }, 'hidden', { key: 'b' }]`;
-    const result = moveSelectedItems(snapshotOf(value, [1], 'object'), 'up', {
-      kind: 'object',
-    });
 
-    expect(result).toMatchObject({
+    expect(
+      moveSelectedItems(snapshotOf(value, [1], 'object'), 'up', {
+        kind: 'object',
+      }),
+    ).toEqual({
       type: 'commit',
       value: `[{ key: 'a' }, { key: 'b' }, 'hidden']`,
+      ids: ['a', 'b'],
       selected: new Set([1]),
+    });
+  });
+
+  it('swaps the ids when a step passes a visible item in a mixed array', () => {
+    const value = `['hidden', { key: 'a' }, { key: 'b' }]`;
+
+    expect(
+      moveSelectedItems(snapshotOf(value, [1], 'object'), 'up', {
+        kind: 'object',
+      }),
+    ).toEqual({
+      type: 'commit',
+      value: `['hidden', { key: 'b' }, { key: 'a' }]`,
+      ids: ['b', 'a'],
+      selected: new Set([0]),
     });
   });
 
