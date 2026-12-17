@@ -9,6 +9,7 @@ import {
   extractObjectProperties,
   parseArrayExpression,
 } from '~/utils/ast/values/value';
+import { log } from '~/utils/log';
 
 // One item of the array source as parsed, before the panel bindings are
 // built on it. `id` is a fresh id for this parse; `useDndItems` keeps the
@@ -126,10 +127,12 @@ export const parseSource = (value: string, bindingOptions?: BindingOptions) => {
           );
         }
       } catch (error) {
-        console.error(
-          `Failed to parse JSX in property '${propertyName}':`,
+        log({
+          level: 'error',
+          code: 'value-parse',
+          message: `Failed to parse JSX in property '${propertyName}'`,
           error,
-        );
+        });
       }
     });
 

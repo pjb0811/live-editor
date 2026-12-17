@@ -6,6 +6,7 @@ import {
   DATA_ATTR,
   RESERVED_BINDING_PROPERTIES,
 } from '../../../constants';
+import { log } from '../../log';
 import { generateCode, unwrap, wrap } from '../helpers';
 import { getJSXTagName } from '../jsx-name';
 import { type SourceEdit, applyEdits } from '../patch';
@@ -446,7 +447,12 @@ export const update = (
     // copied unchanged (#239).
     return { code: unwrap(applyEdits(wrapped, edits)), success: true };
   } catch (error) {
-    console.error('❌ Code update error:', error);
+    log({
+      level: 'error',
+      code: 'update',
+      message: 'Failed to update the code',
+      error,
+    });
     return { code, success: false, failure: { reason: 'parse-error', error } };
   }
 };

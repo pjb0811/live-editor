@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { useAsync } from '@jbpark/use-hooks';
 
+import { log } from '~/utils/log';
+
 // Compiles the Tailwind classes in the rendered DOM into CSS for a `<style>`
 // tag, for `Live.Preview` and each canvas section. Reading the DOM, not the
 // source, finds the classes imported components add too.
@@ -31,7 +33,12 @@ export const useDynamicTailwind = (code: string, enabled: boolean) => {
 
   useEffect(() => {
     if (error) {
-      console.error('Generating the preview Tailwind CSS failed', error);
+      log({
+        level: 'error',
+        code: 'preview-css',
+        message: 'Generating the preview Tailwind CSS failed',
+        error,
+      });
     }
   }, [error]);
 

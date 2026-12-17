@@ -302,12 +302,13 @@ code ─► compile(code, modules)          utils/compile.ts
 
 **에러**는 누가 대응할 수 있느냐에 따라 다른 곳으로 갑니다.
 
-| 실패한 것                               | 표시 방식                                    | 코드                                    |
-| --------------------------------------- | -------------------------------------------- | --------------------------------------- |
-| 미리보기 컴파일                         | 에러 박스, `messages.errors.compile`         | `preview/client.tsx`                    |
-| 미리보기의 렌더링이나 이벤트 핸들러     | 에러 박스; `ErrorContext`에도 기록           | `error/boundary.tsx`, `error/guard.tsx` |
-| 캔버스 섹션 하나 (컴파일, 렌더링, 강제) | 그 칸에만, 또는 `renderSectionFallback`      | `dnd/canvas/renderer.tsx`               |
-| 편집기가 거절한 편집                    | `DndEditError` → `onEditError`, 없으면 toast | `dnd/edit-options.ts`                   |
+| 실패한 것                                                           | 표시 방식                                    | 코드                                    |
+| ------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------- |
+| 미리보기 컴파일                                                     | 에러 박스, `messages.errors.compile`         | `preview/client.tsx`                    |
+| 미리보기의 렌더링이나 이벤트 핸들러                                 | 에러 박스; `ErrorContext`에도 기록           | `error/boundary.tsx`, `error/guard.tsx` |
+| 캔버스 섹션 하나 (컴파일, 렌더링, 강제)                             | 그 칸에만, 또는 `renderSectionFallback`      | `dnd/canvas/renderer.tsx`               |
+| 편집기가 거절한 편집                                                | `DndEditError` → `onEditError`, 없으면 toast | `dnd/edit-options.ts`                   |
+| 개발자만 대응할 수 있는 것 (호스트 콜백의 예외, 파싱되지 않는 소스) | `[live-editor]` 콘솔 출력                    | `utils/log.ts`                          |
 
 **UI 문구**는 `components/context/messages.ts`에 있습니다. 화면에 보이거나 스크린 리더가 읽는 모든 문자열은 `useLiveMessages()`에서 옵니다. 새 문구를 추가하려면 거기와 `src/pages/shared/ko-messages.ts`에 키를 넣어야 합니다. 이 파일은 전체 타입으로 지정돼 있어서 키가 빠지면 타입 검사가 실패합니다.
 

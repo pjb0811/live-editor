@@ -4,6 +4,7 @@ import {
   type LiveMessages,
   MessagesContext,
 } from '~/components/context/messages';
+import { log } from '~/utils/log';
 
 import Error from './error';
 
@@ -46,7 +47,13 @@ class ErrorBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('🚨 [Boundary] Rendering error:', error, errorInfo);
+    log({
+      level: 'error',
+      code: 'render',
+      message: 'A component threw while rendering',
+      error,
+      componentStack: errorInfo.componentStack ?? undefined,
+    });
     this.props.onError?.(error, errorInfo);
   }
 

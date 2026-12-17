@@ -9,6 +9,7 @@ import {
 
 import type { Section } from '~/types';
 import type { BindingOptions } from '~/utils/ast/types';
+import { log } from '~/utils/log';
 import { preloadScripts } from '~/utils/scripts';
 
 import { usePreview } from '../../context/states';
@@ -105,7 +106,12 @@ export const useDndEngine = ({
     try {
       return isSectionLocked?.(section) === true;
     } catch (error) {
-      console.error('isSectionLocked threw', error);
+      log({
+        level: 'error',
+        code: 'host-callback',
+        message: 'isSectionLocked threw',
+        error,
+      });
 
       return false;
     }
@@ -189,7 +195,12 @@ export const useDndEngine = ({
     try {
       return shouldForceSectionFallback?.(section) === true;
     } catch (error) {
-      console.error('shouldForceSectionFallback threw', error);
+      log({
+        level: 'error',
+        code: 'host-callback',
+        message: 'shouldForceSectionFallback threw',
+        error,
+      });
 
       return false;
     }

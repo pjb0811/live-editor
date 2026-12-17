@@ -6,6 +6,7 @@ import { extract } from '~/utils/ast/read/extract';
 import { fillIdsFrom } from '~/utils/ast/structure/tree';
 import { type BindingOptions, type DataAttrNode } from '~/utils/ast/types';
 import { updateAll } from '~/utils/ast/write/update';
+import { log } from '~/utils/log';
 
 import { type LiveMessages } from '../../context/messages';
 import type { DndEditError } from '../edit-options';
@@ -81,7 +82,12 @@ export const useSectionEditing = ({
         parseError: null,
       };
     } catch (e) {
-      console.warn('⚠️ Parsing error', e);
+      log({
+        level: 'warn',
+        code: 'section-parse',
+        message: 'Failed to parse the selected section',
+        error: e,
+      });
       return {
         fields: [] as DataAttrNode[],
         updatedCode: '',

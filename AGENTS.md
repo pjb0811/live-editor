@@ -52,6 +52,7 @@ live-editor/
 │  │  ├─ cn.ts              # cn() (clsx + tailwind-merge)
 │  │  ├─ scripts.ts         # 외부 스크립트 blob 캐시와 preloadScripts()
 │  │  ├─ sections.ts        # 섹션 문서 헬퍼 (extractSections, replaceSections, createDocument, checkDocument)
+│  │  ├─ log.ts             # 라이브러리 로그 통로 log() — `[live-editor]` 접두사. 다른 곳에서 console 직접 호출은 no-console이 막음 (#840)
 │  │  ├─ editor-caches.ts   # 페이지 전역 캐시 등록과 clearEditorCaches()
 │  │  ├─ detect-typescript.ts # 코드가 TypeScript인지 판별
 │  │  ├─ cache.ts           # 바운디드 LRU 캐시

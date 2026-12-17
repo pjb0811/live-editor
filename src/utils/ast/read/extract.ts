@@ -5,6 +5,7 @@ import { nanoid } from 'nanoid';
 import { BINDING_PROP, CONFIG, DATA_ATTR } from '../../../constants';
 import { type BoundedCache, createBoundedCache } from '../../cache';
 import { registerEditorCache } from '../../editor-caches';
+import { log } from '../../log';
 import { attrValue, generateCode, wrap } from '../helpers';
 import { getJSXTagName } from '../jsx-name';
 import { traverse } from '../traverse';
@@ -206,7 +207,12 @@ export const nodeToJSX = (
 
     return t.jsxElement(openingElement, closingElement, children);
   } catch (error) {
-    console.error('❌ DataAttrNode to JSX conversion error:', error);
+    log({
+      level: 'error',
+      code: 'node-conversion',
+      message: 'Failed to convert an extracted node to JSX',
+      error,
+    });
     return null;
   }
 };

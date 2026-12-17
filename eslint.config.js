@@ -60,4 +60,15 @@ export default tseslint.config([
       ],
     },
   },
+  {
+    // The library logs through `src/utils/log.ts` only (#840). The dev app
+    // and tests may use the console.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/utils/log.ts',
+      'src/pages/**',
+      'src/**/*.{test,bench}.{ts,tsx}',
+    ],
+    rules: { 'no-console': 'error' },
+  },
 ]);

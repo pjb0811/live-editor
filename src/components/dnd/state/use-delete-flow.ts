@@ -1,6 +1,7 @@
 import { useLatest } from '@jbpark/use-hooks';
 
 import type { Section } from '~/types';
+import { log } from '~/utils/log';
 
 interface Options {
   sections: Section[];
@@ -49,10 +50,20 @@ export const useDeleteFlow = ({
       }
 
       answer.then(decide, error => {
-        console.error('onBeforeDelete rejected; the section was kept', error);
+        log({
+          level: 'error',
+          code: 'host-callback',
+          message: 'onBeforeDelete rejected; the section was kept',
+          error,
+        });
       });
     } catch (error) {
-      console.error('onBeforeDelete threw; the section was kept', error);
+      log({
+        level: 'error',
+        code: 'host-callback',
+        message: 'onBeforeDelete threw; the section was kept',
+        error,
+      });
     }
   };
 };
