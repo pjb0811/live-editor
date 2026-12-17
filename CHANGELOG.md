@@ -1,5 +1,28 @@
 # Changelog
 
+## 7.1.0
+
+### Minor Changes
+
+- c17580e: Add a layout control for class strings. A `className` binding with `widget: { type: 'layout' }` now shows one select per Tailwind layout setting in the built-in panel: display, direction, wrap, align items, justify content, gap, padding (all sides, horizontal, vertical) and grid columns. Each change rewrites only that setting's classes, using tailwind-merge's rules for what a class overrides, and keeps every other class and variant as written. Only a plain `className="…"` (or no `className` yet) is edited; a class expression stays read-only, and a string or template literal in braces keeps the plain text field.
+
+  `'layout'` is the first `widget` the built-in panel draws itself; any other widget name is still ignored. `FieldKind` gains `'layout'`, so an exhaustive `switch` over it needs a case, and `FieldKindBinding` now includes `widget`. The new `layout` message group holds the control's labels.
+
+- df7688f: Add `setLiveLogHandler` to the package entry and `@jbpark/live-editor/utils`. It sends the library's warnings and errors, which go to the console with a `[live-editor]` prefix by default, to a handler of your own, or turns them off with `null`; calling it with no argument goes back to the console. Each `LiveLogEntry` has a `level`, a `code` naming the kind of failure (`host-callback`, `document-parse`, `section-parse`, `value-parse`, `binding-config`, `node-conversion`, `update-failed`, `render`, `preview-css`), the default `message`, the cause as `error`, and for render errors the `componentStack`. A handler that throws doesn't break the editor: the entry goes to the console instead. The handler is shared by every editor on the page.
+- c407699: Add a name search to the built-in palette. A search field at the top filters the cards by name as you type, ignoring case, and says when nothing matches. Escape in the field clears it; with the field empty, Escape closes the mobile palette Drawer as before. The filter only changes what the built-in palette shows: `useDndPalette().sections` is still the full list. The new `palette` message group holds the field's placeholder and the no-match text.
+- c4a46af: Copy and paste sections between documents. Cmd/Ctrl+C on a focused canvas section puts its JSX on the clipboard as plain text, and Cmd/Ctrl+V on a focused section, or on the empty canvas, inserts the section below it, or at the end, with every `data-id` renewed, then selects and focuses it. The clipboard text must be a single `<section>` element; anything else inserts nothing and is reported through `onEditError` with the new `type: 'paste'`, so an exhaustive `switch` over `DndEditError` needs a case. Copy and paste in the code editor, panel fields and toolbar controls work as before.
+
+  `useDndSections()` gains `copy(id)`, which returns a section's code, and `paste(code, afterId?)`, which inserts one and returns its id. New messages: `editErrors.pasteNotSection` and `editErrors.pasteNotSectionDetail`. The empty canvas can now take keyboard focus, for a paste.
+
+- 1c36fe2: Add `isSectionLocked` to `Live.Dnd`. Return `true` for a section to lock it: it can't be moved, duplicated, deleted or edited from the canvas toolbar, `renderSectionToolbar`'s actions, the keyboard, a drag, the panel or `useDndSections()`, and each attempt is reported through `onEditError` with `type: 'locked'` and leaves the document unchanged. A locked section can still be selected and its fields read; other sections can move past it and be added next to it. `Live.Editor` still edits the whole document.
+
+  The built-in toolbar shows a lock instead of its buttons, and the built-in panel disables the section's fields with a note. `useDndSections()` gains `isLocked(id)` (and `canMove` is `false` for a locked section), `useDndPanel()` gains `locked`, and `renderSectionToolbar` gets `locked`. `DndEditError` gains the `'locked'` type, so an exhaustive `switch` over it needs a case. New messages: `section.locked`, `panel.locked`, `editErrors.sectionLocked` and `editErrors.sectionLockedDetail`.
+
+### Patch Changes
+
+- 9d103ce: Give every warning and error the library writes to the console the same `[live-editor]` prefix, without emoji, so they can be filtered from the host's own output. A few messages are reworded to say what failed, and a render error logs React's component stack as text.
+- aaacfdd: Fix the `items` editor swapping two rows' ids when moving a selected item up or down in a mixed array (objects and primitives) only passed a hidden element. The visible order didn't change, but per-row state keyed by id, such as which row is expanded, moved to the other row. Ids now follow the elements the move actually reordered.
+
 ## 7.0.0
 
 ### Major Changes
