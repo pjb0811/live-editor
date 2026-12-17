@@ -24,6 +24,7 @@
         "LiveProvider",
         "default",
         "defaultMessages",
+        "setLiveLogHandler",
         "useLiveHistory",
         "useLiveMessages"
       ],
@@ -56,6 +57,9 @@
         "LiveChange",
         "LiveHistory",
         "LiveHistoryOptions",
+        "LiveLogCode",
+        "LiveLogEntry",
+        "LiveLogHandler",
         "LiveMessages",
         "LiveMessagesInput",
         "PanelBinding",
@@ -170,12 +174,16 @@
         "preloadScripts",
         "replaceSections",
         "runModule",
+        "setLiveLogHandler",
         "transpile"
       ],
       "types": [
         "DocumentCheck",
         "DocumentOptions",
         "DocumentProblem",
+        "LiveLogCode",
+        "LiveLogEntry",
+        "LiveLogHandler",
         "SectionOptions"
       ]
     },

@@ -449,13 +449,13 @@ code ─► compile(code, modules)          utils/compile.ts
 
 **Errors** go to different places depending on who can act on them:
 
-| What failed                                                                            | Shown as                                   | Code                                    |
-| -------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------- |
-| Compiling the preview                                                                  | Error box, `messages.errors.compile`       | `preview/client.tsx`                    |
-| Rendering or an event handler in the preview                                           | Error box; also `ErrorContext`             | `error/boundary.tsx`, `error/guard.tsx` |
-| One canvas section (compile, render, or forced)                                        | That slot only, or `renderSectionFallback` | `dnd/canvas/renderer.tsx`               |
-| An edit the editor refused                                                             | `DndEditError` → `onEditError`, or a toast | `dnd/edit-options.ts`                   |
-| What only a developer can act on (a throwing host callback, source that doesn't parse) | `[live-editor]` console output             | `utils/log.ts`                          |
+| What failed                                                                            | Shown as                                                          | Code                                    |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------- |
+| Compiling the preview                                                                  | Error box, `messages.errors.compile`                              | `preview/client.tsx`                    |
+| Rendering or an event handler in the preview                                           | Error box; also `ErrorContext`                                    | `error/boundary.tsx`, `error/guard.tsx` |
+| One canvas section (compile, render, or forced)                                        | That slot only, or `renderSectionFallback`                        | `dnd/canvas/renderer.tsx`               |
+| An edit the editor refused                                                             | `DndEditError` → `onEditError`, or a toast                        | `dnd/edit-options.ts`                   |
+| What only a developer can act on (a throwing host callback, source that doesn't parse) | `[live-editor]` console output, or the host's `setLiveLogHandler` | `utils/log.ts`                          |
 
 **UI text** lives in `components/context/messages.ts`. Every visible or
 announced string comes from `useLiveMessages()`. A new string needs a key there

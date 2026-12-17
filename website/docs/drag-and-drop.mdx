@@ -186,7 +186,8 @@ Each attempt leaves the document unchanged and is reported through
 - The lock is a canvas rule. `Live.Editor` still edits the whole document,
   locked sections included.
 - The function runs on every render, for each section. One that throws
-  counts as "not locked" and is logged with `console.error`.
+  counts as "not locked" and is logged with the `host-callback` code (see
+  [Logs](./utilities.mdx#logs)).
 - To lock by a marker in the code, read it from `section.code`:
   `isSectionLocked={section => section.code.includes('data-locked')}`.
   Anyone with the code editor can remove such a marker.

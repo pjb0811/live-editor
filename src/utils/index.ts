@@ -10,6 +10,9 @@ export { clearCompilationCache, compile, transpile } from './compile';
 export { runModule } from './run-module';
 export { clearEditorCaches } from './editor-caches';
 export { preloadScripts } from './scripts';
+// Where the library's warnings and errors go (#840).
+export { setLiveLogHandler } from './log';
+export type { LiveLogCode, LiveLogEntry, LiveLogHandler } from './log';
 export {
   checkDocument,
   createDocument,

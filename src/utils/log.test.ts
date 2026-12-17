@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { parseBinding } from './ast/read/binding';
-import { log } from './log';
+import { type LiveLogEntry, log, setLiveLogHandler } from './log';
 
 afterEach(() => {
+  setLiveLogHandler();
   vi.restoreAllMocks();
 });
 
@@ -12,7 +13,7 @@ const spyOnConsole = () => ({
   error: vi.spyOn(console, 'error').mockImplementation(() => {}),
 });
 
-describe('log', () => {
+describe('log to the console', () => {
   it('writes to the console method of its level, with the prefix', () => {
     const { warn, error } = spyOnConsole();
 
@@ -54,6 +55,54 @@ describe('log', () => {
 
   it('carries a utility failure, which still returns its fallback', () => {
     const { error } = spyOnConsole();
+
+    expect(parseBinding('{not json')).toEqual([]);
+    expect(error.mock.calls).toEqual([
+      ['[live-editor] Failed to parse an array value', expect.any(Error)],
+    ]);
+  });
+});
+
+describe('setLiveLogHandler', () => {
+  it('sends entries to the handler and nothing to the console', () => {
+    const { warn, error } = spyOnConsole();
+    const entries: LiveLogEntry[] = [];
+
+    setLiveLogHandler(entry => entries.push(entry));
+
+    expect(parseBinding('{not json')).toEqual([]);
+    expect(entries).toEqual([
+      {
+        level: 'error',
+        code: 'value-parse',
+        message: 'Failed to parse an array value',
+        error: expect.any(Error),
+      },
+    ]);
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('logs nothing after null, and goes back to the console without an argument', () => {
+    const { error } = spyOnConsole();
+
+    setLiveLogHandler(null);
+    parseBinding('{not json');
+
+    expect(error).not.toHaveBeenCalled();
+
+    setLiveLogHandler();
+    parseBinding('{not json');
+
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes the entry to the console when the handler throws', () => {
+    const { error } = spyOnConsole();
+
+    setLiveLogHandler(() => {
+      throw new Error('handler failed');
+    });
 
     expect(parseBinding('{not json')).toEqual([]);
     expect(error.mock.calls).toEqual([
