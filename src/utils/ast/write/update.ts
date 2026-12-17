@@ -449,7 +449,7 @@ export const update = (
   } catch (error) {
     log({
       level: 'error',
-      code: 'update',
+      code: 'update-failed',
       message: 'Failed to update the code',
       error,
     });

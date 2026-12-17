@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { type LiveLogEntry, setLiveLogHandler } from '~/utils/log';
+
 import ErrorBoundary from './boundary';
 
 const Child = ({ fail }: { fail: boolean }) => {
@@ -15,6 +17,34 @@ const Child = ({ fail }: { fail: boolean }) => {
 };
 
 describe('ErrorBoundary', () => {
+  it('logs a render entry with the component stack and still calls onError', () => {
+    const entries: LiveLogEntry[] = [];
+    const onError = vi.fn();
+
+    setLiveLogHandler(entry => entries.push(entry));
+
+    try {
+      render(
+        <ErrorBoundary onError={onError}>
+          <Child fail />
+        </ErrorBoundary>,
+      );
+    } finally {
+      setLiveLogHandler();
+    }
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(entries).toEqual([
+      {
+        level: 'error',
+        code: 'render',
+        message: 'A component threw while rendering',
+        error: expect.objectContaining({ message: 'boom' }),
+        componentStack: expect.stringContaining('Child'),
+      },
+    ]);
+  });
+
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });

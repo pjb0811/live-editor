@@ -45,21 +45,24 @@ const App = ({ children, messages }: ContextProps) => {
   return <Context messages={messages}>{children}</Context>;
 };
 
-// The editor's text, for a host that translates it (#524), and undo and
-// redo across the editors (#749). This is the package entry, which Fast
-// Refresh never reloads.
+// The editor's text, for a host that translates it (#524), undo and redo
+// across the editors (#749), and where the library's logs go (#840). This is
+// the package entry, which Fast Refresh never reloads.
 /* eslint-disable react-refresh/only-export-components */
 export {
   defaultMessages,
   useLiveHistory,
   useLiveMessages,
 } from './components/context';
+export { setLiveLogHandler } from './utils/log';
 /* eslint-enable react-refresh/only-export-components */
 export type {
   LiveChange,
   LiveHistory,
   LiveHistoryOptions,
 } from './components/context';
+// Where the library's warnings and errors go (#840).
+export type { LiveLogCode, LiveLogEntry, LiveLogHandler } from './utils/log';
 
 export {
   LivePreview,

@@ -137,6 +137,66 @@ apps never call these.
 | `clearEditorCaches()`     | Every page-wide cache: compiled modules, script blobs (their blob URLs are revoked), parsed documents and extracted bindings. |
 | `clearCompilationCache()` | Compiled modules only. Clearing doesn't re-render anything: a component compiles again the next time it renders.              |
 
+## Logs
+
+The editor writes warnings and errors only a developer can act on, such as a
+callback of yours that threw or source that doesn't parse, to the console
+with a `[live-editor]` prefix. `setLiveLogHandler` sends them somewhere else,
+such as your error reporting, or turns them off:
+
+```ts
+import { setLiveLogHandler } from '@jbpark/live-editor/utils';
+
+setLiveLogHandler(entry => {
+  if (entry.level === 'error') {
+    reportError(entry.error ?? entry.message, { tags: { code: entry.code } });
+  }
+});
+
+setLiveLogHandler(null); // log nothing
+setLiveLogHandler(); // back to the console
+```
+
+Each entry is a `LiveLogEntry`:
+
+| Field            | What it is                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| `level`          | `'warn'` or `'error'`                                                                      |
+| `code`           | The kind of failure, below. Match on this, not on `message`                                |
+| `message`        | The library's own text, in English                                                         |
+| `error`          | The cause, when there is one                                                               |
+| `componentStack` | For `render` only: React's component stack                                                 |
+
+| `code`            | When                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| `host-callback`   | A function you passed threw or rejected: `onBeforeDelete`, `isSectionLocked`, `shouldForceSectionFallback` |
+| `document-parse`  | The document doesn't parse                                                               |
+| `section-parse`   | The selected section doesn't parse                                                       |
+| `value-parse`     | A value inside a section, such as an array or an item's JSX, doesn't parse               |
+| `binding-config`  | `bindings` or `bindingKeys` has entries that are ignored                                 |
+| `node-conversion` | An extracted element can't be turned back into JSX                                      |
+| `update-failed`   | An edit threw, most often on code that doesn't parse                                     |
+| `render`          | A component threw while rendering, in `Live.Preview` or `Live.Error`                    |
+| `preview-css`     | Generating the preview's Tailwind CSS failed (`dynamicTailwind`)                         |
+
+- **One handler for the page.** The utilities that log run outside React, so
+  the handler is set for the whole module, not per editor. Every editor on the
+  page shares it, and so does every request in one server process.
+- **Set it before rendering an editor.** The two `binding-config` warnings are
+  sent once per registry or key, so a handler set later never gets them.
+- **It can run during render.** Don't set React state from it synchronously;
+  queue the entry and handle it after render, for example.
+- **A throwing handler doesn't break the editor.** The entry goes to the
+  console instead.
+- **Entries aren't a count of failures.** Parse results are cached, failures
+  included, so the same broken document logs once. Typing through a syntax
+  error logs once for each new version of the source.
+- **React reports a caught render error itself.** Even with a handler set,
+  React writes one `console.error` for an error a boundary catches. Pass
+  `onCaughtError` to `createRoot` to change that.
+- Edits the editor refuses aren't logs: they go to `onEditError`, or a toast
+  (see [Drag & Drop](./drag-and-drop.mdx)).
+
 ## Scripts
 
 `preloadScripts(urls)` starts fetching scripts you'll pass as `frame.scripts`,
