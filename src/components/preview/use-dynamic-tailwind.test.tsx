@@ -78,7 +78,7 @@ describe('useDynamicTailwind', () => {
     );
     expect(result.current.css).toBe('.scanned{--classes:"p-6"}');
     expect(log).toHaveBeenCalledWith(
-      'Generating the preview Tailwind CSS failed',
+      '[live-editor] Generating the preview Tailwind CSS failed',
       expect.objectContaining({ message: 'compile failed' }),
     );
   });

@@ -2,6 +2,7 @@ import { parseExpression } from '@babel/parser';
 import * as t from '@babel/types';
 
 import { REGEX } from '../../../constants';
+import { log } from '../../log';
 import { generateCode } from '../helpers';
 import type { ExtractedNodeValue } from '../types';
 
@@ -302,7 +303,12 @@ export const parseArrayExpression = (value: string) => {
 
     return ast;
   } catch (error) {
-    console.error('❌ Array parsing error:', error);
+    log({
+      level: 'error',
+      code: 'value-parse',
+      message: 'Failed to parse an array value',
+      error,
+    });
     return null;
   }
 };

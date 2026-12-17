@@ -4,6 +4,7 @@ import * as t from '@babel/types';
 import { CONFIG, DEFAULT_CONTAINER_ID } from '../../../constants';
 import { createBoundedCache } from '../../cache';
 import { registerEditorCache } from '../../editor-caches';
+import { log } from '../../log';
 import { getJSXTagName } from '../jsx-name';
 import { traverse } from '../traverse';
 
@@ -118,7 +119,12 @@ const buildDocument = (
       plugins: ['jsx', 'typescript'],
     });
   } catch (error) {
-    console.warn('⚠️ Failed to parse document', error);
+    log({
+      level: 'warn',
+      code: 'document-parse',
+      message: 'Failed to parse the document',
+      error,
+    });
 
     return { ok: false, reason: 'parse-error', error };
   }

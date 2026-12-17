@@ -2,6 +2,7 @@ import { parseExpression } from '@babel/parser';
 import * as t from '@babel/types';
 
 import { BINDING_PROP, DATA_ATTR } from '../../../constants';
+import { log } from '../../log';
 import {
   BINDING_TYPES,
   type Binding,
@@ -285,9 +286,11 @@ export const getRegistryBindings = (
     );
 
     if (ignored.length > 0) {
-      console.warn(
-        `Live.Dnd \`bindings\` only applies to components. Ignored: ${ignored.join(', ')}. Bind an HTML element with its own data-binding.`,
-      );
+      log({
+        level: 'warn',
+        code: 'binding-config',
+        message: `Live.Dnd \`bindings\` only applies to components. Ignored: ${ignored.join(', ')}. Bind an HTML element with its own data-binding.`,
+      });
     }
   }
 
@@ -317,7 +320,7 @@ const warnedKeys = new Set<string>();
 const warnOnce = (id: string, message: string) => {
   if (!warnedKeys.has(id)) {
     warnedKeys.add(id);
-    console.warn(message);
+    log({ level: 'warn', code: 'binding-config', message });
   }
 };
 
