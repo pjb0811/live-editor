@@ -29,6 +29,7 @@ description: "live-editor specifics for releases: `@jbpark/live-editor` is publi
 2. `is_private` 확인 후 `npm publish`. OIDC Trusted Publishing이라 `NPM_TOKEN`이 필요 없고, pnpm이 아직 지원하지 않아 이 스텝만 `npm`으로 실행한다. `is_private` 게이트는 안전망으로 남아 있지만 지금은 통과한다.
 3. `v<version>` 태그 push
 4. `CHANGELOG.md`에서 해당 버전 절을 뽑아 GitHub Release를 만든다. 릴리스 노트는 NVIDIA API(`NVIDIA_API_KEY`)로 다듬고, 실패하면 원본 changelog로 폴백한다. 릴리스를 막지 않는다.
+   - 모델은 자주 내려간다. Version Packages PR을 머지하기 전에 `NVIDIA Models` 워크플로를 `workflow_dispatch`로 돌려(`gh workflow run nvidia-models.yml`) 응답하는 후보가 있는지 본다. 없으면 `.github/scripts/nvidia-chat.mjs`의 `MODEL_CANDIDATES`를 바꾼다(#843).
 
 태그는 있는데 Release가 없으면 `release.yml`("Release (manual backfill)")을 `workflow_dispatch`로 실행한다(`tag` 입력값 필요).
 

@@ -1,0 +1,62 @@
+name: NVIDIA Models
+
+# Calls each model candidate with the repo's key (#843), on a PR that changes
+# the list or this check, and on demand before a release. Not a required
+# check: a retired model shouldn't block unrelated work.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/scripts/nvidia-chat.mjs'
+      - '.github/scripts/check-nvidia-models.mjs'
+      - '.github/workflows/nvidia-models.yml'
+  workflow_dispatch:
+    inputs:
+      models:
+        description: 'Comma-separated model ids to check instead of the candidates'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # A PR from a fork gets no secrets, so there is nothing to check with.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Check the model candidates
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          NVIDIA_CHECK_MODELS: ${{ inputs.models }}
+        run: node .github/scripts/check-nvidia-models.mjs
+
+      # The release step end to end, without publishing: the latest
+      # CHANGELOG section through polish-release-notes.mjs, with the same
+      # coverage checks. The result goes to the job summary.
+      - name: Polish the latest release notes (dry run)
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          RAW=$(awk -v version="$VERSION" '
+            $0 ~ "^## " version "$" { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md)
+          POLISHED=$(echo "$RAW" | PACKAGE_NAME="@jbpark/live-editor" VERSION="$VERSION" node .github/scripts/polish-release-notes.mjs)
+          {
+            echo "## Polished notes for $VERSION (dry run)"
+            echo
+            echo "$POLISHED"
+          } >> "$GITHUB_STEP_SUMMARY"
