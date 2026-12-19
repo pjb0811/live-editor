@@ -20,11 +20,10 @@ export const MODEL_CANDIDATES = process.env.NVIDIA_MODEL
       // Only a call with the key shows whether a model can be used: a listed
       // model can still answer 404 to it (#843). Check the list with
       // check-nvidia-models.mjs, which the NVIDIA Models workflow runs.
+      // Answered with the key on 2026-12-19 (#843).
       'qwen/qwen4-35b-a3b',
       'nvidia/nemotron-3.5-lightning-30b-a3b',
-      'moonshotai/kimi-k3.1-pro',
       'nvidia/nemotron-3-ultra-550b-a55b',
-      'stepfun-ai/step-5-preview',
       'thinkingmachines/inkling-2-small',
     ];
 

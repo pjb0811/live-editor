@@ -40,3 +40,23 @@ jobs:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           NVIDIA_CHECK_MODELS: ${{ inputs.models }}
         run: node .github/scripts/check-nvidia-models.mjs
+
+      # The release step end to end, without publishing: the latest
+      # CHANGELOG section through polish-release-notes.mjs, with the same
+      # coverage checks. The result goes to the job summary.
+      - name: Polish the latest release notes (dry run)
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          RAW=$(awk -v version="$VERSION" '
+            $0 ~ "^## " version "$" { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md)
+          POLISHED=$(echo "$RAW" | PACKAGE_NAME="@jbpark/live-editor" VERSION="$VERSION" node .github/scripts/polish-release-notes.mjs)
+          {
+            echo "## Polished notes for $VERSION (dry run)"
+            echo
+            echo "$POLISHED"
+          } >> "$GITHUB_STEP_SUMMARY"
