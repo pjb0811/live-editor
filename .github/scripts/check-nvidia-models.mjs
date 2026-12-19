@@ -25,7 +25,8 @@ const checkModel = async (apiKey, model) => {
     const content = await nvidiaChat(
       apiKey,
       {
-        max_tokens: 16,
+        // Room for a reasoning model to think before it answers.
+        max_tokens: 512,
         messages: [{ role: 'user', content: 'Reply with the word ok.' }],
       },
       { candidates: [model] },
