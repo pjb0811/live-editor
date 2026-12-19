@@ -2,8 +2,9 @@
 // Imported by polish-release-notes.mjs and draft-changeset.mjs.
 //
 // Key behaviours
-//   - Tries MODEL_CANDIDATES in order; moves to the next on 404/410 (gone).
-//   - Retries 429/5xx with exponential backoff (unchanged from before).
+//   - Tries MODEL_CANDIDATES in order; moves to the next on 404/410 (gone),
+//     on a network error, and when a request gets no answer in time.
+//   - Retries 429/5xx with exponential backoff.
 //   - Strips a leading <think>…</think> block from content defensively
 //     (several NVIDIA-hosted reasoning models emit one into message.content).
 //   - On total exhaustion, throws a descriptive error — callers decide whether
@@ -16,13 +17,19 @@ export const API_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 export const MODEL_CANDIDATES = process.env.NVIDIA_MODEL
   ? [process.env.NVIDIA_MODEL]
   : [
-      // Checked 2026-11-28 without a key: each is listed by GET /v1/models
-      // and answers 401, where a retired model answers 410 and an unknown
-      // one 404. Not yet called with a valid key.
-      'nvidia/nemotron-3.5-lightning-30b-a3b', // NVIDIA-own, likely longest-lived
-      'google/gemma-3-12b-it', // instruction-tuned, plain output
-      'mistralai/mistral-large-4-1t-a52b', // large fallback
+      // Only a call with the key shows whether a model can be used: a listed
+      // model can still answer 404 to it (#843). Check the list with
+      // check-nvidia-models.mjs, which the NVIDIA Models workflow runs.
+      'qwen/qwen4-35b-a3b',
+      'z-ai/glm-5.3-flash',
+      'minimaxai/minimax-m3.1-flash',
+      'nvidia/nemotron-3.5-lightning-30b-a3b',
     ];
+
+// How long one request may take before the next candidate is tried. Without
+// it, a model that never answers holds the job until Node gives up, after
+// five minutes (#843).
+export const REQUEST_TIMEOUT_MS = 60_000;
 
 const MAX_ATTEMPTS = 4;
 const RETRY_BASE_DELAY_MS = 2000;
@@ -47,7 +54,7 @@ export function stripThinkBlock(text) {
  * Returns the raw fetch Response (ok or not).
  * Throws only on network-level failures.
  */
-async function fetchModel(model, apiKey, body) {
+async function fetchModel(model, apiKey, body, { timeoutMs, retryDelayMs }) {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const response = await fetch(API_URL, {
       method: 'POST',
@@ -56,6 +63,8 @@ async function fetchModel(model, apiKey, body) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ ...body, model }),
+      // A timeout throws, so it ends this model's attempts at once.
+      signal: AbortSignal.timeout(timeoutMs),
     });
 
     if (response.ok) return response;
@@ -63,7 +72,7 @@ async function fetchModel(model, apiKey, body) {
     if (!RETRYABLE_STATUSES.has(response.status)) return response; // fail fast
     if (attempt === MAX_ATTEMPTS) return response;
 
-    const delayMs = RETRY_BASE_DELAY_MS * 2 ** (attempt - 1);
+    const delayMs = retryDelayMs * 2 ** (attempt - 1);
     console.error(
       `NVIDIA API [${model}] returned ${response.status}, retrying in ${delayMs}ms` +
       ` (attempt ${attempt}/${MAX_ATTEMPTS})...`,
@@ -77,16 +86,31 @@ async function fetchModel(model, apiKey, body) {
  *
  * @param {string}   apiKey  NVIDIA_API_KEY value
  * @param {object}   body    Request body fields (except `model`; that's injected here)
+ * @param {object}   [options]
+ * @param {string[]} [options.candidates]   Models to try, in order
+ * @param {number}   [options.timeoutMs]    Limit for one request
+ * @param {number}   [options.retryDelayMs] First backoff delay for 429/5xx
  * @returns {Promise<string>} Polished content string (think-block stripped)
  * @throws  {Error}          When all candidates are exhausted or the last one fails
  */
-export async function nvidiaChat(apiKey, body) {
+export async function nvidiaChat(
+  apiKey,
+  body,
+  {
+    candidates = MODEL_CANDIDATES,
+    timeoutMs = REQUEST_TIMEOUT_MS,
+    retryDelayMs = RETRY_BASE_DELAY_MS,
+  } = {},
+) {
   let lastError;
 
-  for (const model of MODEL_CANDIDATES) {
+  for (const model of candidates) {
     let response;
     try {
-      response = await fetchModel(model, apiKey, body);
+      response = await fetchModel(model, apiKey, body, {
+        timeoutMs,
+        retryDelayMs,
+      });
     } catch (err) {
       lastError = err;
       console.error(`NVIDIA API [${model}] network error: ${err.message} — trying next candidate`);

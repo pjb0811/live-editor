@@ -1,0 +1,42 @@
+name: NVIDIA Models
+
+# Calls each model candidate with the repo's key (#843), on a PR that changes
+# the list or this check, and on demand before a release. Not a required
+# check: a retired model shouldn't block unrelated work.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/scripts/nvidia-chat.mjs'
+      - '.github/scripts/check-nvidia-models.mjs'
+      - '.github/workflows/nvidia-models.yml'
+  workflow_dispatch:
+    inputs:
+      models:
+        description: 'Comma-separated model ids to check instead of the candidates'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # A PR from a fork gets no secrets, so there is nothing to check with.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Check the model candidates
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          NVIDIA_CHECK_MODELS: ${{ inputs.models }}
+        run: node .github/scripts/check-nvidia-models.mjs
