@@ -3,6 +3,10 @@ name: NVIDIA Models
 # Calls each model candidate with the repo's key (#843), on a PR that changes
 # the list or this check, and on demand before a release. Not a required
 # check: a retired model shouldn't block unrelated work.
+#
+# Run by hand with `update_release`, it also replaces the release notes of
+# the version in package.json with the polished ones, for a release whose
+# polishing failed when it was published.
 on:
   pull_request:
     branches: [main]
@@ -16,6 +20,10 @@ on:
         description: 'Comma-separated model ids to check instead of the candidates'
         required: false
         default: ''
+      update_release:
+        description: "Replace the GitHub Release notes of package.json's version with the polished ones"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,6 +34,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      version: ${{ steps.polish.outputs.version }}
+      notes: ${{ steps.polish.outputs.notes }}
 
     steps:
       - uses: actions/checkout@v7
@@ -43,8 +54,10 @@ jobs:
 
       # The release step end to end, without publishing: the latest
       # CHANGELOG section through polish-release-notes.mjs, with the same
-      # coverage checks. The result goes to the job summary.
+      # coverage checks. The result goes to the job summary, and to the
+      # update-release job below.
       - name: Polish the latest release notes (dry run)
+        id: polish
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         run: |
@@ -60,3 +73,38 @@ jobs:
             echo
             echo "$POLISHED"
           } >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "version=$VERSION"
+            echo "notes<<NOTES_EOF"
+            echo "$POLISHED"
+            echo "NOTES_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+  # Only this job can write, and only on a manual run that asks for it.
+  update-release:
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && inputs.update_release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      # Keeps the list of changes GitHub generated under the notes, as a
+      # release published by publish.yml has it.
+      - name: Replace the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.check.outputs.version }}
+          POLISHED: ${{ needs.check.outputs.notes }}
+        run: |
+          CURRENT=$(gh release view "$TAG" --json body -q .body)
+          GENERATED=$(printf '%s\n' "$CURRENT" | awk "/^## What's Changed/ { found=1 } found { print }")
+          {
+            printf '%s\n' "$POLISHED"
+            if [ -n "$GENERATED" ]; then
+              printf '\n%s\n' "$GENERATED"
+            fi
+          } > notes.md
+          gh release edit "$TAG" --notes-file notes.md
+          echo "Updated the notes of $TAG." >> "$GITHUB_STEP_SUMMARY"
