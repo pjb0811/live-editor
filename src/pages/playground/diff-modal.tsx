@@ -1,5 +1,5 @@
 import { Modal } from '@jbpark/ui-kit';
-import CodeEditor from '@jbpark/ui-kit/CodeEditor';
+import { CodeEditor } from '@jbpark/ui-kit/CodeEditor';
 
 import { useEditorTheme } from '../shared/theme';
 
