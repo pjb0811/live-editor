@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 
 import { useLatest } from '@jbpark/use-hooks';
 
+import type { SectionCodeProblem } from '~/utils/ast/document/commands';
 import type { DocumentProblem } from '~/utils/ast/document/parse';
 import type { UpdateFailure } from '~/utils/ast/write/update';
 
@@ -94,6 +95,21 @@ export const blockedEditError = (
   description: m.syntaxErrorDetail,
 });
 
+// The error for code refused because of what it would do to the document
+// (#848).
+const invalidEditError = (
+  problem: SectionCodeProblem,
+  { editErrors: m }: LiveMessages,
+): DndEditError => ({
+  type: 'invalid-edit',
+  ...problem,
+  title: m.invalidSection,
+  description:
+    problem.reason === 'parse-error'
+      ? m.invalidSectionSyntax
+      : m.invalidSectionCount,
+});
+
 // Builds the error from the messages current at the time it is reported.
 export type ReportLatest = (
   build: (messages: LiveMessages) => DndEditError,
@@ -129,5 +145,18 @@ export const useEditErrors = (onEditError?: (error: DndEditError) => void) => {
     [reportLatest],
   );
 
-  return { reportError, messages, reportLatest, onBlockedEdit };
+  // Reports an edit refused because its code or its result isn't usable.
+  const onInvalidEdit = useCallback(
+    (problem: SectionCodeProblem) =>
+      reportLatest(m => invalidEditError(problem, m)),
+    [reportLatest],
+  );
+
+  return {
+    reportError,
+    messages,
+    reportLatest,
+    onBlockedEdit,
+    onInvalidEdit,
+  };
 };

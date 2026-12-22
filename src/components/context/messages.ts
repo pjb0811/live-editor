@@ -159,6 +159,11 @@ export interface LiveMessages {
     missingContainerDetail: (containerId: string) => string;
     sectionParseFailed: string;
     itemsParseFailed: string;
+    // Code for a section that would break the document, or that isn't
+    // exactly one section (#848).
+    invalidSection: string;
+    invalidSectionSyntax: string;
+    invalidSectionCount: string;
     // Pasted text that isn't one `<section>` element (#825).
     pasteNotSection: string;
     pasteNotSectionDetail: string;
@@ -353,6 +358,9 @@ export const defaultMessages: LiveMessages = {
       `Sections are the <section> elements inside the element with id="${containerId}". Start from createDocument(), or set containerId to match your document.`,
     sectionParseFailed: 'Failed to parse this section',
     itemsParseFailed: 'Failed to parse items',
+    invalidSection: 'This section cannot be saved',
+    invalidSectionSyntax: 'Its code has a syntax error.',
+    invalidSectionCount: 'Its code must hold exactly one <section> element.',
     pasteNotSection: 'Nothing to paste',
     pasteNotSectionDetail:
       "The clipboard doesn't hold a single <section> element. Copy a section on a canvas, or its code, and paste again.",

@@ -60,7 +60,7 @@ export const useDndEngine = ({
 }: Props) => {
   const { code } = usePreview();
   const { breakpoint } = useResponsiveSize();
-  const { reportError, messages, onBlockedEdit, reportLatest } =
+  const { reportError, messages, onBlockedEdit, onInvalidEdit, reportLatest } =
     useEditErrors(onEditError);
 
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -87,6 +87,7 @@ export const useDndEngine = ({
     containerId,
     sectionNameFallback,
     onBlockedEdit,
+    onInvalidEdit,
   });
   const {
     sections,
@@ -136,6 +137,7 @@ export const useDndEngine = ({
         title: messages.editErrors.pasteNotSection,
         description: messages.editErrors.pasteNotSectionDetail,
       }),
+    onInvalidEdit,
   });
   const isLockedId = (id: string) => {
     const section = sections.find(candidate => candidate.id === id);
@@ -290,7 +292,7 @@ export const useDndEngine = ({
     document: documentApi,
     inspector: inspectorState.inspector,
     isMobile,
-    selectedId,
+    selectedId: effectiveSelectedId,
     clearSelection: sectionDocument.clearSelection,
     paletteOpen,
     setPaletteOpen,

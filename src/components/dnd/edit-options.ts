@@ -82,6 +82,18 @@ export type DndEditError =
       description?: string;
     }
   | {
+      // A section to add, or a section's new code, was refused because
+      // committing it would break the document (`'parse-error'`), or add or
+      // lose sections (`'not-one-section'`). The document is unchanged
+      // (#848).
+      type: 'invalid-edit';
+      reason: 'parse-error' | 'not-one-section';
+      // The parse error, for `'parse-error'`.
+      error?: unknown;
+      title: string;
+      description?: string;
+    }
+  | {
       // Text pasted onto the canvas, or passed to `useDndSections().paste`,
       // isn't one `<section>` element, so nothing was inserted (#825).
       type: 'paste';

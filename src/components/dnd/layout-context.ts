@@ -8,8 +8,10 @@ export interface DndLayout {
   // Whether the screen is at a mobile breakpoint, where the built-in layout
   // stacks the canvas and a tap on a palette item adds it.
   isMobile: boolean;
-  // `null` when nothing is selected. The built-in layout uses it to open the
-  // properties Drawer on mobile, where the panel has nowhere else to go.
+  // `null` when nothing is selected, or the selected section is no longer in
+  // the document, as in `useDndSections()`. The built-in layout uses it to
+  // open the properties Drawer on mobile, where the panel has nowhere else to
+  // go.
   selectedId: string | null;
   clearSelection: () => void;
   // The palette Drawer's open state. Dnd owns it because adding an item

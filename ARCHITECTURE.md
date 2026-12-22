@@ -248,6 +248,8 @@ operations runs one command on the latest document through `run`.
   render's document. `usePendingCommit` remembers the last commit's output so the
   second builds on it instead of overwriting it (#450). `getCommittedSection`
   exposes this to level ②.
+- **A commit always parses.** `useSectionDocument`'s `run` checks every edit's
+  result and reports one that doesn't parse instead of committing it (#848).
 - **Ids are written only on commit.** Opening a document never rewrites the
   author's code; filled ids land in the source with the first real edit.
 - **A move moves one section.** `replaceDocumentSections` matches sections by
@@ -329,6 +331,7 @@ Dnd (dnd.tsx)                    assembles; no state, no API objects
    │                       entry point calls: toolbar, keyboard, panel, palette, drag, hooks
    │                       isSectionLocked refuses here, for all of them at once (#824)
    │                       copy and paste read and insert sections for the clipboard (#825)
+   │                       code for an add or an edit must hold exactly one section (#848)
    ├─ useDndKeyboard       sensors, keyboard navigation, screen-reader announcements, and
    │                       canvasActions: the same actions plus where focus goes on the canvas
    ├─ useInspectorState    the element picker: hover highlight, pick → select + onNodePick

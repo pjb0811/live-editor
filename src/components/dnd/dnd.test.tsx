@@ -2669,6 +2669,160 @@ describe('section clipboard', () => {
   });
 });
 
+// No entry point can commit code that breaks the document, or that adds or
+// loses sections (#848).
+describe('commit checks', () => {
+  const twoSections = documentWith(`
+    <section data-id="s1" data-name="First"><p>1</p></section>
+    <section data-id="s2" data-name="Second"><p>2</p></section>`);
+
+  const renderChecks = (props: { locked?: boolean } = {}) => {
+    const onChange = vi.fn();
+    const onEditError = vi.fn();
+    const view = {} as {
+      panel: DndPanel;
+      sections: DndSections;
+      palette: DndPalette;
+      layout: DndLayout;
+      setValue: (next: string) => void;
+    };
+
+    const Probe = () => {
+      view.panel = useDndPanel();
+      view.sections = useDndSections();
+      view.palette = useDndPalette();
+      view.layout = useDndLayout();
+
+      return null;
+    };
+
+    const Host = () => {
+      const [value, setValue] = useState(twoSections);
+
+      view.setValue = setValue;
+
+      return (
+        <PreviewContext.Provider value={{ code: '', setCode: vi.fn() }}>
+          <Dnd
+            value={value}
+            onChange={next => {
+              onChange(next);
+              setValue(next);
+            }}
+            onEditError={onEditError}
+            isSectionLocked={() => props.locked === true}
+          >
+            <Canvas />
+            <Probe />
+          </Dnd>
+        </PreviewContext.Provider>
+      );
+    };
+
+    render(<Host />);
+    act(() => view.sections.select('s1'));
+
+    return { view, onChange, onEditError };
+  };
+
+  const cases = [
+    ['broken code', '<section', 'parse-error'],
+    ['another element', '<div>q</div>', 'not-one-section'],
+    ['nothing', '', 'not-one-section'],
+    [
+      'two sections',
+      '<section>a</section><section>b</section>',
+      'not-one-section',
+    ],
+  ] as const;
+
+  it.each(cases)(
+    'refuses %s from useDndPanel().onChange',
+    (_case, code, reason) => {
+      const { view, onChange, onEditError } = renderChecks();
+
+      act(() => view.panel.onChange({ id: 's1', code }));
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onEditError).toHaveBeenCalledTimes(1);
+      expect(onEditError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'invalid-edit',
+          reason,
+          title: 'This section cannot be saved',
+        }),
+      );
+    },
+  );
+
+  it.each(cases)(
+    'refuses %s from useDndPalette().onAdd',
+    (_case, code, reason) => {
+      const { view, onChange, onEditError } = renderChecks();
+
+      act(() => view.palette.onAdd({ id: 'z', name: 'Z', code }));
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onEditError).toHaveBeenCalledTimes(1);
+      expect(onEditError).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'invalid-edit', reason }),
+      );
+    },
+  );
+
+  it('still commits valid code from both', () => {
+    const { view, onChange, onEditError } = renderChecks();
+
+    act(() =>
+      view.panel.onChange({
+        id: 's1',
+        code: '<section data-id="s1" data-name="First"><p>new</p></section>',
+      }),
+    );
+    act(() =>
+      view.palette.onAdd({
+        id: 'z',
+        name: 'Z',
+        code: '<div><section data-name="Wrapped">w</section></div>',
+      }),
+    );
+
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onEditError).not.toHaveBeenCalled();
+    expect(view.sections.sections.map(section => section.name)).toEqual([
+      'First',
+      'Second',
+      'Wrapped',
+    ]);
+  });
+
+  it('reports a locked section as locked, not its code', () => {
+    const { view, onEditError } = renderChecks({ locked: true });
+
+    act(() => view.panel.onChange({ id: 's1', code: '<section' }));
+
+    expect(onEditError.mock.calls.map(([error]) => error.type)).toEqual([
+      'locked',
+    ]);
+  });
+
+  it('says nothing is selected everywhere once the section is gone', () => {
+    const { view } = renderChecks();
+
+    expect(view.layout.selectedId).toBe('s1');
+
+    act(() =>
+      view.setValue(
+        documentWith('<section data-id="s2" data-name="Second">2</section>'),
+      ),
+    );
+
+    expect(view.layout.selectedId).toBeNull();
+    expect(view.sections.selectedId).toBeNull();
+    expect(view.panel.section).toBeUndefined();
+  });
+});
+
 // The layout control through the built-in panel: one select changes one
 // class, and nothing else in the document (#823).
 describe('layout bindings', () => {
