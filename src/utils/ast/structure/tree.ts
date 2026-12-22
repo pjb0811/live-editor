@@ -35,25 +35,24 @@ export const writtenIds = (code: string): Set<string> =>
     ),
   );
 
-// A copy of a section's code with a new value, in its own quotes, for every
-// string-literal `data-id`, and every other byte as written: text, comments
-// and attribute values that mention `data-id` stay as they are (#796). An
-// expression id is kept, since edits only find elements by a string id, and
-// an element without an id gets none. New ids avoid `taken`. Code that
-// doesn't parse falls back to `replaceIds`.
-export const copySectionCode = (
+// `code` with a new value, in its own quotes, for each string-literal
+// `data-id` under `node` that `shouldRenew` picks. `node`'s positions are
+// `offset` ahead of `code`'s. New ids avoid `taken` and each other.
+const renewIds = (
   code: string,
-  taken: ReadonlySet<string> = new Set(),
-  generateId: () => string = () => nanoid(6),
+  node: t.Node,
+  {
+    offset = 0,
+    taken,
+    generateId,
+    shouldRenew = () => true,
+  }: {
+    offset?: number;
+    taken: ReadonlySet<string>;
+    generateId: () => string;
+    shouldRenew?: (id: string) => boolean;
+  },
 ): string => {
-  let node: t.Expression;
-
-  try {
-    node = parseExpression(code, { plugins: ['jsx', 'typescript'] });
-  } catch {
-    return replaceIds(code, generateId);
-  }
-
   const used = new Set(taken);
   const newId = () => {
     let id = generateId();
@@ -74,12 +73,13 @@ export const copySectionCode = (
     }
 
     for (const { value } of dataIdAttributes(child)) {
-      if (t.isStringLiteral(value)) {
-        const quote = code[value.start!]!;
+      if (t.isStringLiteral(value) && shouldRenew(value.value)) {
+        const start = value.start! - offset;
+        const quote = code[start]!;
 
         edits.push({
-          start: value.start!,
-          end: value.end!,
+          start,
+          end: value.end! - offset,
           content: `${quote}${newId()}${quote}`,
         });
       }
@@ -87,6 +87,57 @@ export const copySectionCode = (
   });
 
   return applyEdits(code, edits);
+};
+
+// A copy of a section's code with a new value, in its own quotes, for every
+// string-literal `data-id`, and every other byte as written: text, comments
+// and attribute values that mention `data-id` stay as they are (#796). An
+// expression id is kept, since edits only find elements by a string id, and
+// an element without an id gets none. New ids avoid `taken`. Code that
+// doesn't parse falls back to `replaceIds`.
+export const copySectionCode = (
+  code: string,
+  taken: ReadonlySet<string> = new Set(),
+  generateId: () => string = () => nanoid(6),
+): string => {
+  let node: t.Expression;
+
+  try {
+    node = parseExpression(code, { plugins: ['jsx', 'typescript'] });
+  } catch {
+    return replaceIds(code, generateId);
+  }
+
+  return renewIds(code, node, { taken, generateId });
+};
+
+// A section about to be added, with a new value for each string-literal
+// `data-id` that is in `taken`. Its other ids stay as written, so a palette
+// section keeps its own the first time it's added (#848). Code that doesn't
+// parse is returned as is.
+export const renewTakenIds = (
+  code: string,
+  taken: ReadonlySet<string>,
+  generateId: () => string = () => nanoid(6),
+): string => {
+  // In a fragment, since the section may have a comment beside it.
+  const open = '<>';
+  let node: t.Expression;
+
+  try {
+    node = parseExpression(`${open}${code}</>`, {
+      plugins: ['jsx', 'typescript'],
+    });
+  } catch {
+    return code;
+  }
+
+  return renewIds(code, node, {
+    offset: open.length,
+    taken: new Set([...taken, ...writtenIds(code)]),
+    generateId,
+    shouldRenew: id => taken.has(id),
+  });
 };
 
 export const fillIds = (

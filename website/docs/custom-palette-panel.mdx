@@ -348,7 +348,7 @@ for any section, and come from [`useDndSections()`](#sections-outline-usedndsect
 | --- | --- | --- |
 | `section` | `Section?` | The currently selected section, or `undefined` if none is selected. |
 | `bindings` | `PanelBinding[]` | The selected section's editable `data-binding` fields, flattened to one entry per bound property. See the table below. |
-| `onChange` | `(next: Partial<Section>) => void` | Update fields of the selected section directly (not through a binding). |
+| `onChange` | `(next: Partial<Section>) => void` | Replace the selected section's `code` directly (not through a binding). Pass its `id` too. Code that doesn't parse, or doesn't hold exactly one `<section>`, is refused and reported through `onEditError` as `'invalid-edit'`. |
 | `onNodeChange` | `(params: { id: string; label: string; property: string; value: unknown }) => void` | Commit an edit to an element addressed by its own `data-id`, rather than through a binding you were handed. Needed for the nested elements `bindings` can't reach — pass it to `Live.Dnd.Field` along with the binding. See [below](#reusing-the-built-in-control-for-one-binding). |
 | `onNodesChange` | `(changes: { id: string; label: string; property: string; value: unknown }[]) => void` | Commit several node-level edits as one change. They apply in array order, all or none: if any is refused, nothing is committed and the error names the one that failed. See [below](#writing-several-bindings-at-once). |
 | `readOnly` | `boolean` | `true` while the document doesn't parse. `section` and `bindings` are from the last version that did, and every commit is refused and reported through `onEditError` until it parses again. Disable your controls, or say why edits aren't landing. |
@@ -865,6 +865,7 @@ failed:
 | `'items'`  | An array edit would have lost source (a spread, a hole), so it was refused.                                                                                                                            | —                                                            |
 | `'upload'` | `onUpload` rejected for an image field. The value is unchanged. See [Images](./data-binding.mdx#images). | `id`, `label`, `property`, `error` |
 | `'locked'` | A locked section was asked to move, be duplicated, be deleted or take a panel edit. The document is unchanged. See [Locking sections](./drag-and-drop.mdx#locking-sections-issectionlocked). | `id`, `action` (`'move'`, `'duplicate'`, `'remove'` or `'edit'`) |
+| `'invalid-edit'` | A section added from the palette, or new code for a section, was refused: it doesn't parse (`'parse-error'`), or doesn't hold exactly one `<section>` (`'not-one-section'`). The document is unchanged. | `reason`, `error` (for `'parse-error'`) |
 | `'paste'` | Text pasted onto the canvas, or passed to `useDndSections().paste`, isn't one `<section>` element, so nothing was inserted. | — |
 
 ### Your own markup for an array binding: `useDndItems`

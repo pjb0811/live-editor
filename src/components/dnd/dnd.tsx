@@ -27,6 +27,15 @@ const conditionalModifiers: Modifier = args =>
     ? args.transform
     : restrictToVerticalAxis(args);
 
+type DivProps = React.ComponentPropsWithRef<'div'>;
+
+// The props for the root `div`, as given. A `Live.Dnd` prop that isn't taken
+// out of the rest first is a type error here, where it would otherwise reach
+// the DOM (#848).
+const toDivProps = <T extends DivProps>(
+  props: T & Record<Exclude<keyof T, keyof DivProps>, never>,
+): DivProps => props;
+
 // `Live.Dnd`: places what `useDndEngine` returns (#805). The engine reads
 // the document and runs every action; this file only assembles the drag
 // context, the regions and the drag overlay.
@@ -52,6 +61,7 @@ const Dnd = (allProps: Props) => {
     paletteSections: _paletteSections,
     onEditError: _onEditError,
     shouldForceSectionFallback: _shouldForceSectionFallback,
+    isSectionLocked: _isSectionLocked,
     onBeforeDelete: _onBeforeDelete,
     sectionNameFallback: _sectionNameFallback,
     bindings: _bindings,
@@ -78,7 +88,10 @@ const Dnd = (allProps: Props) => {
         modifiers={[conditionalModifiers]}
         onDragEnd={engine.onDragEnd}
       >
-        <div className={cn(layoutStyles.root, className)} {...restProps}>
+        <div
+          className={cn(layoutStyles.root, className)}
+          {...toDivProps(restProps)}
+        >
           {/* Not memoized: the regions are new every render anyway. */}
           <DndEditOptionsContext.Provider
             value={{

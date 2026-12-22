@@ -1,8 +1,14 @@
 import { parseExpression } from '@babel/parser';
+import { isJSXFragment } from '@babel/types';
 
 import type { Section } from '../../../types';
-import { copySectionCode, writtenIds } from '../structure/tree';
-import { type DocumentOptions, isSectionElement, parseDocument } from './parse';
+import { copySectionCode, renewTakenIds, writtenIds } from '../structure/tree';
+import {
+  type DocumentOptions,
+  findOutermostSections,
+  isSectionElement,
+  parseDocument,
+} from './parse';
 import { replaceDocumentSections } from './replace';
 import { fillSectionIds, getSections } from './sections';
 
@@ -56,8 +62,31 @@ export const writeSections = (
     options,
   );
 
+// Why code can't be a section of the document: it doesn't parse, or it holds
+// no section or more than one.
+export type SectionCodeProblem =
+  { reason: 'parse-error'; error: unknown } | { reason: 'not-one-section' };
+
+// `null` when `code` holds exactly one section, as the document would read
+// it: a `<section>`, which may be inside a wrapper or beside a comment. Any
+// other code would break the document, or add or lose sections (#848).
+export const inspectSectionCode = (code: string): SectionCodeProblem | null => {
+  try {
+    const node = parseExpression(`<>${code}</>`, {
+      plugins: ['jsx', 'typescript'],
+    });
+
+    return isJSXFragment(node) &&
+      findOutermostSections(node.children).length === 1
+      ? null
+      : { reason: 'not-one-section' };
+  } catch (error) {
+    return { reason: 'parse-error', error };
+  }
+};
+
 // Adds `sectionCode` at `atIndex`, or at the end when it's left out or
-// negative.
+// negative. A `data-id` in it that `code` already uses gets a new value.
 export const addSection = (
   code: string,
   sectionCode: string,
@@ -71,7 +100,11 @@ export const addSection = (
       : Math.min(atIndex, codes.length);
   const next = writeSections(
     code,
-    [...codes.slice(0, index), sectionCode, ...codes.slice(index)],
+    [
+      ...codes.slice(0, index),
+      renewTakenIds(sectionCode, writtenIds(code)),
+      ...codes.slice(index),
+    ],
     options,
   );
 

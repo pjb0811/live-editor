@@ -1,5 +1,9 @@
 import type { Section } from '~/types';
-import { readSectionCode } from '~/utils/ast/document/commands';
+import {
+  type SectionCodeProblem,
+  inspectSectionCode,
+  readSectionCode,
+} from '~/utils/ast/document/commands';
 
 import { useDeleteFlow } from './use-delete-flow';
 import type { useSectionDocument } from './use-section-document';
@@ -55,11 +59,20 @@ interface Options {
   onLocked?: (section: Section, action: LockedAction) => void;
   // Reports pasted text that isn't one `<section>` element (#825).
   onInvalidPaste?: () => void;
+  // Reports code for an `add` or an `edit` that isn't exactly one section
+  // (#848).
+  onInvalidEdit?: (problem: SectionCodeProblem) => void;
 }
 
 export const useSectionActions = (
   document: SectionDocument,
-  { onBeforeDelete, isLocked, onLocked, onInvalidPaste }: Options = {},
+  {
+    onBeforeDelete,
+    isLocked,
+    onLocked,
+    onInvalidPaste,
+    onInvalidEdit,
+  }: Options = {},
 ): SectionActions => {
   const { sections, selectOnly, clearSelection } = document;
   const remove = useDeleteFlow({
@@ -81,6 +94,18 @@ export const useSectionActions = (
     return true;
   };
 
+  // `true`, after reporting it, when `code` can't be one section of the
+  // document.
+  const refusesCode = (code: string) => {
+    const problem = inspectSectionCode(code);
+
+    if (problem) {
+      onInvalidEdit?.(problem);
+    }
+
+    return problem !== null;
+  };
+
   return {
     select: id => {
       if (id === null) {
@@ -94,7 +119,11 @@ export const useSectionActions = (
       }
     },
     toggle: document.select,
-    add: document.add,
+    add: (section, atIndex) => {
+      if (!refusesCode(section.code)) {
+        document.add(section, atIndex);
+      }
+    },
     move: (id, direction) => {
       if (!refuses(id, 'move')) {
         document.move(id, direction);
@@ -119,7 +148,11 @@ export const useSectionActions = (
       }
     },
     edit: next => {
-      if (!refuses(next.id, 'edit')) {
+      if (refuses(next.id, 'edit')) {
+        return;
+      }
+
+      if (next.code === undefined || !refusesCode(next.code)) {
         document.patch(next);
       }
     },

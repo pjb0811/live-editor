@@ -4,6 +4,7 @@ import {
   addSection,
   copySection,
   editSection,
+  inspectSectionCode,
   moveSection,
   moveSectionTo,
   pasteSection,
@@ -123,6 +124,50 @@ describe('readSectionCode', () => {
     ['code that does not parse', '<section>'],
   ])('rejects %s', (_case, text) => {
     expect(readSectionCode(text)).toBeNull();
+  });
+});
+
+describe('inspectSectionCode', () => {
+  it.each([
+    ['a section', sec('a')],
+    ['a section in a wrapper', `<div>${sec('a')}</div>`],
+    ['a comment beside it', `{/* hero */}\n${sec('a')}`],
+    ['a nested section', '<section><section>x</section></section>'],
+  ])('accepts %s', (_case, code) => {
+    expect(inspectSectionCode(code)).toBeNull();
+  });
+
+  it.each([
+    ['nothing', ''],
+    ['another element', '<div>a</div>'],
+    ['two sections', `${sec('a')}${sec('b')}`],
+  ])('finds that %s is not one section', (_case, code) => {
+    expect(inspectSectionCode(code)).toEqual({ reason: 'not-one-section' });
+  });
+
+  it.each([
+    ['an unclosed tag', '<section'],
+    ['code that closes the fragment around it', `${sec('a')}</><>`],
+  ])('finds that %s does not parse', (_case, code) => {
+    expect(inspectSectionCode(code)).toMatchObject({ reason: 'parse-error' });
+  });
+});
+
+describe('addSection ids', () => {
+  const template = `{/* card */}<section data-id="z"><p data-id='inner'>x</p></section>`;
+
+  it('keeps the ids the document does not use, and renews the ones it does', () => {
+    const once = addSection(abc, template).code;
+
+    expect(once).toContain(template);
+
+    const twice = addSection(once, template).code;
+    const all = [...twice.matchAll(/data-id=["']([^"']+)["']/g)].map(
+      match => match[1],
+    );
+
+    expect(all).toHaveLength(7);
+    expect(new Set(all).size).toBe(7);
   });
 });
 

@@ -4,6 +4,7 @@ import { usePendingCommit } from '@jbpark/use-hooks';
 
 import type { Section } from '~/types';
 import {
+  type SectionCodeProblem,
   type SectionEdit,
   addSection,
   copySection,
@@ -74,6 +75,9 @@ interface SectionDocumentOptions extends SectionOptions {
   // Called instead of committing when a mutation is refused because the
   // document doesn't parse. Pass a stable function.
   onBlockedEdit?: (problem: DocumentProblem) => void;
+  // Called instead of committing when an edit's result wouldn't parse. Pass
+  // a stable function.
+  onInvalidEdit?: (problem: SectionCodeProblem) => void;
 }
 
 // Remembers the last document that parsed, per container id. Kept in
@@ -101,6 +105,7 @@ export const useSectionDocument = (
     containerId,
     sectionNameFallback,
     onBlockedEdit,
+    onInvalidEdit,
   }: SectionDocumentOptions = {},
 ): SectionDocument => {
   const { setCode } = usePreview();
@@ -200,22 +205,26 @@ export const useSectionDocument = (
     [pending, readSections],
   );
 
-  // True, after reporting through `onBlockedEdit`, while the document is
-  // stale.
+  // True, after reporting through `onBlockedEdit`, while the document
+  // doesn't parse, whether or not an earlier version is shown.
   const { problem, stale } = view;
   const refuse = useCallback(() => {
-    if (!stale || !problem) {
+    if (problem?.reason !== 'parse-error') {
       return false;
     }
 
     onBlockedEdit?.(problem);
 
     return true;
-  }, [onBlockedEdit, problem, stale]);
+  }, [onBlockedEdit, problem]);
 
   // Every operation starts here. It edits the latest document, or does
   // nothing while the document is stale. Returns what the edit returned, or
   // `null` when it was refused or had nothing to do.
+  //
+  // A result that doesn't parse is never committed, whatever the edit was:
+  // it would leave the whole document read-only (#848). The next render
+  // reads the same source, so the parse is cached for it.
   const run = useCallback(
     (edit: (document: string) => SectionEdit | null): SectionEdit | null => {
       if (refuse()) {
@@ -224,13 +233,23 @@ export const useSectionDocument = (
 
       const result = edit(latestDocument());
 
-      if (result) {
-        commit(result.code);
+      if (!result) {
+        return null;
       }
+
+      const inspection = inspectDocument(result.code, { containerId });
+
+      if (!inspection.ok && inspection.reason === 'parse-error') {
+        onInvalidEdit?.(inspection);
+
+        return null;
+      }
+
+      commit(result.code);
 
       return result;
     },
-    [commit, latestDocument, refuse],
+    [commit, containerId, latestDocument, onInvalidEdit, refuse],
   );
 
   const select = useCallback((id: string) => {
