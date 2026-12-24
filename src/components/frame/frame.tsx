@@ -1,8 +1,9 @@
 import { type ReactNode } from 'react';
 
+import { useIsClient } from '@jbpark/use-hooks';
+
 import IFrame, { type Props as IframeProps } from './iframe/iframe';
 import Shadow from './shadow';
-import { useIsClient } from './use-is-client';
 
 export interface FrameProps extends Omit<IframeProps, 'children'> {
   mode?: 'iframe' | 'shadow';

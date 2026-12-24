@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { ColorPicker } from '@jbpark/ui-kit';
-import { useDebounce } from '@jbpark/use-hooks';
+import { useDebouncedCallback } from '@jbpark/use-hooks';
 
 // The color picker reports every drag frame, and each commit re-parses and
 // recompiles (#130). So the commit waits this long after the last change,
@@ -57,7 +57,7 @@ const ColorPickerField = ({ value: source, onChange, label }: Props) => {
     onChange(next);
   };
 
-  const debouncedCommit = useDebounce(() => commit(liveValue), {
+  const debouncedCommit = useDebouncedCallback(() => commit(liveValue), {
     delay: COLOR_COMMIT_DELAY,
     autoInvoke: false,
   });

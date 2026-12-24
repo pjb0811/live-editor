@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useDebounce } from '@jbpark/use-hooks';
+import { useDebouncedCallback } from '@jbpark/use-hooks';
 
 import { cn } from '~/utils/cn';
 
@@ -70,7 +70,7 @@ const ColorField = ({ value: source, onChange, ...controlProps }: Props) => {
     onChange(next);
   };
 
-  const debouncedCommit = useDebounce(() => commit(liveValue), {
+  const debouncedCommit = useDebouncedCallback(() => commit(liveValue), {
     delay: COLOR_COMMIT_DELAY,
     autoInvoke: false,
   });
