@@ -24,8 +24,7 @@ import { createSectionPreviewCache, extractSections } from '~/utils/sections';
 import { usePreview } from '../../context/states';
 import type { LiveChange } from '../../context/use-live-history';
 
-// Every commit is one complete edit (#749).
-const DND_CHANGE: LiveChange = { source: 'dnd' };
+type ChangeAction = NonNullable<LiveChange['action']>;
 
 interface SectionDocument {
   sections: Section[];
@@ -186,9 +185,14 @@ export const useSectionDocument = (
   // provider. Every operation below builds it with a function from
   // `ast/document/commands`, which does the editing (#805).
   const commit = useCallback(
-    (nextCode: string) => {
+    (nextCode: string, action: ChangeAction, sectionId?: string) => {
       pending.write(nextCode);
-      onChange?.(nextCode, DND_CHANGE);
+      // Every commit is one complete edit (#749).
+      onChange?.(nextCode, {
+        source: 'dnd',
+        action,
+        ...(sectionId !== undefined && { sectionId }),
+      });
       setCode(nextCode);
     },
     [onChange, pending, setCode],
@@ -218,7 +222,8 @@ export const useSectionDocument = (
     return true;
   }, [onBlockedEdit, problem]);
 
-  // Every operation starts here. It edits the latest document, or does
+  // Every operation starts here. `action` names it for the host's `onChange`
+  // (#850). It edits the latest document, or does
   // nothing while the document is stale. Returns what the edit returned, or
   // `null` when it was refused or had nothing to do.
   //
@@ -226,7 +231,10 @@ export const useSectionDocument = (
   // it would leave the whole document read-only (#848). The next render
   // reads the same source, so the parse is cached for it.
   const run = useCallback(
-    (edit: (document: string) => SectionEdit | null): SectionEdit | null => {
+    (
+      action: ChangeAction,
+      edit: (document: string) => SectionEdit | null,
+    ): SectionEdit | null => {
       if (refuse()) {
         return null;
       }
@@ -245,7 +253,7 @@ export const useSectionDocument = (
         return null;
       }
 
-      commit(result.code);
+      commit(result.code, action, result.sectionId);
 
       return result;
     },
@@ -264,14 +272,18 @@ export const useSectionDocument = (
 
   const add = useCallback(
     (section: Pick<Section, 'name' | 'code'>, atIndex?: number) => {
-      run(code => addSection(code, section.code, atIndex, options));
+      run('add', code => addSection(code, section.code, atIndex, options));
     },
     [options, run],
   );
 
   const remove = useCallback(
     (id: string) => {
-      const removed = run(code => removeSection(code, id, options));
+      const removed = run('remove', code => {
+        const edit = removeSection(code, id, options);
+
+        return edit && { ...edit, sectionId: id };
+      });
 
       // Clear the selection only when the selected section is the one
       // deleted.
@@ -284,7 +296,7 @@ export const useSectionDocument = (
 
   const copy = useCallback(
     (id: string) => {
-      const copied = run(code => copySection(code, id, options));
+      const copied = run('duplicate', code => copySection(code, id, options));
 
       // Select the copy by the id the committed document gave it (#245).
       if (copied) {
@@ -298,7 +310,7 @@ export const useSectionDocument = (
 
   const paste = useCallback(
     (sectionCode: string, atIndex?: number) => {
-      const pasted = run(code =>
+      const pasted = run('paste', code =>
         pasteSection(code, sectionCode, atIndex, options),
       );
 
@@ -315,7 +327,7 @@ export const useSectionDocument = (
   const move = useCallback(
     (id: string | null, direction: 'up' | 'down') => {
       if (id !== null) {
-        run(code => moveSection(code, id, direction, options));
+        run('move', code => moveSection(code, id, direction, options));
       }
     },
     [options, run],
@@ -323,21 +335,21 @@ export const useSectionDocument = (
 
   const reorder = useCallback(
     (activeId: string, overId: string) => {
-      run(code => reorderSections(code, activeId, overId, options));
+      run('move', code => reorderSections(code, activeId, overId, options));
     },
     [options, run],
   );
 
   const moveTo = useCallback(
     (id: string, index: number) => {
-      run(code => moveSectionTo(code, id, index, options));
+      run('move', code => moveSectionTo(code, id, index, options));
     },
     [options, run],
   );
 
   const editDocument = useCallback(
     (edit: (document: string) => string | null) => {
-      run(code => {
+      run('document', code => {
         const next = edit(code);
 
         return next === null ? null : { code: next };
@@ -348,7 +360,7 @@ export const useSectionDocument = (
 
   const patch = useCallback(
     (next: Partial<Section> & { id: string }) => {
-      run(code => editSection(code, next.id, next.code, options));
+      run('edit', code => editSection(code, next.id, next.code, options));
     },
     [options, run],
   );

@@ -7,8 +7,10 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { uiKitPaletteSections } from '~/components/ui-kit';
 import { DEFAULT_TEMPLATE } from '~/constants';
 import type { Section } from '~/types';
+import { extractSections } from '~/utils';
 
 import { PreviewContext } from '../context/states';
+import type { LiveChange } from '../context/use-live-history';
 import type { DndSectionToolbarArgs } from './canvas/section-toolbar';
 import Dnd from './dnd';
 import type { DndEditError } from './edit-options';
@@ -172,7 +174,10 @@ describe('useDndPanel() data', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0]![0]).toContain('CHANGED');
     // One complete canvas edit, for a host's history (#749).
-    expect(onChange.mock.calls[0]![1]).toEqual({ source: 'dnd' });
+    expect(onChange.mock.calls[0]![1]).toMatchObject({
+      source: 'dnd',
+      action: 'edit',
+    });
   });
 });
 
@@ -2820,6 +2825,178 @@ describe('commit checks', () => {
     expect(view.layout.selectedId).toBeNull();
     expect(view.sections.selectedId).toBeNull();
     expect(view.panel.section).toBeUndefined();
+  });
+});
+
+// `onChange`'s second argument says what was done and to which section, from
+// every entry point (#850).
+describe('change details', () => {
+  const twoSections = documentWith(`
+    <section data-id="s1" data-name="First"><p data-id="p1" data-binding={[{ label: 'Text', property: 'innerText' }]}>1</p></section>
+    <section data-id="s2" data-name="Second"><p>2</p></section>`);
+
+  interface View {
+    sortable: HTMLElement;
+    button: (name: string) => HTMLElement;
+    paletteCard: HTMLElement;
+    panel: DndPanel;
+    sections: DndSections;
+    palette: DndPalette;
+  }
+
+  // Runs one entry point with `s1` selected. Returns every change reported,
+  // and the ids of the sections in the document each came with.
+  const runEntry = (entry: (view: View) => void) => {
+    const changes: LiveChange[] = [];
+    const ids: string[][] = [];
+    const view = {} as View;
+
+    const Probe = () => {
+      view.panel = useDndPanel();
+      view.sections = useDndSections();
+      view.palette = useDndPalette();
+
+      return null;
+    };
+
+    const { container } = render(
+      <PreviewContext.Provider value={{ code: '', setCode: vi.fn() }}>
+        <Dnd
+          value={twoSections}
+          onChange={(next, change) => {
+            changes.push(change);
+            ids.push(extractSections(next).map(section => section.id));
+          }}
+        >
+          <Canvas />
+          <Palette />
+          <Probe />
+        </Dnd>
+      </PreviewContext.Provider>,
+    );
+    const sortable = () =>
+      container.querySelector<HTMLElement>(
+        '[aria-roledescription="sortable"]',
+      )!;
+
+    act(() => sortable().click());
+    act(() =>
+      entry({
+        ...view,
+        sortable: sortable(),
+        button: name => within(sortable()).getByRole('button', { name }),
+        paletteCard: container.querySelector<HTMLElement>(
+          '[aria-roledescription="draggable"]',
+        )!,
+      }),
+    );
+
+    return { changes, ids: ids.at(-1) ?? [] };
+  };
+
+  it.each<[string, string, (view: View) => void]>([
+    [
+      'move',
+      'the toolbar',
+      ({ button }) => button('Move section down').click(),
+    ],
+    [
+      'move',
+      'the keyboard',
+      ({ sortable }) =>
+        fireEvent.keyDown(sortable, { key: 'ArrowDown', altKey: true }),
+    ],
+    ['move', 'move()', ({ sections }) => sections.move('s1', 'down')],
+    ['move', 'moveTo()', ({ sections }) => sections.moveTo('s1', 1)],
+    ['remove', 'the toolbar', ({ button }) => button('Delete section').click()],
+    [
+      'remove',
+      'the keyboard',
+      ({ sortable }) => fireEvent.keyDown(sortable, { key: 'Delete' }),
+    ],
+    ['remove', 'remove()', ({ sections }) => sections.remove('s1')],
+    [
+      'edit',
+      'a panel field',
+      ({ panel }) => panel.bindings[0]!.onChange('new'),
+    ],
+    [
+      'edit',
+      "the panel's onChange",
+      ({ panel }) =>
+        panel.onChange({ id: 's1', code: '<section data-id="s1">x</section>' }),
+    ],
+  ])('reports %s on the section, from %s', (action, _entry, run) => {
+    expect(runEntry(run).changes).toEqual([
+      { source: 'dnd', action, sectionId: 's1' },
+    ]);
+  });
+
+  it.each<[string, string, number, (view: View) => void]>([
+    [
+      'duplicate',
+      'the toolbar',
+      1,
+      ({ button }) => button('Duplicate section').click(),
+    ],
+    [
+      'duplicate',
+      'the keyboard',
+      1,
+      ({ sortable }) =>
+        fireEvent.keyDown(sortable, { key: 'd', ctrlKey: true }),
+    ],
+    ['duplicate', 'duplicate()', 1, ({ sections }) => sections.duplicate('s1')],
+    [
+      'paste',
+      'the clipboard',
+      1,
+      ({ sortable }) =>
+        fireEvent.paste(sortable, {
+          clipboardData: { getData: () => '<section>p</section>' },
+        }),
+    ],
+    [
+      'paste',
+      'paste()',
+      2,
+      ({ sections }) => {
+        sections.paste('<section>p</section>');
+      },
+    ],
+    [
+      'add',
+      'a palette card',
+      2,
+      ({ paletteCard }) => fireEvent.keyDown(paletteCard, { key: 'Enter' }),
+    ],
+    [
+      'add',
+      'onAdd()',
+      2,
+      ({ palette }) =>
+        palette.onAdd({ id: 'z', name: 'Z', code: '<section>z</section>' }),
+    ],
+  ])(
+    'reports %s with the new section, from %s',
+    (action, _entry, index, run) => {
+      const { changes, ids } = runEntry(run);
+
+      expect(ids).toHaveLength(3);
+      expect(changes).toEqual([
+        { source: 'dnd', action, sectionId: ids[index] },
+      ]);
+    },
+  );
+
+  it('names an edited section by the id it has now', () => {
+    const { changes } = runEntry(({ panel }) =>
+      panel.onChange({ id: 's1', code: '<section data-id="new">x</section>' }),
+    );
+
+    expect(changes).toEqual([
+      { source: 'dnd', action: 'edit', sectionId: 'new' },
+    ]);
   });
 });
 

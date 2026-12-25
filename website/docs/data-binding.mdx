@@ -676,7 +676,7 @@ const DOCUMENT_BINDINGS = {
   selected. A custom panel reads them with
   [`useDndDocument()`](./custom-palette-panel.mdx#document-settings-usednddocument).
 - An edit replaces only that key's value, so comments and the other keys
-  stay as written, and it's one `onChange` with `{ source: 'dnd' }`, one step
+  stay as written, and it's one `onChange` with `action: 'document'`, one step
   in `useLiveHistory`. The binding's constraints apply as on any field.
 - A key holding a function edits as source, as for an object prop. A key
   holding another expression, such as a call, and a key the object doesn't

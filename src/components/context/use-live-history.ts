@@ -8,6 +8,15 @@ export interface LiveChange {
   // move, a copy or a delete. `'editor'`: text typed in `Live.Editor`,
   // possibly one of many in a row.
   source: 'dnd' | 'editor';
+  // `'dnd'` only: what was done. `'move'` covers a drag too, `'edit'` a panel
+  // field and a section's whole code, and `'document'` a field of
+  // `documentBindings` (#850).
+  action?:
+    'add' | 'paste' | 'duplicate' | 'move' | 'remove' | 'edit' | 'document';
+  // `'dnd'` only: the section it was done to, by its id in the new document:
+  // the copy for `'duplicate'`, and for `'remove'` the id it had. Absent for
+  // `'document'`.
+  sectionId?: string;
 }
 
 export interface LiveHistoryOptions {

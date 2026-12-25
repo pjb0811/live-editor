@@ -129,8 +129,9 @@ const Editor = () => {
 ```
 
 Each `onChange` call says where the change came from, as a second argument:
-`{ source: 'dnd' }` from `Live.Dnd` and `{ source: 'editor' }` from
-`Live.Editor`. The hook uses it to decide what one undo step is:
+`source` is `'dnd'` from `Live.Dnd`, along with
+[what was done](./drag-and-drop.mdx#what-a-change-was), and `'editor'` from
+`Live.Editor`. The hook uses `source` to decide what one undo step is:
 
 - **A canvas edit is one step**: a panel field, a drop, a move, a copy or a
   delete. `Live.Dnd` calls `onChange` once per edit.
