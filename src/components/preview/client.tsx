@@ -1,12 +1,11 @@
 import { useLayoutEffect, useMemo } from 'react';
 
-import { useMergedRef } from '@jbpark/use-hooks';
+import { useIsClient, useMergedRef } from '@jbpark/use-hooks';
 
 import { useLiveMessages } from '~/components/context/messages';
 import { useError, usePreview } from '~/components/context/states';
 import LiveError from '~/components/error';
 import Frame, { type FrameProps } from '~/components/frame';
-import { useIsClient } from '~/components/frame/use-is-client';
 import { cn } from '~/utils/cn';
 
 import styles from './preview.module.css';
