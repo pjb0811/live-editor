@@ -48,8 +48,8 @@ export default function DragAndDrop() {
   applied through the same AST pipeline, so the code stays canonical. Start
   from `createDocument()`, not an empty string: see
   [Document structure](#document-structure).
-- `onChange` is called once per edit, with `{ source: 'dnd' }` as a second
-  argument. For undo and redo, pass `useLiveHistory`'s `value` and `onChange`:
+- `onChange` is called once per edit. Its second argument says what was done
+  and to which section: see [What a change was](#what-a-change-was). For undo and redo, pass `useLiveHistory`'s `value` and `onChange`:
   see [Undo and redo](./editor-mode.mdx#undo-and-redo).
 - `frame` configures the preview surface (see [Preview Modes](./preview-modes.mdx)).
 - Use `paletteSections` to customize the palette's available sections. Mark
@@ -226,6 +226,41 @@ since the picker finds elements under the pointer.
 Screen readers hear the section's name and its new position while it moves.
 The selected section is scrolled into view whenever it moves out of sight, from
 the keyboard or from the move buttons on the canvas or in the panel.
+
+## What a change was
+
+`onChange`'s second argument is a `LiveChange`. From `Live.Dnd` it says what
+the edit did, so a history list, a save rule or data of your own keyed by
+section id needs no comparing of documents:
+
+```tsx
+<Live.Dnd
+  value={value}
+  onChange={(next, { action, sectionId }) => {
+    setValue(next);
+
+    if (action === 'remove') {
+      deleteComments(sectionId);
+    }
+  }}
+/>
+```
+
+| `action` | What was done | `sectionId` |
+| --- | --- | --- |
+| `'add'` | A section added from the palette | The new section |
+| `'paste'` | A section pasted, or added with `useDndSections().paste` | The new section |
+| `'duplicate'` | A section duplicated | The copy |
+| `'move'` | A section moved, by a button, the keyboard or a drag | The moved section |
+| `'remove'` | A section deleted | The id it had |
+| `'edit'` | A panel field, or a section's whole code | The edited section |
+| `'document'` | A field of [`documentBindings`](./data-binding.mdx#document-settings) | Absent |
+
+- The details are the same from every entry point: the toolbar, the keyboard,
+  a drag, the palette, the panel and the hooks.
+- `sectionId` is the id in the new document, `next`, except for `'remove'`.
+- `Live.Editor` passes `{ source: 'editor' }` only: typing isn't tied to a
+  section.
 
 ## Copying sections between documents
 

@@ -6,7 +6,11 @@ import { EditorView } from '@uiw/react-codemirror';
 // The overlay scenario's ui-kit Modal needs ui-kit's styles.
 import '../src/components/ui-kit/style.css';
 
-import Live, { type DndSectionToolbarArgs, useLiveHistory } from '../src';
+import Live, {
+  type DndSectionToolbarArgs,
+  type LiveChange,
+  useLiveHistory,
+} from '../src';
 import { useDndPanel } from '../src/components/dnd';
 import ElementFields from '../src/components/dnd/panel/element-fields';
 import Items from '../src/components/dnd/panel/items/items';
@@ -1005,15 +1009,23 @@ const ClipboardEditor = ({
   initial: string;
 }) => {
   const [code, setCode] = useState(initial);
+  const [change, setChange] = useState<LiveChange>();
 
   return (
     <Live>
       <div data-testid={`${name}-editor`} style={{ height: 300 }}>
-        <Live.Dnd value={code} onChange={setCode}>
+        <Live.Dnd
+          value={code}
+          onChange={(next, details) => {
+            setCode(next);
+            setChange(details);
+          }}
+        >
           <Live.Dnd.Canvas />
         </Live.Dnd>
       </div>
       <output data-testid={`${name}-source`}>{code}</output>
+      <output data-testid={`${name}-change`}>{JSON.stringify(change)}</output>
     </Live>
   );
 };
