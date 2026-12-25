@@ -1,5 +1,11 @@
 # Changelog
 
+## 7.2.1
+
+### Patch Changes
+
+- f562b47: Require `@jbpark/use-hooks` 4.9.0 and use its `useIsClient` and `useDebouncedCallback` in place of a local copy and the deprecated `useDebounce`. No behavior change.
+
 ## 7.2.0
 
 ### Minor Changes
