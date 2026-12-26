@@ -143,7 +143,8 @@ export interface Props extends Omit<
   dynamicTailwind?: boolean;
   provider?: (children: React.ReactNode) => React.ReactNode;
   // Called with the new document after each edit, once per edit, with
-  // `{ source: 'dnd' }` (#749).
+  // `source: 'dnd'` (#749), and with what was done to which section, such as
+  // `{ source: 'dnd', action: 'move', sectionId }` (#850).
   onChange?: (value: string, change: LiveChange) => void;
   // Replaces the built-in control for any field, wherever it renders — the
   // built-in panel, `Live.Dnd.Field` in a custom panel, nested object keys
