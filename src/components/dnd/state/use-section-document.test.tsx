@@ -51,7 +51,9 @@ describe('useSectionDocument commits', () => {
   it('blocks edits to a document that never parsed', () => {
     const { result, onChange, onBlockedEdit, onInvalidEdit } = setup('<main');
 
-    act(() => result.current.add({ name: 'A', code: '<section>a</section>' }));
+    act(() => {
+      result.current.add({ name: 'A', code: '<section>a</section>' });
+    });
 
     expect(onChange).not.toHaveBeenCalled();
     expect(onInvalidEdit).not.toHaveBeenCalled();

@@ -50,6 +50,14 @@ export interface DndSections {
   // clears the selection; an unknown id does nothing. Keyboard focus stays
   // where it is.
   select: (id: string | null) => void;
+  // Adds a section at `index` in `sections`, clamped to the list, or at the
+  // end without one, with the same checks as a palette drop. The selection
+  // stays as it is. Returns the new section's id, or `undefined` when it was
+  // refused, which `onEditError` hears about (#849).
+  add: (
+    section: Pick<Section, 'code'> & Partial<Section>,
+    index?: number,
+  ) => string | undefined;
   // One place up or down. Nothing happens at either end.
   move: (id: string, direction: 'up' | 'down') => void;
   // To a position in `sections`, clamped to the list, for a host's own

@@ -8,6 +8,7 @@ import type { Section } from '~/types';
 
 import { PreviewContext } from '../context/states';
 import Dnd from './dnd';
+import type { DndEditError } from './edit-options';
 import { Canvas } from './layout';
 import { useDndSections } from './layout-context';
 import type { DndSections } from './types';
@@ -59,11 +60,13 @@ const createHarness = () => {
     onBeforeDelete,
     onSelectionChange,
     onCode,
+    onEditError,
   }: {
     initial: string;
     onBeforeDelete?: (section: Section) => boolean | Promise<boolean>;
     onSelectionChange?: (section: Section | null) => void;
     onCode?: (code: string) => void;
+    onEditError?: (error: DndEditError) => void;
   }) => {
     const [value, setValue] = useState(initial);
 
@@ -79,6 +82,7 @@ const createHarness = () => {
           }}
           onBeforeDelete={onBeforeDelete}
           onSelectionChange={onSelectionChange}
+          onEditError={onEditError}
         >
           <Probe />
           <Canvas />
@@ -237,6 +241,63 @@ describe('useDndSections', () => {
     expect(copyIds.filter(id => idsOf(original!).includes(id))).toEqual([]);
     expect(copy!.replace(/(<\w+ data-id=)(["'])(.*?)\2/g, '$1$2*$2')).toBe(
       section.replace(/(<\w+ data-id=)(["'])(.*?)\2/g, '$1$2*$2'),
+    );
+  });
+
+  it('adds a section at a position and leaves the selection', () => {
+    render(<Editor initial={ABC} />);
+    act(() => latest.api.select('b'));
+
+    const added: (string | undefined)[] = [];
+    const add = (name: string, index?: number) =>
+      act(() => {
+        added.push(
+          latest.api.add(
+            { code: `<section data-name="${name}">x</section>` },
+            index,
+          ),
+        );
+      });
+
+    add('first', 0);
+    add('third', 2);
+    add('far', 99);
+    add('last');
+    add('before', -1);
+
+    expect(latest.api.sections.map(section => section.name)).toEqual([
+      'before',
+      'first',
+      'a',
+      'third',
+      'b',
+      'c',
+      'far',
+      'last',
+    ]);
+    // Each call returned the id the section has in the document.
+    expect(
+      added.map(
+        id => latest.api.sections.find(section => section.id === id)?.name,
+      ),
+    ).toEqual(['first', 'third', 'far', 'last', 'before']);
+    expect(latest.api.selectedId).toBe('b');
+  });
+
+  it('adds nothing that a palette drop would not, and reports it', () => {
+    const onEditError = vi.fn();
+    render(<Editor initial={ABC} onEditError={onEditError} />);
+
+    let id: string | undefined = 'unset';
+
+    act(() => {
+      id = latest.api.add({ code: '<div>x</div>' }, 0);
+    });
+
+    expect(id).toBeUndefined();
+    expect(latest.api.sections).toHaveLength(3);
+    expect(onEditError).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'invalid-edit' }),
     );
   });
 

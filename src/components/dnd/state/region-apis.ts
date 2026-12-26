@@ -74,7 +74,14 @@ export const createSectionsApi = ({
   selectedId: string | null;
   actions: Pick<
     SectionActions,
-    'select' | 'move' | 'moveTo' | 'duplicate' | 'remove' | 'copy' | 'paste'
+    | 'select'
+    | 'add'
+    | 'move'
+    | 'moveTo'
+    | 'duplicate'
+    | 'remove'
+    | 'copy'
+    | 'paste'
   >;
   // Whether the section with this id is locked (#824).
   isLocked: (id: string) => boolean;
@@ -83,6 +90,9 @@ export const createSectionsApi = ({
   sections,
   selectedId,
   select: actions.select,
+  // Clamped here: `actions.add` takes a negative index as the end.
+  add: (section, index) =>
+    actions.add(section, index === undefined ? undefined : Math.max(index, 0)),
   move: actions.move,
   moveTo: actions.moveTo,
   duplicate: actions.duplicate,

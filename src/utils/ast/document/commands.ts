@@ -85,8 +85,8 @@ export const inspectSectionCode = (code: string): SectionCodeProblem | null => {
   }
 };
 
-// Adds `sectionCode` at `atIndex`, or at the end when it's left out or
-// negative. A `data-id` in it that `code` already uses gets a new value.
+// Adds `sectionCode` at `atIndex`, or at the end when it's left out,
+// negative or not a number. A `data-id` in it that `code` already uses gets a new value.
 export const addSection = (
   code: string,
   sectionCode: string,
@@ -95,9 +95,9 @@ export const addSection = (
 ): SectionEdit => {
   const codes = sectionsOf(code, options).map(s => s.code);
   const index =
-    atIndex === undefined || atIndex < 0
+    atIndex === undefined || atIndex < 0 || Number.isNaN(atIndex)
       ? codes.length
-      : Math.min(atIndex, codes.length);
+      : Math.min(Math.trunc(atIndex), codes.length);
   const next = writeSections(
     code,
     [

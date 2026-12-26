@@ -171,6 +171,7 @@ the section toolbar does:
 | `sections` | `Section[]` | In document order, with the ids and names the canvas uses. |
 | `selectedId` | `string \| null` | The selected section, or `null`. Also `null` once the selected section has left the document. |
 | `select` | `(id: string \| null) => void` | Selects a section without toggling and scrolls it into view. `null` clears the selection; an unknown id does nothing. Keyboard focus stays where it is, so your list keeps it. |
+| `add` | `(section: { code: string }, index?: number) => string \| undefined` | Adds a section at a position in `sections`, clamped to the list (`0` puts it first), or at the end without `index`. Takes a palette section, or just its `code`, with the same checks as a palette drop: other code adds nothing and is reported through `onEditError`. The selection stays as it is. Returns the new section's id. |
 | `move` | `(id: string, direction: 'up' \| 'down') => void` | One place up or down. Nothing happens at either end. |
 | `moveTo` | `(id: string, index: number) => void` | To a position in `sections`, clamped to the list, for a sortable list of your own. |
 | `duplicate` | `(id: string) => void` | Copies the section below itself and selects the copy. |
@@ -221,7 +222,15 @@ only the function you pass changes.
 />
 ```
 
-Adding a section stays on `useDndPalette().onAdd`.
+`add` puts a section anywhere in the list, such as an "Insert below" button on
+each row of the outline:
+
+```tsx
+<button onClick={() => add(template, index + 1)}>Insert below</button>
+```
+
+In a palette, use `useDndPalette().onAdd` instead. It adds at the end, and
+closes the mobile palette Drawer.
 
 ### Saving a section as a template
 

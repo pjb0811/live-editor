@@ -22,7 +22,12 @@ export interface SectionActions {
   // Selects `id`, or clears the selection when it's already selected: a
   // click on a section.
   toggle: (id: string) => void;
-  add: (section: Pick<Section, 'name' | 'code'>, atIndex?: number) => void;
+  // Adds the section at `atIndex`, or at the end when it's left out or
+  // negative. Returns its id, or `undefined` when it was refused.
+  add: (
+    section: Pick<Section, 'code'> & Partial<Section>,
+    atIndex?: number,
+  ) => string | undefined;
   move: (id: string, direction: 'up' | 'down') => void;
   moveTo: (id: string, index: number) => void;
   // A drag drop: moves `activeId` to where `overId` is.
@@ -119,11 +124,8 @@ export const useSectionActions = (
       }
     },
     toggle: document.select,
-    add: (section, atIndex) => {
-      if (!refusesCode(section.code)) {
-        document.add(section, atIndex);
-      }
-    },
+    add: (section, atIndex) =>
+      refusesCode(section.code) ? undefined : document.add(section, atIndex),
     move: (id, direction) => {
       if (!refuses(id, 'move')) {
         document.move(id, direction);
