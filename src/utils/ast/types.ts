@@ -63,7 +63,7 @@ export type BindingType = (typeof BINDING_TYPES)[number];
 // `validateBindingValue` checks them with or without a widget.
 export interface BindingWidget {
   // The control name, any string (such as `'slider'`). A custom panel
-  // switches on it; the built-in panel ignores it.
+  // switches on it; the built-in panel draws only `'layout'` itself (#823).
   type: string;
   // Common presentation hints, typed.
   step?: number;
