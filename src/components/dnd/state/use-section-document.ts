@@ -38,7 +38,11 @@ interface SectionDocument {
   // it, since landing on a section must not deselect it (#435).
   selectOnly: (id: string) => void;
   clearSelection: () => void;
-  add: (section: Pick<Section, 'name' | 'code'>, atIndex?: number) => void;
+  // Returns the new section's id, or `undefined` when it was refused.
+  add: (
+    section: Pick<Section, 'code'> & Partial<Section>,
+    atIndex?: number,
+  ) => string | undefined;
   remove: (id: string) => void;
   // Returns the copy's id, or `undefined` when nothing was copied.
   copy: (id: string) => string | undefined;
@@ -263,9 +267,8 @@ export const useSectionDocument = (
   const options = useMemo(() => ({ containerId }), [containerId]);
 
   const add = useCallback(
-    (section: Pick<Section, 'name' | 'code'>, atIndex?: number) => {
-      run(code => addSection(code, section.code, atIndex, options));
-    },
+    (section: Pick<Section, 'code'> & Partial<Section>, atIndex?: number) =>
+      run(code => addSection(code, section.code, atIndex, options))?.sectionId,
     [options, run],
   );
 
