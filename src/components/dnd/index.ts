@@ -16,6 +16,7 @@ import type {
 import type { DndInspector, DndNodePick } from './inspector';
 import {
   Canvas,
+  type DndCanvasProps,
   type DndLayoutProps,
   type DndRegionProps,
   Layout,
@@ -159,6 +160,7 @@ export type {
   DndNodePick,
   DndLayoutProps,
   DndRegionProps,
+  DndCanvasProps,
   PanelBinding,
   PanelNodeChange,
   PanelNodesChange,

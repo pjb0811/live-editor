@@ -83,7 +83,8 @@ Each takes the props of a `div` (the region's own styles sit in the
 in your `className` overrides them), and each should be
 rendered at most once — `Canvas` in particular carries the scroll container
 the section iframes size themselves against, plus fixed drag ids that a
-second copy would duplicate.
+second copy would duplicate. `Canvas` also takes `picker={false}`, which leaves
+out its [element picker](./drag-and-drop.mdx#picking-an-element) button.
 
 Two things to know:
 

@@ -23,6 +23,13 @@ export type DndRegionProps = Omit<
   'children'
 >;
 
+export interface DndCanvasProps extends DndRegionProps {
+  // Whether the canvas shows the element picker's button. Default `true`.
+  // Without it, the picker still works through `useDndInspector()`, for a
+  // button of your own (#849).
+  picker?: boolean;
+}
+
 // The built-in palette and panel without their region wrapper, for the
 // mobile Drawers, which are already the scroll container.
 const PaletteItems = ({ subject }: { subject: string }) => {
@@ -112,7 +119,12 @@ export const Palette = ({ className, ...restProps }: DndRegionProps) => (
 // section's CSS out of the editor. Needs a parent with a fixed height.
 // Render it exactly once: the drop area and sortable list inside use fixed
 // ids.
-export const Canvas = ({ className, style, ...restProps }: DndRegionProps) => {
+export const Canvas = ({
+  className,
+  style,
+  picker = true,
+  ...restProps
+}: DndCanvasProps) => {
   const { canvas, documentError } = useDndRegions('<Live.Dnd.Canvas>');
   const inspector = useDndInspector();
   const messages = useLiveMessages();
@@ -133,7 +145,7 @@ export const Canvas = ({ className, style, ...restProps }: DndRegionProps) => {
       {/* The element picker's switch (#432). Pinned to the bottom-left of
           the scroll area, clear of the selected section's own buttons at its
           top-right and of the mobile palette button at the bottom-right. */}
-      {!documentError && (
+      {picker && !documentError && (
         <div className={styles.pickerDock}>
           <div className={styles.picker}>
             <Button
@@ -170,11 +182,14 @@ export interface DndLayoutProps {
   // container. Read `useDndPalette()` / `useDndPanel()` in it.
   palette?: React.ReactNode;
   panel?: React.ReactNode;
+  // Passed to the canvas: whether it shows the element picker's button.
+  // Default `true`.
+  picker?: boolean;
 }
 
 // What `Live.Dnd` renders without children: three resizable panes on
 // desktop, and on mobile the canvas with a button and Drawers.
-export const Layout = ({ palette, panel }: DndLayoutProps) => {
+export const Layout = ({ palette, panel, picker }: DndLayoutProps) => {
   const { isMobile, selectedId, clearSelection, paletteOpen, setPaletteOpen } =
     useDndRegions('<Live.Dnd.Layout>');
   const messages = useLiveMessages();
@@ -188,7 +203,7 @@ export const Layout = ({ palette, panel }: DndLayoutProps) => {
       <SplitPanes
         sidePanes={!isMobile}
         start={palette ?? <Palette />}
-        center={<Canvas />}
+        center={<Canvas picker={picker} />}
         end={panel ?? <Panel />}
         labels={{
           start: messages.canvas.resizePalette,

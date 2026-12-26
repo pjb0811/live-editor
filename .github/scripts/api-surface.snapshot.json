@@ -110,6 +110,7 @@
         "withPanelCommit"
       ],
       "types": [
+        "DndCanvasProps",
         "DndChildren",
         "DndChildrenOptions",
         "DndDocument",
