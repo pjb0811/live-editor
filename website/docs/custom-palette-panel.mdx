@@ -749,9 +749,55 @@ you can wrap it instead of replacing it (`<Hint>{builtin}</Hint>`). Don't
 render `<Live.Dnd.Field>` from inside `renderField`: it calls `renderField`
 again.
 
-A replacement commits through `binding.onChange` like any other control, so
-validate first with `validateBindingValue(binding, value)` if the field
-declares constraints.
+A replacement that calls `binding.onChange` commits the value as it is. To
+check the binding's constraints first, commit through
+[`useDndField`](#a-control-of-your-own-usedndfield).
+
+### A control of your own: `useDndField`
+
+`useDndField(binding)` gives a control what the built-in ones run on: the text
+being typed, validation, and the ids and aria props that tie the control to its
+label and error. Use it in a custom panel or in `renderField`. It's a hook, so
+call it in a component of its own:
+
+```tsx
+import { type FieldProps, useDndField } from '@jbpark/live-editor/dnd';
+
+const SizeField = ({ binding }: FieldProps) => {
+  const { text, setText, commit, error, errorId, controlProps } =
+    useDndField(binding);
+
+  return (
+    <>
+      <input
+        {...controlProps}
+        inputMode="numeric"
+        value={text}
+        onChange={e => setText(e.target.value)}
+        onBlur={() => commit(text === '' ? text : Number(text))}
+      />
+      {error && <p id={errorId}>{error}</p>}
+    </>
+  );
+};
+
+<Live.Dnd
+  value={value}
+  onChange={setValue}
+  renderField={({ binding }) =>
+    binding.property === 'size' ? <SizeField binding={binding} /> : undefined
+  }
+/>;
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `text`, `setText` | `string`, `(text: string) => void` | What is being typed, for an input that commits on blur. It follows the value when that changes from outside, such as an undo. A control that commits at once can read `binding.value` instead. |
+| `commit` | `(next: unknown) => void` | Checks the value against the binding's [constraints](./data-binding.mdx#constraints) and commits it if it passes and has changed. Pass it as its JS type: a number for `number`. |
+| `error` | `string \| null` | Why the last `commit` was invalid, in the language of [`messages`](./localization.mdx#validation). |
+| `errorId` | `string` | The id for the element that shows `error`, which the control names as its description. |
+| `controlProps` | props | Spread on a control that takes an `id`, such as a native input. In the built-in panel they tie it to the field's label; where there is no label, they name it after the binding. |
+| `labelledByProps` | props | The same for a control that takes no `id`. |
 
 ### ui-kit controls: `uiKitFields`
 
@@ -1256,9 +1302,9 @@ on `widget` and validate against constraints exactly as for a flat binding.
 `label` and `property` fall back to the key, and `meta.valueType` is always
 set to the property's actual kind (an authored `valueType` is overridden).
 
-Constraints declared on a binding aren't enforced automatically — call the
-exported `validateBindingValue(binding, value)` yourself before committing an
-edit, the same way the built-in panel does. The exception is `minItems` and
+Constraints declared on a binding aren't enforced by `binding.onChange`. Commit
+through [`useDndField`](#a-control-of-your-own-usedndfield), or call the
+exported `validateBindingValue(binding, value)` yourself first. The exception is `minItems` and
 `maxItems`: pass them to `useDndItems`, whose actions enforce them.
 
 ### Authoring constraints
