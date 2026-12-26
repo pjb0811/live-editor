@@ -46,6 +46,7 @@ import {
   useDndChildren,
 } from './panel/children/use-dnd-children';
 import Field from './panel/field';
+import { type DndField, useDndField } from './panel/fields/use-dnd-field';
 import {
   type DndItems,
   type DndItemsActions,
@@ -115,6 +116,11 @@ export { useDndDocument };
 // The element picker: turn it on, and clicking an element in the canvas
 // preview selects its section and reports the element's `data-id` (#432).
 export { useDndInspector };
+// What the built-in field controls run on, for a control of your own: the
+// text being typed, a commit that validates first, and the aria props
+// (#849).
+export { useDndField };
+export type { DndField };
 // What the built-in Children editor runs on, for your own markup. It works
 // on the children as extracted nodes; read their fields with the two
 // functions below.
