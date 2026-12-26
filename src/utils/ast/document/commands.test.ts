@@ -153,6 +153,20 @@ describe('inspectSectionCode', () => {
   });
 });
 
+describe('addSection index', () => {
+  it.each([
+    [0, 0],
+    [1.7, 1],
+    [99, 3],
+    [Number.NaN, 3],
+  ])('names the section it added for %s', (atIndex, at) => {
+    const added = addSection(abc, sec('n'), atIndex);
+
+    expect(ids(added.code).indexOf('n')).toBe(at);
+    expect(added.sectionId).toBe('n');
+  });
+});
+
 describe('addSection ids', () => {
   const template = `{/* card */}<section data-id="z"><p data-id='inner'>x</p></section>`;
 

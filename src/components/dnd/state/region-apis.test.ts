@@ -73,6 +73,7 @@ describe('createPanelApi', () => {
 describe('createSectionsApi', () => {
   const actions = {
     select: vi.fn(),
+    add: vi.fn(),
     move: vi.fn(),
     moveTo: vi.fn(),
     duplicate: vi.fn(),
