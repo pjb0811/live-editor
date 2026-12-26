@@ -6,8 +6,10 @@ import { DEFAULT_TEMPLATE, PALETTE_SECTIONS } from '~/constants';
 
 import { PreviewContext } from '../context/states';
 import Dnd from './dnd';
+import type { DndInspector } from './inspector';
 import Layout, { Canvas, Palette, Panel } from './layout';
 import {
+  useDndInspector,
   useDndLayout,
   useDndPalette,
   useDndPanel,
@@ -214,6 +216,54 @@ describe("the built-in layout's slots", () => {
 
     expect(slot).not.toBeNull();
     expect(slot.textContent).toBe(`${PALETTE_SECTIONS.length} items`);
+  });
+});
+
+describe("the element picker's button", () => {
+  const buttonIn = (container: HTMLElement) =>
+    container.querySelector('[aria-label="Pick an element"]');
+
+  it('can be left out of the canvas, while the picker still works', () => {
+    let inspector: DndInspector | undefined;
+
+    const Probe = () => {
+      inspector = useDndInspector();
+
+      return null;
+    };
+
+    const { container } = renderDnd(
+      <>
+        <Canvas picker={false} />
+        <Probe />
+      </>,
+    );
+
+    expect(buttonIn(container)).toBeNull();
+
+    act(() => inspector!.activate());
+
+    expect(inspector!.active).toBe(true);
+    // What the picker does to the canvas: sections can't be dragged.
+    expect(
+      container
+        .querySelector('[aria-roledescription="sortable"]')!
+        .getAttribute('aria-disabled'),
+    ).toBe('true');
+  });
+
+  it.each([
+    ['desktop', 1280],
+    ['mobile', 0],
+  ])('can be left out of the built-in layout on %s', (_name, width) => {
+    withViewportWidth(width);
+
+    const without = renderDnd(<Layout picker={false} />).container;
+
+    expect(without.querySelector('[data-frame-container]')).not.toBeNull();
+    expect(buttonIn(without)).toBeNull();
+    expect(buttonIn(renderDnd(<Layout />).container)).not.toBeNull();
+    expect(buttonIn(renderDnd().container)).not.toBeNull();
   });
 });
 

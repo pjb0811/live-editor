@@ -365,6 +365,15 @@ const MyPanel = () => {
 };
 ```
 
+With a button of your own, leave the canvas's out with `picker={false}`, on
+`<Live.Dnd.Canvas>` or on `<Live.Dnd.Layout>`, which passes it on:
+
+```tsx
+<Live.Dnd value={value} onChange={setValue}>
+  <Live.Dnd.Layout panel={<MyPanel />} picker={false} />
+</Live.Dnd>
+```
+
 The other direction works too. In the built-in panel, hovering over or
 focusing a field outlines the element it edits on the canvas. When a section
 has more than one editable element, the panel heads each element's fields
