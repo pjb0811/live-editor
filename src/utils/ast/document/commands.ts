@@ -20,8 +20,8 @@ import { fillSectionIds, getSections } from './sections';
 
 export interface SectionEdit {
   code: string;
-  // The section the operation produced or moved, by its id in `code`: the
-  // copy for `copySection`, the new section for `addSection`.
+  // The section the operation produced, moved or edited, by its id in `code`:
+  // the copy for `copySection`, the new section for `addSection`.
   sectionId?: string;
 }
 
@@ -285,12 +285,17 @@ export const editSection = (
   id: string,
   sectionCode: string | undefined,
   options?: DocumentOptions,
-): SectionEdit => ({
-  code: writeSections(
+): SectionEdit => {
+  const sections = sectionsOf(code, options);
+  const index = sections.findIndex(s => s.id === id);
+  const next = writeSections(
     code,
-    sectionsOf(code, options).map(s =>
-      s.id === id && sectionCode !== undefined ? sectionCode : s.code,
+    sections.map((s, i) =>
+      i === index && sectionCode !== undefined ? sectionCode : s.code,
     ),
     options,
-  ),
-});
+  );
+
+  // Read back, since the new code can have an id of its own.
+  return { code: next, sectionId: sectionsOf(next, options)[index]?.id };
+};

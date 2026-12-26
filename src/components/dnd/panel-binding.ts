@@ -52,7 +52,8 @@ export interface PanelBinding {
   type?: BindingType;
   // The control the binding asks for, such as `{ type: 'slider', step: 5 }`,
   // always in object form. Switch on `widget.type`, any string. The built-in
-  // panel ignores it. Constraints are the fields below, not part of this.
+  // panel draws only `'layout'` itself (#823). Constraints are the fields
+  // below, not part of this.
   widget?: BindingWidget;
   // A fixed set of choices, for a select.
   options?: BindingOption[];

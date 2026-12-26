@@ -168,7 +168,7 @@ describe('useDndDocument', () => {
 
     expect(onCode).toHaveBeenCalledExactlyOnceWith(
       DOC.replace("'dark'", "'light'"),
-      { source: 'dnd' },
+      { source: 'dnd', action: 'document' },
     );
     expect(api().bindings[0]!.value).toBe('light');
   });
@@ -242,7 +242,7 @@ describe('the built-in panel with documentBindings', () => {
 
     expect(onCode).toHaveBeenCalledExactlyOnceWith(
       DOC.replace('5000', '2000'),
-      { source: 'dnd' },
+      { source: 'dnd', action: 'document' },
     );
   });
 
