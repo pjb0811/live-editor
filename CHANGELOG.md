@@ -1,5 +1,18 @@
 # Changelog
 
+## 7.3.0
+
+### Minor Changes
+
+- 8365fbb: Add a `picker` prop to `Live.Dnd.Canvas`. `picker={false}` leaves out the element picker's button, for a host that draws its own; the picker itself still works through `useDndInspector()`. `Live.Dnd.Layout` takes the same prop and passes it to its canvas. New type: `DndCanvasProps`.
+- 1f810a9: `Live.Dnd`'s `onChange` says what was done and to which section. Its second argument, a `LiveChange`, now has `action` (`'add'`, `'paste'`, `'duplicate'`, `'move'`, `'remove'`, `'edit'` or `'document'`) and `sectionId`, the section's id in the new document (for a delete, the id it had) next to `source: 'dnd'`. They are the same from the toolbar, the keyboard, a drag, the palette, the panel and the hooks. Both fields are optional, and undo steps in `useLiveHistory` don't change.
+- 8ebacc6: Add `useDndSections().add(section, index?)`. It adds a section at a position in the list, with `0` for the first, or at the end without one. It takes a palette section or just its `code`, makes the same checks as a palette drop, keeps the selection, and returns the new section's id, or `undefined` when it was refused.
+- 2ffd6fd: Add `useDndField(binding)` to `@jbpark/live-editor/dnd`, for field controls of your own in a custom panel or in `renderField`. It gives what the built-in controls run on: the text being typed (`text`, `setText`), a `commit` that checks the binding's constraints first, the validation `error` with its `errorId`, and `controlProps` or `labelledByProps` for the label and aria attributes. `binding.onChange` still commits without checking.
+
+### Patch Changes
+
+- f562b47: Require `@jbpark/use-hooks` 4.9.0 and use its `useIsClient` and `useDebouncedCallback` in place of a local copy and the deprecated `useDebounce`. No behavior change.
+
 ## 7.2.0
 
 ### Minor Changes
