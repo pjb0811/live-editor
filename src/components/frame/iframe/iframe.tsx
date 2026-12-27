@@ -50,6 +50,8 @@ const IFrame = ({
     stylesheets: 0,
   });
 
+  // `mountNode` changes when the iframe loads a new document, as moving it on a
+  // reorder does, and the new document has none of these assets.
   useEffect(() => {
     const doc = iframeRef.current?.contentDocument;
 
@@ -63,7 +65,7 @@ const IFrame = ({
       stylesheets,
       injectedCountsRef.current,
     );
-  }, [styles, stylesheets]);
+  }, [mountNode, styles, stylesheets]);
 
   useAutoHeight(iframeRef, mountNode, shouldAutoHeight);
 
