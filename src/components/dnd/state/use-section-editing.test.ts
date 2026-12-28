@@ -73,7 +73,9 @@ describe('useSectionEditing', () => {
   it("writes a binding's new value into the section code", () => {
     const { result, onChange } = setup();
 
-    act(() => bindingOf(result.current.bindings, 'title').onChange('New'));
+    act(() => {
+      bindingOf(result.current.bindings, 'title').onChange('New');
+    });
 
     expect(onChange).toHaveBeenCalledTimes(1);
 
@@ -87,7 +89,9 @@ describe('useSectionEditing', () => {
   it('does nothing for an empty batch', () => {
     const { result, onChange, onEditError } = setup();
 
-    act(() => result.current.commitChanges([]));
+    act(() => {
+      result.current.commitChanges([]);
+    });
 
     expect(onChange).not.toHaveBeenCalled();
     expect(onEditError).not.toHaveBeenCalled();
@@ -97,12 +101,12 @@ describe('useSectionEditing', () => {
     const { result, onChange } = setup();
     const { id } = bindingOf(result.current.bindings, 'title');
 
-    act(() =>
+    act(() => {
       result.current.commitChanges([
         { id, label: 'Title', property: 'title', value: 'T' },
         { id, label: 'Alt', property: 'alt', value: 'B' },
-      ]),
-    );
+      ]);
+    });
 
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0]![0].code).toContain('title="T"');
@@ -113,11 +117,11 @@ describe('useSectionEditing', () => {
     const { result, onChange, onEditError } = setup();
     const { id } = bindingOf(result.current.bindings, 'title');
 
-    act(() =>
+    act(() => {
       result.current.commitChanges([
         { id, label: 'Missing', property: 'missing', value: 'x' },
-      ]),
-    );
+      ]);
+    });
 
     expect(onChange).not.toHaveBeenCalled();
     expect(onEditError).toHaveBeenCalledWith(
@@ -156,7 +160,9 @@ describe('useSectionEditing', () => {
         },
       });
 
-      act(() => bindingOf(result.current.bindings, property).onChange(value));
+      act(() => {
+        bindingOf(result.current.bindings, property).onChange(value);
+      });
 
       expect(onChange).not.toHaveBeenCalled();
       expect(onEditError).toHaveBeenCalledExactlyOnceWith(
@@ -179,9 +185,9 @@ describe('useSectionEditing', () => {
       },
     });
 
-    act(() =>
-      bindingOf(result.current.bindings, 'innerHTML').onChange('<i>new</i>'),
-    );
+    act(() => {
+      bindingOf(result.current.bindings, 'innerHTML').onChange('<i>new</i>');
+    });
 
     expect(onEditError).not.toHaveBeenCalled();
     expect(onChange.mock.calls[0]![0].code).toContain('<i>new</i></p>');
@@ -193,7 +199,9 @@ describe('useSectionEditing', () => {
       problem: { reason: 'parse-error', error: new Error('bad') },
     });
 
-    act(() => bindingOf(result.current.bindings, 'title').onChange('New'));
+    act(() => {
+      bindingOf(result.current.bindings, 'title').onChange('New');
+    });
 
     expect(onChange).not.toHaveBeenCalled();
     expect(onEditError).toHaveBeenCalledWith(
@@ -204,12 +212,16 @@ describe('useSectionEditing', () => {
   it("builds on an earlier commit's result from the same tick", () => {
     const { result, onChange, rerender } = setup();
 
-    act(() => bindingOf(result.current.bindings, 'title').onChange('Mid'));
+    act(() => {
+      bindingOf(result.current.bindings, 'title').onChange('Mid');
+    });
 
     const first = onChange.mock.calls[0]![0] as Section;
 
     rerender({ getCommittedSection: () => first });
-    act(() => bindingOf(result.current.bindings, 'alt').onChange('Z'));
+    act(() => {
+      bindingOf(result.current.bindings, 'alt').onChange('Z');
+    });
 
     const second = onChange.mock.calls[1]![0] as Section;
 

@@ -218,7 +218,9 @@ describe('onEditError', () => {
       binding => binding.label === 'Required',
     )!;
 
-    act(() => missing.onChange(undefined));
+    act(() => {
+      missing.onChange(undefined);
+    });
 
     expect(onEditError).toHaveBeenCalledTimes(1);
     expect(onEditError).toHaveBeenCalledWith(
@@ -242,7 +244,9 @@ describe('onEditError', () => {
       binding => binding.label === 'Required',
     )!;
 
-    act(() => missing.onChange(undefined));
+    act(() => {
+      missing.onChange(undefined);
+    });
 
     expect(toast).toHaveBeenCalledWith(
       'Cannot remove "Required"',

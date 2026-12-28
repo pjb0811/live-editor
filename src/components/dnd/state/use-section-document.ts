@@ -23,6 +23,11 @@ import { createSectionPreviewCache, extractSections } from '~/utils/sections';
 
 import { usePreview } from '../../context/states';
 import type { LiveChange } from '../../context/use-live-history';
+import {
+  type DndActionFailure,
+  type DndActionResult,
+  failed,
+} from '../action-result';
 
 type ChangeAction = NonNullable<LiveChange['action']>;
 
@@ -37,30 +42,31 @@ interface SectionDocument {
   // it, since landing on a section must not deselect it (#435).
   selectOnly: (id: string) => void;
   clearSelection: () => void;
-  // Returns the new section's id, or `undefined` when it was refused.
+  // Every edit below returns what became of it (#849).
   add: (
     section: Pick<Section, 'code'> & Partial<Section>,
     atIndex?: number,
-  ) => string | undefined;
-  remove: (id: string) => void;
-  // Returns the copy's id, or `undefined` when nothing was copied.
-  copy: (id: string) => string | undefined;
+  ) => DndActionResult;
+  remove: (id: string) => DndActionResult;
+  copy: (id: string) => DndActionResult;
   // Inserts a section copied from elsewhere at `atIndex`, or at the end,
   // with new ids, and selects it (#825). `sectionCode` is one `<section>`
-  // element. Returns its id, or `undefined` when it was refused.
-  paste: (sectionCode: string, atIndex?: number) => string | undefined;
-  move: (id: string | null, direction: 'up' | 'down') => void;
-  reorder: (activeId: string, overId: string) => void;
+  // element.
+  paste: (sectionCode: string, atIndex?: number) => DndActionResult;
+  move: (id: string, direction: 'up' | 'down') => DndActionResult;
+  reorder: (activeId: string, overId: string) => DndActionResult;
   // Moves `id` to `index` in `sections`, clamped to the list (#750).
-  moveTo: (id: string, index: number) => void;
+  moveTo: (id: string, index: number) => DndActionResult;
   // Commits an edit outside the sections, such as a document setting
-  // (#770). `edit` gets the latest document and returns the new one, or
-  // `null` to commit nothing. Refused while the document is stale.
-  editDocument: (edit: (document: string) => string | null) => void;
+  // (#770). `edit` gets the latest document and returns the new one, or why
+  // there is none. Refused while the document is stale.
+  editDocument: (
+    edit: (document: string) => string | DndActionFailure,
+  ) => DndActionResult;
   // The document the canvas shows: `value`, or while it doesn't parse, the
   // last version that did.
   document: string;
-  patch: (next: Partial<Section> & { id: string }) => void;
+  patch: (next: Partial<Section> & { id: string }) => DndActionResult;
   // The section as the latest commit left it, or `undefined` when nothing
   // has been committed since this render (or that commit removed it). Lets
   // an edit inside a section build on a commit from the same tick (#450).
@@ -76,11 +82,11 @@ interface SectionDocument {
 
 interface SectionDocumentOptions extends SectionOptions {
   // Called instead of committing when a mutation is refused because the
-  // document doesn't parse. Pass a stable function.
-  onBlockedEdit?: (problem: DocumentProblem) => void;
-  // Called instead of committing when an edit's result wouldn't parse. Pass
-  // a stable function.
-  onInvalidEdit?: (problem: SectionCodeProblem) => void;
+  // document doesn't parse, or has no container to add a section to. Reports
+  // it and returns the result. Pass a stable function.
+  onBlockedEdit: (problem: DocumentProblem) => DndActionFailure;
+  // The same, when an edit's result wouldn't parse.
+  onInvalidEdit: (problem: SectionCodeProblem) => DndActionFailure;
 }
 
 // Remembers the last document that parsed, per container id. Kept in
@@ -103,13 +109,13 @@ const createLastParsed = () => {
 // `commit` (#245).
 export const useSectionDocument = (
   value: string,
-  onChange?: (value: string, change: LiveChange) => void,
+  onChange: ((value: string, change: LiveChange) => void) | undefined,
   {
     containerId,
     sectionNameFallback,
     onBlockedEdit,
     onInvalidEdit,
-  }: SectionDocumentOptions = {},
+  }: SectionDocumentOptions,
 ): SectionDocument => {
   const { setCode } = usePreview();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -213,23 +219,13 @@ export const useSectionDocument = (
     [pending, readSections],
   );
 
-  // True, after reporting through `onBlockedEdit`, while the document
-  // doesn't parse, whether or not an earlier version is shown.
   const { problem, stale } = view;
-  const refuse = useCallback(() => {
-    if (problem?.reason !== 'parse-error') {
-      return false;
-    }
-
-    onBlockedEdit?.(problem);
-
-    return true;
-  }, [onBlockedEdit, problem]);
 
   // Every operation starts here. `action` names it for the host's `onChange`
-  // (#850). It edits the latest document, or does
-  // nothing while the document is stale. Returns what the edit returned, or
-  // `null` when it was refused or had nothing to do.
+  // (#850). It edits the latest document, or refuses while the document
+  // doesn't parse, whether or not an earlier version is shown. `edit` returns
+  // the new document, or why there is none. An edit that leaves the document
+  // as it was isn't committed.
   //
   // A result that doesn't parse is never committed, whatever the edit was:
   // it would leave the whole document read-only (#848). The next render
@@ -237,31 +233,74 @@ export const useSectionDocument = (
   const run = useCallback(
     (
       action: ChangeAction,
-      edit: (document: string) => SectionEdit | null,
-    ): SectionEdit | null => {
-      if (refuse()) {
-        return null;
+      edit: (document: string) => SectionEdit | DndActionFailure,
+    ): DndActionResult => {
+      if (problem?.reason === 'parse-error') {
+        return onBlockedEdit(problem);
       }
 
-      const result = edit(latestDocument());
+      const current = latestDocument();
+      const result = edit(current);
 
-      if (!result) {
-        return null;
+      if ('ok' in result) {
+        return result;
+      }
+
+      if (result.code === current) {
+        return failed('unchanged');
       }
 
       const inspection = inspectDocument(result.code, { containerId });
 
       if (!inspection.ok && inspection.reason === 'parse-error') {
-        onInvalidEdit?.(inspection);
-
-        return null;
+        return onInvalidEdit(inspection);
       }
 
       commit(result.code, action, result.sectionId);
 
-      return result;
+      return {
+        ok: true,
+        ...(result.sectionId !== undefined && { sectionId: result.sectionId }),
+      };
     },
-    [commit, containerId, latestDocument, onInvalidEdit, refuse],
+    [
+      commit,
+      containerId,
+      latestDocument,
+      onBlockedEdit,
+      onInvalidEdit,
+      problem,
+    ],
+  );
+
+  // `run` for an edit that inserts a section, which needs the container.
+  const runInsert = useCallback(
+    (action: ChangeAction, edit: (document: string) => SectionEdit) =>
+      run(action, code => {
+        const inspection = inspectDocument(code, { containerId });
+
+        return !inspection.ok && inspection.reason === 'container-not-found'
+          ? onBlockedEdit(inspection)
+          : edit(code);
+      }),
+    [containerId, onBlockedEdit, run],
+  );
+
+  // `run` for a move of the section `id`, which gives `null` both for an
+  // unknown id and for a section that is already there.
+  const runMove = useCallback(
+    (id: string, edit: (document: string) => SectionEdit | null) =>
+      run(
+        'move',
+        code =>
+          edit(code) ??
+          failed(
+            readSections(code).some(section => section.id === id)
+              ? 'unchanged'
+              : 'not-found',
+          ),
+      ),
+    [readSections, run],
   );
 
   const select = useCallback((id: string) => {
@@ -276,9 +315,10 @@ export const useSectionDocument = (
 
   const add = useCallback(
     (section: Pick<Section, 'code'> & Partial<Section>, atIndex?: number) =>
-      run('add', code => addSection(code, section.code, atIndex, options))
-        ?.sectionId,
-    [options, run],
+      runInsert('add', code =>
+        addSection(code, section.code, atIndex, options),
+      ),
+    [options, runInsert],
   );
 
   const remove = useCallback(
@@ -286,86 +326,90 @@ export const useSectionDocument = (
       const removed = run('remove', code => {
         const edit = removeSection(code, id, options);
 
-        return edit && { ...edit, sectionId: id };
+        return edit ? { ...edit, sectionId: id } : failed('not-found');
       });
 
       // Clear the selection only when the selected section is the one
       // deleted.
-      if (removed && id === selectedId) {
+      if (removed.ok && id === selectedId) {
         setSelectedId(null);
       }
+
+      return removed;
     },
     [options, run, selectedId],
   );
 
   const copy = useCallback(
     (id: string) => {
-      const copied = run('duplicate', code => copySection(code, id, options));
+      const copied = run(
+        'duplicate',
+        code => copySection(code, id, options) ?? failed('not-found'),
+      );
 
       // Select the copy by the id the committed document gave it (#245).
-      if (copied) {
+      if (copied.ok) {
         setSelectedId(copied.sectionId ?? null);
       }
 
-      return copied?.sectionId;
+      return copied;
     },
     [options, run],
   );
 
   const paste = useCallback(
     (sectionCode: string, atIndex?: number) => {
-      const pasted = run('paste', code =>
+      const pasted = runInsert('paste', code =>
         pasteSection(code, sectionCode, atIndex, options),
       );
 
-      if (pasted) {
+      if (pasted.ok) {
         setSelectedId(pasted.sectionId ?? null);
       }
 
-      return pasted?.sectionId;
+      return pasted;
     },
-    [options, run],
+    [options, runInsert],
   );
 
   // The selection follows a moved section, since its id moves with it.
   const move = useCallback(
-    (id: string | null, direction: 'up' | 'down') => {
-      if (id !== null) {
-        run('move', code => moveSection(code, id, direction, options));
-      }
-    },
-    [options, run],
+    (id: string, direction: 'up' | 'down') =>
+      runMove(id, code => moveSection(code, id, direction, options)),
+    [options, runMove],
   );
 
   const reorder = useCallback(
-    (activeId: string, overId: string) => {
-      run('move', code => reorderSections(code, activeId, overId, options));
-    },
-    [options, run],
+    (activeId: string, overId: string) =>
+      runMove(activeId, code =>
+        reorderSections(code, activeId, overId, options),
+      ),
+    [options, runMove],
   );
 
   const moveTo = useCallback(
-    (id: string, index: number) => {
-      run('move', code => moveSectionTo(code, id, index, options));
-    },
-    [options, run],
+    (id: string, index: number) =>
+      runMove(id, code => moveSectionTo(code, id, index, options)),
+    [options, runMove],
   );
 
   const editDocument = useCallback(
-    (edit: (document: string) => string | null) => {
+    (edit: (document: string) => string | DndActionFailure) =>
       run('document', code => {
         const next = edit(code);
 
-        return next === null ? null : { code: next };
-      });
-    },
+        return typeof next === 'string' ? { code: next } : next;
+      }),
     [run],
   );
 
   const patch = useCallback(
-    (next: Partial<Section> & { id: string }) => {
-      run('edit', code => editSection(code, next.id, next.code, options));
-    },
+    (next: Partial<Section> & { id: string }) =>
+      run(
+        'edit',
+        code =>
+          editSection(code, next.id, next.code, options) ?? failed('not-found'),
+      ),
     [options, run],
   );
 

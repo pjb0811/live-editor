@@ -1,3 +1,4 @@
+import type { DndActionResult } from './action-result';
 import type {
   DndRenderSectionFallback,
   DndSectionFallbackArgs,
@@ -37,6 +38,7 @@ import PaletteSection, {
   type PaletteSectionProps,
 } from './palette/palette-section';
 import type {
+  DndPanelBinding,
   PanelBinding,
   PanelNodeChange,
   PanelNodesChange,
@@ -151,6 +153,7 @@ export type { FieldKind, FieldKindBinding } from './panel/fields/field-kind';
 
 export type {
   Props,
+  DndActionResult,
   DndPalette,
   DndPanel,
   DndSections,
@@ -161,6 +164,7 @@ export type {
   DndLayoutProps,
   DndRegionProps,
   DndCanvasProps,
+  DndPanelBinding,
   PanelBinding,
   PanelNodeChange,
   PanelNodesChange,

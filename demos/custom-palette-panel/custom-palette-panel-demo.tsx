@@ -627,7 +627,7 @@ const MyPanel = ({ mode }: { mode: PanelMode }) => {
             danger
             size="small"
             icon={<Trash />}
-            onClick={() => remove(section.id)}
+            onClick={() => void remove(section.id)}
             aria-label="Delete section"
           />
         </div>

@@ -25,6 +25,7 @@ live-editor/
 │  │  │  ├─ types.ts        # DndPanel·DndPalette·Props 공개 타입 (dnd.tsx와 분리)
 │  │  │  ├─ layout.tsx      # Palette/Canvas/Panel/Layout 합성 컴포넌트
 │  │  │  ├─ layout-context.ts # 영역 context와 커스텀 레이아웃·팔레트·패널·picker 훅(useDndInspector 포함)
+│  │  │  ├─ action-result.ts # 편집 동작이 반환하는 `DndActionResult` (#849)
 │  │  │  ├─ edit-options.ts, panel-binding.ts, inspector.ts # 편집 에러·패널 바인딩·요소 picker (여러 영역 공용)
 │  │  │  ├─ canvas/         # 캔버스: canvas-content(캔버스 마크업), droppable, sortable(+section-handlers 컨텍스트), overlay, renderer(섹션 컴파일·렌더), section-fallback, section-toolbar(`renderSectionToolbar` 타입과 슬롯), inspector-highlight, canvas-notice(빈 캔버스 안내)
 │  │  │  ├─ palette/        # 팔레트: draggable, palette-drag(드래그 데이터), palette-search(이름 검색 필터)

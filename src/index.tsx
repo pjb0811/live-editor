@@ -6,6 +6,7 @@ import Context, {
   type LiveMessagesInput,
 } from './components/context';
 import LiveDnd, {
+  type DndActionResult,
   type DndDocument,
   type DndEditError,
   type DndInspector,
@@ -16,6 +17,7 @@ import LiveDnd, {
   type DndNodePick,
   type DndPalette,
   type DndPanel,
+  type DndPanelBinding,
   type DndPanelLayout,
   type DndRenderField,
   type DndRenderSectionFallback,
@@ -74,6 +76,7 @@ export {
 };
 
 export type {
+  DndActionResult,
   DndEditError,
   DndRenderField,
   DndRenderSectionFallback,
@@ -89,6 +92,7 @@ export type {
   DndLayout,
   DndInspector,
   DndNodePick,
+  DndPanelBinding,
   PanelBinding,
   PanelNodeChange,
   PanelNodesChange,

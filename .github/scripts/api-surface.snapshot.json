@@ -33,6 +33,7 @@
         "BindingOptions",
         "BindingRegistry",
         "BindingSchema",
+        "DndActionResult",
         "DndDocument",
         "DndEditError",
         "DndInspector",
@@ -43,6 +44,7 @@
         "DndNodePick",
         "DndPalette",
         "DndPanel",
+        "DndPanelBinding",
         "DndPanelLayout",
         "DndRenderField",
         "DndRenderSectionFallback",
@@ -110,6 +112,7 @@
         "withPanelCommit"
       ],
       "types": [
+        "DndActionResult",
         "DndCanvasProps",
         "DndChildren",
         "DndChildrenOptions",
@@ -129,6 +132,7 @@
         "DndNodePick",
         "DndPalette",
         "DndPanel",
+        "DndPanelBinding",
         "DndPanelLayout",
         "DndRegionProps",
         "DndRenderField",

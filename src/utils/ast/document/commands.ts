@@ -279,15 +279,20 @@ export const reorderSections = (
 
 // Replaces the code of the section `id`, or keeps it when `sectionCode` is
 // `undefined`. Every other section, and the markup around them, stays as
-// written.
+// written. `null` for an unknown id.
 export const editSection = (
   code: string,
   id: string,
   sectionCode: string | undefined,
   options?: DocumentOptions,
-): SectionEdit => {
+): SectionEdit | null => {
   const sections = sectionsOf(code, options);
   const index = sections.findIndex(s => s.id === id);
+
+  if (index < 0) {
+    return null;
+  }
+
   const next = writeSections(
     code,
     sections.map((s, i) =>

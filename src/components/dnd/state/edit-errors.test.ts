@@ -125,7 +125,18 @@ describe('useEditErrors', () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
-  it('reports a blocked edit only for a parse error', () => {
+  it('returns the error it reported as the result (#849)', () => {
+    const onEditError = vi.fn();
+    const { result } = renderHook(() => useEditErrors(onEditError));
+    const failure = result.current.onInvalidEdit({ reason: 'not-one-section' });
+
+    expect(failure).toMatchObject({ ok: false, reason: 'refused' });
+    expect(failure.reason === 'refused' && failure.error).toBe(
+      onEditError.mock.calls[0]![0],
+    );
+  });
+
+  it('reports a blocked edit by its cause', () => {
     const onEditError = vi.fn();
     const { result } = renderHook(() => useEditErrors(onEditError));
 
@@ -133,11 +144,16 @@ describe('useEditErrors', () => {
       reason: 'container-not-found',
       containerId: 'app',
     });
-    expect(onEditError).not.toHaveBeenCalled();
+    expect(onEditError).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        reason: 'container-not-found',
+        containerId: 'app',
+      }),
+    );
 
     result.current.onBlockedEdit({ reason: 'parse-error', error: 'x' });
-    expect(onEditError).toHaveBeenCalledTimes(1);
-    expect(onEditError.mock.calls[0]![0]).toMatchObject({
+    expect(onEditError).toHaveBeenCalledTimes(2);
+    expect(onEditError.mock.calls[1]![0]).toMatchObject({
       target: 'document',
       reason: 'parse-error',
     });

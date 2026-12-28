@@ -17,15 +17,21 @@ import { objectEntrySources } from '~/utils/ast/values/editable-value';
 import { isFunctionExpressionSource } from '~/utils/ast/values/function-source';
 import { canLosslesslyEvaluateSource } from '~/utils/ast/values/value';
 
-// Commits one field by its element's `data-id`. Used by `DndPanel` and
-// `Field` (#308).
+import type { DndActionResult } from './action-result';
+
+// One field's new value, by its element's `data-id`.
+export interface PanelNodeEdit {
+  id: string;
+  label: string;
+  property: string;
+  value: unknown;
+}
+
+// Commits one field (#308). What `Field` takes, so a host can pass a function
+// of its own that returns nothing. `useDndPanel()`'s own `onNodeChange`
+// returns a `DndActionResult`.
 export interface PanelNodeChange {
-  (params: {
-    id: string;
-    label: string;
-    property: string;
-    value: unknown;
-  }): void;
+  (params: PanelNodeEdit): void;
 }
 
 // Several `PanelNodeChange`s as one edit, applied in order, all or none: if
@@ -34,7 +40,7 @@ export interface PanelNodeChange {
 // and keeps the earlier ones when a later one fails. An empty array does
 // nothing.
 export interface PanelNodesChange {
-  (changes: Parameters<PanelNodeChange>[0][]): void;
+  (changes: PanelNodeEdit[]): void;
 }
 
 // One editable binding of the selected section: what a custom panel needs
@@ -108,6 +114,13 @@ export interface PanelBinding {
   // included. Pass the value as its JS type; it's written according to the
   // declared `type`.
   onChange: (value: unknown) => void;
+}
+
+// A binding from `useDndPanel()` or `useDndDocument()`, whose `onChange` says
+// what became of the edit (#849). `PanelBinding` returns nothing, so a host
+// can pass `Field` a binding of its own.
+export interface DndPanelBinding extends PanelBinding {
+  onChange: (value: unknown) => DndActionResult;
 }
 
 export interface PanelBindingElement {
@@ -321,12 +334,21 @@ export const resolvePanelBindings = (
 
 // Adds `onChange` to bindings read by `resolvePanelBindings`. Call it during
 // render, not inside a memo: `commit` belongs to the current document, and an
-// old one would write older source over newer (#336).
-export const withPanelCommit = (
+// old one would write older source over newer (#336). With
+// `useDndPanel().onNodeChange`, each `onChange` returns its result (#849).
+export function withPanelCommit(
+  bindings: PanelBindingData[],
+  commit: (change: PanelNodeEdit) => DndActionResult,
+): DndPanelBinding[];
+export function withPanelCommit(
   bindings: PanelBindingData[],
   commit: PanelNodeChange | undefined,
-): PanelBinding[] =>
-  bindings.map(binding => ({
+): PanelBinding[];
+export function withPanelCommit(
+  bindings: PanelBindingData[],
+  commit: PanelNodeChange | undefined,
+): PanelBinding[] {
+  return bindings.map(binding => ({
     ...binding,
     onChange: (value: unknown) =>
       commit?.({
@@ -336,3 +358,4 @@ export const withPanelCommit = (
         value,
       }),
   }));
+}

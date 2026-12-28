@@ -13,6 +13,7 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useLiveMessages } from '~/components/context/messages';
 import type { Section } from '~/types';
 
+import type { DndActionResult } from '../action-result';
 import type { SectionNavigation } from '../canvas/section-handlers';
 import { paletteSectionOf } from '../palette/palette-drag';
 import type { SectionActions } from './use-section-actions';
@@ -71,7 +72,9 @@ interface Options {
 // - `move` keeps focus on the moved section, unless it's still inside it;
 // - `duplicate` focuses the copy;
 // - `remove` focuses the section that takes the removed one's place.
-type CanvasActions = Pick<SectionActions, 'move' | 'duplicate'> & {
+type CanvasActions = {
+  move: (id: string, direction: 'up' | 'down') => void;
+  duplicate: (id: string) => void;
   remove: (id: string) => void;
   // Pastes and focuses the new section, as a duplicate is (#825).
   paste: (text: string, afterId?: string) => void;
@@ -209,6 +212,13 @@ export const useDndKeyboard = ({
     }
   });
 
+  // Focuses the section an action made, once it renders.
+  const focusResult = (result: DndActionResult) => {
+    if (result.ok && result.sectionId !== undefined) {
+      pendingFocusRef.current = { id: result.sectionId, always: true };
+    }
+  };
+
   const canvasActions: CanvasActions = {
     // Checked now, for focus that's already gone, and again once the move
     // renders, for a button it disabled or a node it moved.
@@ -218,26 +228,16 @@ export const useDndKeyboard = ({
       pendingFocusRef.current = { id, always: false };
     },
     duplicate: id => {
-      const copyId = actions.duplicate(id);
-
-      if (copyId !== undefined) {
-        pendingFocusRef.current = { id: copyId, always: true };
-      }
-
-      return copyId;
+      focusResult(actions.duplicate(id));
     },
     paste: (text, afterId) => {
-      const pastedId = actions.paste(text, afterId);
-
-      if (pastedId !== undefined) {
-        pendingFocusRef.current = { id: pastedId, always: true };
-      }
+      focusResult(actions.paste(text, afterId));
     },
     remove: id => {
       const index = sections.findIndex(section => section.id === id);
       const neighbor = sections[index + 1] ?? sections[index - 1];
 
-      actions.remove(id, () => {
+      void actions.remove(id, () => {
         if (neighbor) {
           focusSection(neighbor.id);
         }

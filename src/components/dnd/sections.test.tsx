@@ -156,16 +156,24 @@ describe('useDndSections', () => {
     render(<Editor initial={ABC} />);
 
     act(() => latest.api.select('a'));
-    act(() => latest.api.move('c', 'up'));
+    act(() => {
+      latest.api.move('c', 'up');
+    });
     expect(ids()).toEqual(['a', 'c', 'b']);
 
-    act(() => latest.api.move('a', 'up'));
+    act(() => {
+      latest.api.move('a', 'up');
+    });
     expect(ids()).toEqual(['a', 'c', 'b']);
 
-    act(() => latest.api.moveTo('b', 0));
+    act(() => {
+      latest.api.moveTo('b', 0);
+    });
     expect(ids()).toEqual(['b', 'a', 'c']);
 
-    act(() => latest.api.moveTo('b', 99));
+    act(() => {
+      latest.api.moveTo('b', 99);
+    });
     expect(ids()).toEqual(['a', 'c', 'b']);
     expect(latest.api.selectedId).toBe('a');
   });
@@ -182,7 +190,9 @@ describe('useDndSections', () => {
     );
 
     render(<Editor initial={wrapped} onCode={onCode} />);
-    act(() => latest.api.move(id, direction));
+    act(() => {
+      latest.api.move(id, direction);
+    });
 
     const promo = /className="promo">([\s\S]*?)<\/div>/.exec(
       onCode.mock.lastCall![0],
@@ -207,7 +217,9 @@ describe('useDndSections', () => {
   it('duplicates a section below itself and selects the copy', () => {
     render(<Editor initial={ABC} />);
 
-    act(() => latest.api.duplicate('a'));
+    act(() => {
+      latest.api.duplicate('a');
+    });
 
     expect(latest.api.sections).toHaveLength(4);
     expect(ids()[0]).toBe('a');
@@ -229,7 +241,9 @@ describe('useDndSections', () => {
     ].join('');
 
     render(<Editor initial={documentOf(section)} />);
-    act(() => latest.api.duplicate('s1'));
+    act(() => {
+      latest.api.duplicate('s1');
+    });
 
     const [original, copy] = latest.api.sections.map(s => s.code);
     const idsOf = (code: string) =>
@@ -251,12 +265,12 @@ describe('useDndSections', () => {
     const added: (string | undefined)[] = [];
     const add = (name: string, index?: number) =>
       act(() => {
-        added.push(
-          latest.api.add(
-            { code: `<section data-name="${name}">x</section>` },
-            index,
-          ),
+        const result = latest.api.add(
+          { code: `<section data-name="${name}">x</section>` },
+          index,
         );
+
+        added.push(result.ok ? result.sectionId : undefined);
       });
 
     add('first', 0);
@@ -288,13 +302,10 @@ describe('useDndSections', () => {
     const onEditError = vi.fn();
     render(<Editor initial={ABC} onEditError={onEditError} />);
 
-    let id: string | undefined = 'unset';
-
     act(() => {
-      id = latest.api.add({ code: '<div>x</div>' }, 0);
+      latest.api.add({ code: '<div>x</div>' }, 0);
     });
 
-    expect(id).toBeUndefined();
     expect(latest.api.sections).toHaveLength(3);
     expect(onEditError).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'invalid-edit' }),
@@ -309,7 +320,9 @@ describe('useDndSections', () => {
 
     render(<Editor initial={ABC} onBeforeDelete={onBeforeDelete} />);
 
-    act(() => latest.api.remove('b'));
+    act(() => {
+      void latest.api.remove('b');
+    });
     expect(onBeforeDelete).toHaveBeenLastCalledWith(
       expect.objectContaining({ id: 'b' }),
     );
@@ -334,7 +347,7 @@ describe('useDndSections', () => {
       latest.api.move('c', 'up');
       latest.api.moveTo('c', 0);
       latest.api.duplicate('a');
-      latest.api.remove('b');
+      void latest.api.remove('b');
     });
 
     expect(onCode).not.toHaveBeenCalled();
@@ -360,7 +373,9 @@ describe('onSelectionChange', () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith(null);
 
     act(() => latest.api.select('c'));
-    act(() => latest.api.remove('c'));
+    act(() => {
+      void latest.api.remove('c');
+    });
     expect(onSelectionChange).toHaveBeenLastCalledWith(null);
     expect(onSelectionChange).toHaveBeenCalledTimes(4);
   });

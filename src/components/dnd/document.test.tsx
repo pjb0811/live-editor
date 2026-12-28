@@ -164,7 +164,9 @@ describe('useDndDocument', () => {
     const { Editor, api } = createHarness();
 
     render(<Editor onCode={onCode} />);
-    act(() => api().bindings[0]!.onChange('light'));
+    act(() => {
+      api().bindings[0]!.onChange('light');
+    });
 
     expect(onCode).toHaveBeenCalledExactlyOnceWith(
       DOC.replace("'dark'", "'light'"),
@@ -179,7 +181,9 @@ describe('useDndDocument', () => {
     const { Editor, api } = createHarness();
 
     render(<Editor onCode={onCode} onEditError={onEditError} />);
-    act(() => api().bindings[2]!.onChange('x'));
+    act(() => {
+      api().bindings[2]!.onChange('x');
+    });
 
     expect(onCode).not.toHaveBeenCalled();
     expect(onEditError).toHaveBeenCalledExactlyOnceWith(
@@ -208,7 +212,9 @@ describe('useDndDocument', () => {
     expect(api().readOnly).toBe(true);
     expect(api().bindings[0]!.value).toBe('dark');
 
-    act(() => api().bindings[0]!.onChange('light'));
+    act(() => {
+      api().bindings[0]!.onChange('light');
+    });
 
     expect(onCode).not.toHaveBeenCalled();
     expect(onEditError).toHaveBeenCalledWith(
