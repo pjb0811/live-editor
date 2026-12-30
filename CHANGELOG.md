@@ -1,5 +1,11 @@
 # Changelog
 
+## 7.4.1
+
+### Patch Changes
+
+- 84d8751: Fix `autoHeight` freezing a `<style>` in the previewed code when it has several text children, such as `<style>.hero {'{'} height: 100vh; color: {color}; {'}'}</style>`, and uses a viewport unit. Later changes to its values now reach the preview.
+
 ## 7.4.0
 
 ### Minor Changes
