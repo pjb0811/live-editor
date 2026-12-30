@@ -233,7 +233,7 @@ pnpm --dir website build # 라이브러리·데모 선행 빌드 후 문서 빌�
 
 ## 공유 스킬
 
-모든 pjb0811 저장소가 함께 쓰는 **결정**(언어, 트레일러, 코드 스타일 기본값 등)은 공개 저장소 [`pjb0811/skills`](https://github.com/pjb0811/skills)의 [`global/CLAUDE.md`](https://github.com/pjb0811/skills/blob/main/global/CLAUDE.md)에, **절차**는 같은 저장소의 전역 Claude Code 스킬에 있습니다. 둘을 설치하지 않은 에이전트는 이 파일의 요약을 따릅니다.
+모든 pjb0811 저장소가 함께 쓰는 결정과 절차는 공개 저장소 [`pjb0811/skills`](https://github.com/pjb0811/skills)에 있습니다. 결정(커밋 메시지와 이슈·PR의 언어·형식, 커밋 작성자, 트레일러와 생성 도구 문구 금지, 코드 스타일 기본값)은 전역 지침 [`global/CLAUDE.md`](https://github.com/pjb0811/skills/blob/main/global/CLAUDE.md)(`~/.claude/CLAUDE.md`로 링크)에, 절차는 아래 전역 Claude Code 스킬에 있습니다. 이 파일은 그 내용을 되풀이하지 않습니다.
 
 | 스킬                                  | 용도                                                                                                                                                                                                                                                                                                 |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -244,28 +244,9 @@ pnpm --dir website build # 라이브러리·데모 선행 빌드 후 문서 빌�
 | `ref-verification`                    | 저장소 상태를 작업 트리가 아니라 git ref 기준으로 확인                                                                                                                                                                                                                                               |
 | `repo-settings`                       | 저장소 GitHub 설정(머지 방식, auto-merge, 기본 브랜치 ruleset)을 표준에 맞춤                                                                                                                                                                                                                         |
 
-### 커밋 메시지
+### ESLint가 검사하는 코드 스타일
 
-- `type(scope): summary`: 영어 명령문, 소문자로 시작, 마침표 없음, gitmoji 없음.
-- 스코프는 변경이 한 영역에 한정될 때만 붙입니다. 브랜치 이름은 쓰지 않습니다.
-- 호환성을 깨는 변경은 타입이나 스코프 뒤에 `!`를 붙입니다(`refactor(api)!: …`).
-- 본문은 무엇을 바꿨는지 구체적으로 쓴 `-` 불릿입니다. 호환성을 깨는 변경이면 무엇이 깨지고 무엇으로 대체하는지 씁니다.
-- `Co-Authored-By` 같은 트레일러는 붙이지 않습니다.
-- 작성자는 `pjb0811 <pjb0811@gmail.com>`입니다. 커밋 전에 이 저장소에서 `git config user.name`과 `git config user.email`이 그 값인지 확인합니다(저장소 설정이 전역 설정보다 우선합니다). 이미 push한 커밋은 고치지 않습니다. GitHub에서 squash merge한 커밋은 GitHub 계정 설정을 따르므로 확인 대상이 아닙니다.
-
-### 이슈·PR
-
-- 제목과 본문, changeset 요약은 영어로 씁니다. 사용자와의 대화는 사용자의 언어로 합니다.
-- 본문만 읽고 재현·검증할 수 있게 씁니다. 실행한 검사와 결과를 적고, 하지 않은 검사는 하지 않았다고 씁니다.
-- `Generated with …` 같은 AI 도구 문구나 서명은 넣지 않습니다.
-
-### 중괄호, 빈 줄, 컴포넌트 내부 순서
-
-이 저장소의 ESLint 설정(`eslint.config.js`)은 `.ts`/`.tsx`에서 중괄호(`curly: ['error', 'all']`), 중첩 삼항(`no-nested-ternary`), `enum`(`no-restricted-syntax`)을 검사합니다(#819). `padding-line-between-statements`와 함수 컴포넌트 안의 순서는 정하지 않으므로(2026-12 확인), 새로 쓰거나 크게 고친 코드에는 아래 기본값을 적용합니다. 손대지 않은 코드는 이 이유만으로 고치지 않습니다.
-
-- `if`/`else`/`for`/`while` 본문은 한 줄이라도 중괄호로 감쌉니다. lint가 검사합니다.
-- 선언 뒤, 연속된 가드절 사이, `return` 앞(블록의 첫 문장이 아닐 때)에 빈 줄을 한 줄 넣습니다. 한 덩어리로 읽히는 문장은 붙여 둡니다.
-- 함수 컴포넌트와 커스텀 훅 안은 외부 훅(context, 커스텀 훅) → 상태·ref → 파생 값·`useMemo` → 핸들러·`useCallback` → 이펙트 → early return → JSX(훅은 값) 순서로 쓰고, 그룹 사이에 빈 줄을 둡니다. 모든 훅은 early return보다 앞에 두고, 의존성 배열에 넣는 값은 그보다 위에 선언합니다. 이 둘과 순서가 부딪히면 이 둘이 우선입니다.
+이 저장소의 ESLint 설정(`eslint.config.js`)은 `.ts`/`.tsx`에서 중괄호(`curly: ['error', 'all']`), 중첩 삼항(`no-nested-ternary`), `enum`(`no-restricted-syntax`)을 검사합니다(#819). 빈 줄(`padding-line-between-statements`)과 컴포넌트 내부 순서는 검사하지 않으므로(2026-12 확인), 전역 지침의 기본값을 직접 지킵니다.
 
 ### 저장소 스킬
 
