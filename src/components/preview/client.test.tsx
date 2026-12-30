@@ -12,6 +12,7 @@ import {
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import ContextProvider from '~/components/context/context';
+import type { LiveMessagesInput } from '~/components/context/messages';
 import { useError, usePreview } from '~/components/context/states';
 
 import Preview from './preview';
@@ -83,6 +84,40 @@ describe('Preview', () => {
     );
 
     expect(screen.getByText('Compile Error')).toBeTruthy();
+  });
+
+  it('follows `messages` for a failure without running the code again (#868)', () => {
+    const count = vi.fn();
+    const modules = { counter: { count } };
+    const tree = (messages?: LiveMessagesInput) => (
+      <ContextProvider messages={messages}>
+        <Preview
+          code={`import { count } from 'counter'; count(); require('missing');`}
+          modules={modules}
+        />
+      </ContextProvider>
+    );
+    const view = render(tree());
+
+    expect(screen.getByText('Module not found: missing')).toBeTruthy();
+
+    view.rerender(
+      tree({ errors: { moduleNotFound: name => `${name} 모듈 없음` } }),
+    );
+
+    expect(screen.getByText('missing 모듈 없음')).toBeTruthy();
+    expect(count).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a failure whose error has an empty message (#868)', () => {
+    render(
+      <ContextProvider>
+        <Preview code="throw new Error('');" />
+      </ContextProvider>,
+    );
+
+    expect(screen.getByText('Compile Error')).toBeTruthy();
+    expect(screen.getByText('Runtime error')).toBeTruthy();
   });
 
   it('reports a component that throws while rendering to the error context', () => {

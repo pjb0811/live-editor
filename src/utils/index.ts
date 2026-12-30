@@ -8,6 +8,7 @@ export { clearCompilationCache, compile, transpile } from './compile';
 // Runs `transpile()`'s output without Babel; also `@jbpark/live-editor/runtime`,
 // which imports nothing else (#771).
 export { runModule } from './run-module';
+export type { ModuleFailure } from './run-module';
 export { clearEditorCaches } from './editor-caches';
 export { preloadScripts } from './scripts';
 // Where the library's warnings and errors go (#840).

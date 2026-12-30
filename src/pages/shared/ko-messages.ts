@@ -187,6 +187,9 @@ export const KO_MESSAGES: LiveMessages = {
     tryAgain: '다시 시도',
     unknown: '알 수 없는 오류',
     unhandledRejection: '처리되지 않은 Promise 거부',
+    moduleNotFound: name => `모듈을 찾을 수 없습니다: ${name}`,
+    unknownSyntax: '문법 오류',
+    unknownRuntime: '실행 중 오류가 발생했습니다',
   },
   validation: {
     required: '필수 항목입니다.',

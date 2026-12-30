@@ -211,6 +211,63 @@ describe('transpile and runModule', () => {
     expect(run.exports).toEqual({});
     expect(run.error).toMatch(message);
   });
+
+  // `error` stays the English text; `failure` is the reason behind it (#868).
+  it.each([
+    [
+      'a missing module',
+      'require("nope");',
+      'Module not found: nope',
+      { reason: 'module-not-found', name: 'nope' },
+    ],
+    [
+      "an author's error with the same text as a missing module",
+      'throw new Error("Module not found: nope");',
+      'Module not found: nope',
+      { reason: 'runtime', message: 'Module not found: nope' },
+    ],
+    [
+      'an error thrown after a caught missing module',
+      'try { require("nope"); } catch {} throw new Error("boom");',
+      'boom',
+      { reason: 'runtime', message: 'boom' },
+    ],
+    [
+      'a thrown value that is not an Error',
+      'throw "boom";',
+      'Runtime error',
+      { reason: 'runtime' },
+    ],
+    [
+      'an Error with an empty message',
+      'throw new Error("");',
+      '',
+      { reason: 'runtime' },
+    ],
+  ])('gives the reason for %s', (_, js, error, failure) => {
+    expect(runModule(js)).toEqual({ exports: {}, error, failure });
+  });
+
+  it('gives the original message of a syntax error, from both steps', () => {
+    const run = runModule('const = ;');
+    const compiled = compile('const App = () => <div>;', {});
+
+    expect(run.failure).toEqual({ reason: 'syntax', message: run.error });
+    expect(compiled.failure).toEqual({
+      reason: 'syntax',
+      message: transpile('const App = () => <div>;').error,
+    });
+  });
+
+  it.each([0, '', false, null, undefined])(
+    'does not report a module whose value is %j as missing',
+    value => {
+      const run = runModule('exports.default = require("x");', { x: value });
+
+      expect(run.failure).toBeUndefined();
+      expect(run.exports.default).toBe(value);
+    },
+  );
 });
 
 describe('compile module cache (#329)', () => {

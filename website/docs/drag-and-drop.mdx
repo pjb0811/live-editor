@@ -561,7 +561,7 @@ const retired = new Set(['Legacy Banner']);
 
 | `reason` | When | `message` |
 | --- | --- | --- |
-| `'compile'` | The section's code doesn't compile. | The compiler's message. |
+| `'compile'` | The section's code doesn't compile, or fails as its module runs. | The compiler's or thrown error's message, or the text from [`messages`](./localization.mdx) for a missing module or an error without one. |
 | `'runtime'` | The section threw while rendering. | The error's message. |
 | `'forced'` | `shouldForceSectionFallback` returned `true`. | `undefined` |
 
