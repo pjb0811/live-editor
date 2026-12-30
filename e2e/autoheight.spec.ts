@@ -151,3 +151,28 @@ test.describe('autoHeight with overlays placed against the viewport (#565)', () 
     expect(heights[OFFSCREEN]).toBe(FLOW_HEIGHT);
   });
 });
+
+test.describe('autoHeight with a <style> that React updates (#869)', () => {
+  test('follows a viewport height that changes after the first measurement', async ({
+    page,
+  }) => {
+    await page.goto('/e2e/fixture.html?scenario=style-update');
+    await expect(page.locator('iframe')).toHaveCount(1);
+
+    // Half the probe height, so the unit was converted.
+    await expect
+      .poll(async () => (await readHeights(page))[0])
+      .toBeGreaterThan(200);
+
+    const before = (await readHeights(page))[0]!;
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('hero-size', { detail: 25 }));
+    });
+
+    // Before the fix the first measurement froze the `<style>` at 50vh.
+    await expect
+      .poll(async () => Math.abs((await readHeights(page))[0]! - before / 2))
+      .toBeLessThanOrEqual(1);
+  });
+});

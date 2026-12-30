@@ -46,6 +46,54 @@ export const convertViewportUnits = (css: string): string =>
       number + UNIT_MAP[unit.toLowerCase()],
   );
 
+// Converts a `<style>` element's text nodes in place. React keeps a reference
+// to each text node it creates and updates that node, so replacing the nodes
+// by setting `textContent` would leave its later updates out of the document
+// (#869).
+//
+// Matches run over the joined text, since `height: {size}vh` puts the number
+// and its unit in separate nodes. Only the unit is replaced, in the node that
+// holds it. A unit that is itself split across nodes is left alone.
+const rewriteStyleTextNodes = (styleEl: HTMLStyleElement): void => {
+  const nodes = Array.from(styleEl.childNodes).filter(
+    (node): node is Text => node.nodeType === Node.TEXT_NODE,
+  );
+  const css = nodes.map(node => node.data).join('');
+  const units = Array.from(css.matchAll(VIEWPORT_UNIT_RE), match => {
+    const [, number = '', unit = ''] = match;
+
+    return { start: match.index + number.length, unit };
+  });
+
+  let nodeStart = 0;
+
+  nodes.forEach(node => {
+    const { data } = node;
+    const nodeEnd = nodeStart + data.length;
+    let converted = '';
+    let copiedTo = 0;
+
+    units.forEach(({ start, unit }) => {
+      if (start < nodeStart || start + unit.length > nodeEnd) {
+        return;
+      }
+
+      const offset = start - nodeStart;
+
+      converted += data.slice(copiedTo, offset) + UNIT_MAP[unit.toLowerCase()];
+      copiedTo = offset + unit.length;
+    });
+
+    // Write only a node that has a unit to convert: see
+    // `rewriteInlineViewportUnits` on the MutationObserver loop.
+    if (copiedTo > 0) {
+      node.data = converted + data.slice(copiedTo);
+    }
+
+    nodeStart = nodeEnd;
+  });
+};
+
 // Rewrites viewport units in the two places `convertViewportUnits` doesn't
 // see: inline `style` attributes (which panel edits produce) and `<style>`
 // elements the preview renders itself. Without this, their `vh` would
@@ -77,17 +125,7 @@ export const rewriteInlineViewportUnits = (root: HTMLElement): void => {
     }
   });
 
-  root.querySelectorAll<HTMLStyleElement>('style').forEach(styleEl => {
-    const current = styleEl.textContent;
-
-    if (!current) {
-      return;
-    }
-
-    const converted = convertViewportUnits(current);
-
-    if (converted !== current) {
-      styleEl.textContent = converted;
-    }
-  });
+  root
+    .querySelectorAll<HTMLStyleElement>('style')
+    .forEach(rewriteStyleTextNodes);
 };
