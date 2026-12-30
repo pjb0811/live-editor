@@ -206,6 +206,12 @@ export interface LiveMessages {
     unknown: string;
     // The message of an unhandled promise rejection that carries none.
     unhandledRejection: string;
+    // The document imports a module that `modules` doesn't have (#868).
+    moduleNotFound: (name: string) => string;
+    // The message of a syntax error that carries none.
+    unknownSyntax: string;
+    // The message of a value thrown while the module ran that carries none.
+    unknownRuntime: string;
   };
   validation: ValidationMessages;
 }
@@ -403,6 +409,9 @@ export const defaultMessages: LiveMessages = {
     tryAgain: 'Try Again',
     unknown: 'Unknown error',
     unhandledRejection: 'Unhandled promise rejection',
+    moduleNotFound: name => `Module not found: ${name}`,
+    unknownSyntax: 'Syntax error',
+    unknownRuntime: 'Runtime error',
   },
   validation: defaultValidationMessages,
 };

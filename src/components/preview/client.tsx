@@ -13,7 +13,10 @@ import styles from './preview.module.css';
 import { NO_MODULES, NO_PROPS } from './defaults';
 import { renderStableComponent } from './stable-component';
 import type { Props } from './types';
-import { useCompiledModule } from './use-compiled-module';
+import {
+  getModuleErrorMessage,
+  useCompiledModule,
+} from './use-compiled-module';
 import { useDynamicTailwind } from './use-dynamic-tailwind';
 
 const Client = ({
@@ -76,7 +79,9 @@ const Client = ({
     return provider ? provider(component) : component;
   };
 
-  if (module && module.error) {
+  const compileError = getModuleErrorMessage(module, messages);
+
+  if (compileError !== undefined) {
     return (
       <>
         <div
@@ -85,7 +90,7 @@ const Client = ({
           className={cn(styles.fill, classNames)}
           style={style}
         >
-          <LiveError message={module.error} title={messages.errors.compile} />
+          <LiveError message={compileError} title={messages.errors.compile} />
         </div>
         <LiveError.Runtime open={isError} reset={clearError} />
       </>

@@ -74,7 +74,7 @@
 | **Region** (영역)          | `Live.Dnd`의 세 영역: 팔레트, 캔버스, 패널. 커스텀 레이아웃이 이들을 배치하고, 커스텀 팔레트와 패널은 `useDndPalette()` / `useDndPanel()`로 같은 데이터를 읽습니다. |
 | **Commit**                 | 새 문서를 쓰는 일. 호스트의 `onChange`와 provider의 `setCode`로 보냅니다. 모든 편집은 commit으로 끝납니다.                                                          |
 | **Edit error** (편집 에러) | `DndEditError`. 편집기가 거절한 편집으로, 번역된 `title`과 `description`을 가집니다. `onEditError`로 가거나, 없으면 기본 toast로 표시됩니다.                        |
-| **Module**                 | `compile()`의 결과 `{ exports, error? }`.                                                                                                                           |
+| **Module**                 | `compile()`의 결과 `{ exports, error?, failure? }`.                                                                                                                 |
 | **Frame**                  | 컴포넌트가 렌더링되는 곳: iframe, shadow root, 또는 제자리. DOM/CSS 격리용이며 보안 경계가 아닙니다.                                                                |
 
 ## 소스 지도
@@ -312,7 +312,7 @@ code ─► compile(code, modules)          utils/compile.ts
 | 편집기가 거절한 편집                                                | `DndEditError` → `onEditError`, 없으면 toast                 | `dnd/edit-options.ts`                   |
 | 개발자만 대응할 수 있는 것 (호스트 콜백의 예외, 파싱되지 않는 소스) | `[live-editor]` 콘솔 출력, 또는 호스트의 `setLiveLogHandler` | `utils/log.ts`                          |
 
-**UI 문구**는 `components/context/messages.ts`에 있습니다. 화면에 보이거나 스크린 리더가 읽는 모든 문자열은 `useLiveMessages()`에서 옵니다. 새 문구를 추가하려면 거기와 `src/pages/shared/ko-messages.ts`에 키를 넣어야 합니다. 이 파일은 전체 타입으로 지정돼 있어서 키가 빠지면 타입 검사가 실패합니다.
+**UI 문구**는 `components/context/messages.ts`에 있습니다. 화면에 보이거나 스크린 리더가 읽는 모든 문자열은 `useLiveMessages()`에서 옵니다. 새 문구를 추가하려면 거기와 `src/pages/shared/ko-messages.ts`에 키를 넣어야 합니다. 이 파일은 전체 타입으로 지정돼 있어서 키가 빠지면 타입 검사가 실패합니다. 실패한 모듈은 화면 문구가 아니라 원인을 `failure`에 담고, `getModuleErrorMessage`가 컴파일 캐시 뒤에서 문구로 바꿉니다. 그래서 `messages`가 바뀌어도 다시 컴파일하지 않습니다.
 
 **캐시**는 크기가 제한되어 있고 provider가 소유합니다: 컴파일 캐시, 문서 파싱 캐시, extract 캐시, 외부 스크립트 blob. 마지막 provider가 unmount되면 모두 비웁니다(`utils/editor-caches.ts`).
 

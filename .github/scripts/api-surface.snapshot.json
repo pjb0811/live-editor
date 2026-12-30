@@ -187,12 +187,13 @@
         "LiveLogCode",
         "LiveLogEntry",
         "LiveLogHandler",
+        "ModuleFailure",
         "SectionOptions"
       ]
     },
     "./runtime": {
       "values": ["runModule"],
-      "types": []
+      "types": ["ModuleFailure"]
     },
     "./utils/ast": {
       "values": [

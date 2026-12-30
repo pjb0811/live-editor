@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TEMPLATE } from '~/constants';
 import { clearCompilationCache } from '~/utils';
 
+import { MessagesContext, mergeMessages } from '../../context/messages';
 import { PreviewContext } from '../../context/states';
 import Dnd from '../dnd';
 import { Canvas } from '../layout';
@@ -76,6 +77,38 @@ describe('Renderer fallbacks', () => {
       section: { id: 'hero', name: 'Hero', code: '<x />' },
       reason: 'compile',
       message: expect.any(String),
+    });
+  });
+
+  describe('with translated messages (#868)', () => {
+    const messages = mergeMessages({
+      errors: {
+        moduleNotFound: name => `${name} 모듈 없음`,
+        unknownRuntime: '실행 오류',
+      },
+    });
+
+    it.each([
+      ['a missing module', "import 'missing';", 'missing 모듈 없음'],
+      ['an empty error message', "throw new Error('');", '실행 오류'],
+    ])('shows %s in both fallbacks', (_, preview, message) => {
+      const renderFallback = vi.fn<DndRenderSectionFallback>(() => undefined);
+
+      render(
+        <MessagesContext.Provider value={messages}>
+          {withFallback(
+            renderFallback,
+            <Renderer preview={preview} {...section} />,
+          )}
+        </MessagesContext.Provider>,
+      );
+
+      expect(screen.getByText(message)).not.toBeNull();
+      expect(renderFallback).toHaveBeenCalledWith({
+        section: { id: 'hero', name: 'Hero', code: '<x />' },
+        reason: 'compile',
+        message,
+      });
     });
   });
 
