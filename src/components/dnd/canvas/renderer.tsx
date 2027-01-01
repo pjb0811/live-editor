@@ -7,7 +7,10 @@ import ErrorBoundary from '~/components/error/boundary';
 import LiveError from '~/components/error/error';
 import Frame, { type FrameProps } from '~/components/frame';
 import { renderStableComponent } from '~/components/preview/stable-component';
-import { useCompiledModule } from '~/components/preview/use-compiled-module';
+import {
+  getModuleErrorMessage,
+  useCompiledModule,
+} from '~/components/preview/use-compiled-module';
 import { useDynamicTailwind } from '~/components/preview/use-dynamic-tailwind';
 
 import SectionFallback from './section-fallback';
@@ -88,12 +91,14 @@ const Renderer = ({
     );
   }
 
-  if (module?.error) {
+  const compileError = getModuleErrorMessage(module, messages);
+
+  if (compileError !== undefined) {
     return (
       <SectionFallback
-        args={{ section, reason: 'compile', message: module.error }}
+        args={{ section, reason: 'compile', message: compileError }}
         builtin={
-          <LiveError message={module.error} title={messages.errors.compile} />
+          <LiveError message={compileError} title={messages.errors.compile} />
         }
       />
     );

@@ -90,7 +90,7 @@ The current names, with the old ones for reading old issues:
 | **Region**     | One of `Live.Dnd`'s three areas: palette, canvas, panel. Custom layouts place them; custom palettes and panels read the same data through `useDndPalette()` / `useDndPanel()`. |
 | **Commit**     | Writing a new document: to the host's `onChange` and to the provider's `setCode`. Every edit ends in one.                                                                      |
 | **Edit error** | `DndEditError`: an edit the editor refused, with a translated `title` and `description`. Goes to `onEditError`, or the built-in toast.                                         |
-| **Module**     | What `compile()` returns: `{ exports, error? }`.                                                                                                                               |
+| **Module**     | What `compile()` returns: `{ exports, error?, failure? }`.                                                                                                                     |
 | **Frame**      | Where a component renders: an iframe, a shadow root, or in place. For DOM/CSS isolation only, never a security boundary.                                                       |
 
 ## Map of the source
@@ -467,7 +467,9 @@ code ─► compile(code, modules)          utils/compile.ts
 **UI text** lives in `components/context/messages.ts`. Every visible or
 announced string comes from `useLiveMessages()`. A new string needs a key there
 and in `src/pages/shared/ko-messages.ts`, which is typed as the full set so a
-missing key fails the type check.
+missing key fails the type check. A failed module carries its reason in
+`failure`, not display text, and `getModuleErrorMessage` turns that into text
+after the compile cache, so new `messages` apply without recompiling.
 
 **Caches** are bounded and owned by the provider: the compile cache, the
 document parse cache, the extract cache and external script blobs. The last

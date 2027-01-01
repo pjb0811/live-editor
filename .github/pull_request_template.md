@@ -53,7 +53,7 @@
 
 ## Checklist
 
-- [ ] Commit messages follow the commit rules in AGENTS.md
+- [ ] Commit messages follow the shared commit rules ([`global/CLAUDE.md`](https://github.com/pjb0811/skills/blob/main/global/CLAUDE.md) in pjb0811/skills)
 - [ ] Updated docs when behavior/API changed
 - [ ] Added or updated tests when needed
 - [ ] No unrelated changes included

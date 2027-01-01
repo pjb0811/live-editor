@@ -126,7 +126,11 @@ const compileModule = (
 
   return transpiled.error === undefined
     ? runModule(transpiled.code, modules)
-    : { exports: {}, error: transpiled.error };
+    : {
+        exports: {},
+        error: transpiled.error,
+        failure: { reason: 'syntax', message: transpiled.error || undefined },
+      };
 };
 
 registerEditorCache(clearCompilationCache);

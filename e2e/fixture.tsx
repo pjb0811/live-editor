@@ -364,6 +364,47 @@ export const PositionedFixture = () => (
   </Live>
 );
 
+// #869: a `<style>` whose text React holds in several nodes, with a viewport
+// unit that autoHeight rewrites. The section changes the height on a
+// `hero-size` event, without its code changing.
+const styleUpdateCode = `const Hero = () => {
+  const [size, setSize] = React.useState(50);
+
+  React.useEffect(() => {
+    const onSize = event => setSize(event.detail);
+
+    window.addEventListener('hero-size', onSize);
+    return () => window.removeEventListener('hero-size', onSize);
+  }, []);
+
+  return (
+    <>
+      <style>.hero {'{'} height: {size}vh; {'}'}</style>
+      <div className="hero" />
+    </>
+  );
+};
+
+const App = () => (
+  <main id="app-container">
+    <section data-id="s-hero" data-name="hero">
+      <Hero />
+    </section>
+  </main>
+);
+
+export default App;`;
+
+export const StyleUpdateFixture = () => (
+  <Live>
+    <div style={{ height: 900 }}>
+      <Live.Dnd value={styleUpdateCode} frame={{ mode: 'iframe' }}>
+        <Live.Dnd.Canvas />
+      </Live.Dnd>
+    </div>
+  </Live>
+);
+
 // A healthy section beside one that throws while rendering, in either frame
 // mode. The host drives two things a real frame has to get right: fixing the
 // broken section's code (recovery without tearing its frame down), and
@@ -1045,6 +1086,7 @@ const fixtures = {
   autoheight: <AutoHeightFixture />,
   transitions: <TransitionFixture />,
   positioned: <PositionedFixture />,
+  'style-update': <StyleUpdateFixture />,
   frames: <FramesFixture />,
   overlay: <OverlayFixture />,
   reorder: <ReorderFixture />,

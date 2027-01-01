@@ -2,9 +2,13 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { defaultMessages, mergeMessages } from '~/components/context/messages';
 import { compile } from '~/utils/compile';
 
-import { useCompiledModule } from './use-compiled-module';
+import {
+  getModuleErrorMessage,
+  useCompiledModule,
+} from './use-compiled-module';
 
 vi.mock('~/utils/compile', async importOriginal => {
   const actual = await importOriginal<typeof import('~/utils/compile')>();
@@ -66,5 +70,65 @@ describe('useCompiledModule modules', () => {
     rerender({ modules: { Table: undefined } });
 
     expect(compile).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('getModuleErrorMessage (#868)', () => {
+  const translated = mergeMessages({
+    errors: {
+      moduleNotFound: name => `${name} 모듈 없음`,
+      unknownSyntax: '문법 오류',
+      unknownRuntime: '실행 오류',
+    },
+  });
+
+  it('shows one cached failure in each set of messages', () => {
+    const code = "import 'missing';";
+    const failed = compile(code, {});
+
+    expect(getModuleErrorMessage(failed, defaultMessages)).toBe(
+      'Module not found: missing',
+    );
+    expect(getModuleErrorMessage(compile(code, {}), translated)).toBe(
+      'missing 모듈 없음',
+    );
+    expect(compile(code, {})).toBe(failed);
+  });
+
+  it.each([
+    ['a thrown Error', "throw new Error('boom');", 'boom'],
+    ['a non-Error throw', "throw 'boom';", '실행 오류'],
+    ['an empty message', "throw new Error('');", '실행 오류'],
+  ])('shows %s', (_, code, expected) => {
+    expect(getModuleErrorMessage(compile(code, {}), translated)).toBe(expected);
+  });
+
+  it("keeps Babel's message, and falls back when a syntax error has none", () => {
+    const failed = compile('const App = () => <div>;', {});
+
+    expect(getModuleErrorMessage(failed, translated)).toBe(failed.error);
+    expect(
+      getModuleErrorMessage(
+        { exports: {}, failure: { reason: 'syntax' } },
+        translated,
+      ),
+    ).toBe('문법 오류');
+  });
+
+  it('gives nothing for empty code or a module that ran', () => {
+    expect(getModuleErrorMessage(null, translated)).toBeUndefined();
+    expect(
+      getModuleErrorMessage(compile(CODE, {}), translated),
+    ).toBeUndefined();
+  });
+
+  it('reports an exception from `compile` itself as a failure', () => {
+    vi.mocked(compile).mockImplementationOnce(() => {
+      throw 'unexpected';
+    });
+
+    const { result } = setup({ Chart });
+
+    expect(getModuleErrorMessage(result.current, translated)).toBe('실행 오류');
   });
 });

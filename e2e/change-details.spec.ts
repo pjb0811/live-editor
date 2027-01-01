@@ -13,6 +13,10 @@ test('a dragged section is reported as a move', async ({ page }) => {
   await sections.first().focus();
   await page.keyboard.press('Space');
   await expect(sections.first()).toHaveAttribute('aria-pressed', 'true');
+  // dnd-kit's KeyboardSensor starts listening for the arrow keys in a
+  // `setTimeout` after the pickup, so a key pressed before that is lost. This
+  // later timer fires after it.
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve)));
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('[aria-live]').first()).toContainText('2 of 2');
   await page.keyboard.press('Space');
