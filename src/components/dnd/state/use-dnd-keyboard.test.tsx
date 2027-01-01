@@ -81,9 +81,11 @@ describe('useDndKeyboard', () => {
   });
 
   it('moves focus to the next section after a remove, or the previous for the last', () => {
-    const remove = vi.fn((_id: string, onRemoved?: () => void) =>
-      onRemoved?.(),
-    );
+    const remove = vi.fn((sectionId: string, onRemoved?: () => void) => {
+      onRemoved?.();
+
+      return Promise.resolve({ ok: true as const, sectionId });
+    });
     const { result, nodes } = setup({ actions: { remove } });
 
     result.current.onDeleteKey('b');
@@ -125,7 +127,7 @@ describe('useDndKeyboard', () => {
 
   // The copy has no node until it renders, which may be a render later.
   it('focuses the copy once it renders after a duplicate', () => {
-    const duplicate = vi.fn(() => 'copy');
+    const duplicate = vi.fn(() => ({ ok: true as const, sectionId: 'copy' }));
     const { result, rerender, actions, nodes } = setup({
       actions: { duplicate },
     });

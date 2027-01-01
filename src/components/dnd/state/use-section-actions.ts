@@ -5,6 +5,7 @@ import {
   readSectionCode,
 } from '~/utils/ast/document/commands';
 
+import type { DndActionFailure, DndActionResult } from '../action-result';
 import { useDeleteFlow } from './use-delete-flow';
 import type { useSectionDocument } from './use-section-document';
 
@@ -14,7 +15,8 @@ type SectionDocument = ReturnType<typeof useSectionDocument>;
 // the keyboard, the panel, the palette, drag and drop, and the public hooks
 // all call these, so an action does the same thing from every one of them.
 // What only the canvas needs, such as moving focus, is added there
-// (`useDndKeyboard`'s `canvasActions`), not here.
+// (`useDndKeyboard`'s `canvasActions`), not here. Each edit returns what
+// became of it (#849).
 export interface SectionActions {
   // Selects `id` without toggling, or clears the selection for `null`. An id
   // that isn't on the canvas is ignored.
@@ -23,32 +25,31 @@ export interface SectionActions {
   // click on a section.
   toggle: (id: string) => void;
   // Adds the section at `atIndex`, or at the end when it's left out or
-  // negative. Returns its id, or `undefined` when it was refused.
+  // negative.
   add: (
     section: Pick<Section, 'code'> & Partial<Section>,
     atIndex?: number,
-  ) => string | undefined;
-  move: (id: string, direction: 'up' | 'down') => void;
-  moveTo: (id: string, index: number) => void;
+  ) => DndActionResult;
+  move: (id: string, direction: 'up' | 'down') => DndActionResult;
+  moveTo: (id: string, index: number) => DndActionResult;
   // A drag drop: moves `activeId` to where `overId` is.
-  reorder: (activeId: string, overId: string) => void;
-  // Copies the section below itself and selects the copy. Returns the copy's
-  // id, or `undefined` when nothing was copied.
-  duplicate: (id: string) => string | undefined;
+  reorder: (activeId: string, overId: string) => DndActionResult;
+  // Copies the section below itself and selects the copy.
+  duplicate: (id: string) => DndActionResult;
   // Deletes the section once `onBeforeDelete`, if any, allows it.
   // `onRemoved` runs only if it was deleted.
-  remove: (id: string, onRemoved?: () => void) => void;
+  remove: (id: string, onRemoved?: () => void) => Promise<DndActionResult>;
   // Replaces a section's code.
-  edit: (next: Partial<Section> & { id: string }) => void;
+  edit: (next: Partial<Section> & { id: string }) => DndActionResult;
   // Commits an edit outside the sections, such as a document setting.
-  editDocument: (edit: (document: string) => string | null) => void;
+  editDocument: SectionDocument['editDocument'];
   // The section's code, for the clipboard, or `undefined` for an unknown id
   // (#825).
   copy: (id: string) => string | undefined;
   // Inserts the section `text` holds below `afterId`, or at the end, with
   // new ids, and selects it. Text that isn't one `<section>` element is
-  // refused through `onInvalidPaste`. Returns the new section's id.
-  paste: (text: string, afterId?: string) => string | undefined;
+  // refused through `onInvalidPaste`.
+  paste: (text: string, afterId?: string) => DndActionResult;
 }
 
 // What a lock refuses on a section (#824).
@@ -60,13 +61,14 @@ interface Options {
   // be moved, duplicated, deleted or edited; it can still be selected, and
   // other sections can move past it or be added next to it.
   isLocked?: (section: Section) => boolean;
-  // Reports a refused action. The document is left unchanged.
-  onLocked?: (section: Section, action: LockedAction) => void;
+  // Reports a refused action and returns its result, as the two below do.
+  // The document is left unchanged.
+  onLocked: (section: Section, action: LockedAction) => DndActionFailure;
   // Reports pasted text that isn't one `<section>` element (#825).
-  onInvalidPaste?: () => void;
+  onInvalidPaste: () => DndActionFailure;
   // Reports code for an `add` or an `edit` that isn't exactly one section
   // (#848).
-  onInvalidEdit?: (problem: SectionCodeProblem) => void;
+  onInvalidEdit: (problem: SectionCodeProblem) => DndActionFailure;
 }
 
 export const useSectionActions = (
@@ -77,7 +79,7 @@ export const useSectionActions = (
     onLocked,
     onInvalidPaste,
     onInvalidEdit,
-  }: Options = {},
+  }: Options,
 ): SectionActions => {
   const { sections, selectOnly, clearSelection } = document;
   const remove = useDeleteFlow({
@@ -86,29 +88,19 @@ export const useSectionActions = (
     onBeforeDelete,
   });
 
-  // `true`, after reporting it, when `id` is a locked section.
-  const refuses = (id: string, action: LockedAction) => {
+  // The result, after reporting it, when `id` is a locked section, or `null`
+  // when it isn't.
+  const refuseLocked = (id: string, action: LockedAction) => {
     const section = sections.find(candidate => candidate.id === id);
 
-    if (!section || !isLocked?.(section)) {
-      return false;
-    }
-
-    onLocked?.(section, action);
-
-    return true;
+    return section && isLocked?.(section) ? onLocked(section, action) : null;
   };
 
-  // `true`, after reporting it, when `code` can't be one section of the
-  // document.
-  const refusesCode = (code: string) => {
+  // The same, when `code` can't be one section of the document.
+  const refuseCode = (code: string) => {
     const problem = inspectSectionCode(code);
 
-    if (problem) {
-      onInvalidEdit?.(problem);
-    }
-
-    return problem !== null;
+    return problem && onInvalidEdit(problem);
   };
 
   return {
@@ -125,39 +117,25 @@ export const useSectionActions = (
     },
     toggle: document.select,
     add: (section, atIndex) =>
-      refusesCode(section.code) ? undefined : document.add(section, atIndex),
-    move: (id, direction) => {
-      if (!refuses(id, 'move')) {
-        document.move(id, direction);
-      }
-    },
-    moveTo: (id, index) => {
-      if (!refuses(id, 'move')) {
-        document.moveTo(id, index);
-      }
-    },
+      refuseCode(section.code) ?? document.add(section, atIndex),
+    move: (id, direction) =>
+      refuseLocked(id, 'move') ?? document.move(id, direction),
+    moveTo: (id, index) =>
+      refuseLocked(id, 'move') ?? document.moveTo(id, index),
     // Only the dragged section counts: dropping past a locked one is a move
     // of the other section.
-    reorder: (activeId, overId) => {
-      if (!refuses(activeId, 'move')) {
-        document.reorder(activeId, overId);
-      }
-    },
-    duplicate: id => (refuses(id, 'duplicate') ? undefined : document.copy(id)),
+    reorder: (activeId, overId) =>
+      refuseLocked(activeId, 'move') ?? document.reorder(activeId, overId),
+    duplicate: id => refuseLocked(id, 'duplicate') ?? document.copy(id),
     remove: (id, onRemoved) => {
-      if (!refuses(id, 'remove')) {
-        remove(id, onRemoved);
-      }
-    },
-    edit: next => {
-      if (refuses(next.id, 'edit')) {
-        return;
-      }
+      const refusal = refuseLocked(id, 'remove');
 
-      if (next.code === undefined || !refusesCode(next.code)) {
-        document.patch(next);
-      }
+      return refusal ? Promise.resolve(refusal) : remove(id, onRemoved);
     },
+    edit: next =>
+      refuseLocked(next.id, 'edit') ??
+      (next.code === undefined ? null : refuseCode(next.code)) ??
+      document.patch(next),
     editDocument: document.editDocument,
     // Copying reads the section without changing it, so a locked section
     // can be copied too.
@@ -167,9 +145,7 @@ export const useSectionActions = (
       const sectionCode = readSectionCode(text);
 
       if (sectionCode === null) {
-        onInvalidPaste?.();
-
-        return undefined;
+        return onInvalidPaste();
       }
 
       // Below `afterId`, or at the end without it or for an unknown id.

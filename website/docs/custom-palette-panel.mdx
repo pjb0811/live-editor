@@ -142,7 +142,7 @@ custom panel that shows the document's settings somewhere of its own:
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `bindings` | `PanelBinding[]` | One per declared field, in order. A field's `id` is its settings object's name, such as `settings`. `onChange` writes the key in place. |
+| `bindings` | `DndPanelBinding[]` | One per declared field, in order. A field's `id` is its settings object's name, such as `settings`. `onChange` writes the key in place and returns a [`DndActionResult`](#knowing-whether-an-edit-worked). |
 | `readOnly` | `boolean` | `true` while the document doesn't parse; every edit is refused. |
 
 ```tsx
@@ -172,16 +172,19 @@ the section toolbar does:
 | `sections` | `Section[]` | In document order, with the ids and names the canvas uses. |
 | `selectedId` | `string \| null` | The selected section, or `null`. Also `null` once the selected section has left the document. |
 | `select` | `(id: string \| null) => void` | Selects a section without toggling and scrolls it into view. `null` clears the selection; an unknown id does nothing. Keyboard focus stays where it is, so your list keeps it. |
-| `add` | `(section: { code: string }, index?: number) => string \| undefined` | Adds a section at a position in `sections`, clamped to the list (`0` puts it first), or at the end without `index`. Takes a palette section, or just its `code`, with the same checks as a palette drop: other code adds nothing and is reported through `onEditError`. The selection stays as it is. Returns the new section's id. |
-| `move` | `(id: string, direction: 'up' \| 'down') => void` | One place up or down. Nothing happens at either end. |
-| `moveTo` | `(id: string, index: number) => void` | To a position in `sections`, clamped to the list, for a sortable list of your own. |
-| `duplicate` | `(id: string) => void` | Copies the section below itself and selects the copy. |
-| `remove` | `(id: string) => void` | Deletes the section, asking [`onBeforeDelete`](./drag-and-drop.mdx#confirming-a-delete) first. |
+| `add` | `(section: { code: string }, index?: number) => DndActionResult` | Adds a section at a position in `sections`, clamped to the list (`0` puts it first), or at the end without `index`. Takes a palette section, or just its `code`, with the same checks as a palette drop: other code adds nothing and is reported through `onEditError`. The selection stays as it is. The result's `sectionId` is the new section's id. |
+| `move` | `(id: string, direction: 'up' \| 'down') => DndActionResult` | One place up or down. Nothing happens at either end. |
+| `moveTo` | `(id: string, index: number) => DndActionResult` | To a position in `sections`, clamped to the list, for a sortable list of your own. |
+| `duplicate` | `(id: string) => DndActionResult` | Copies the section below itself and selects the copy, whose id is the result's `sectionId`. |
+| `remove` | `(id: string) => Promise<DndActionResult>` | Deletes the section, asking [`onBeforeDelete`](./drag-and-drop.mdx#confirming-a-delete) first. The promise resolves once that has answered. |
 | `copy` | `(id: string) => string \| undefined` | The section's code as written, for your own copy command, or `undefined` for an unknown id. A locked section can be copied. |
-| `paste` | `(code: string, afterId?: string) => string \| undefined` | Inserts the section `code` holds below `afterId`, or at the end, with every `data-id` renewed, and selects it. `code` must be one `<section>` element; anything else inserts nothing and is reported through `onEditError` with `type: 'paste'`. Returns the new section's id. See [Copying sections between documents](./drag-and-drop.mdx#copying-sections-between-documents). |
+| `paste` | `(code: string, afterId?: string) => DndActionResult` | Inserts the section `code` holds below `afterId`, or at the end, with every `data-id` renewed, and selects it. `code` must be one `<section>` element; anything else inserts nothing and is reported through `onEditError` with `type: 'paste'`. The result's `sectionId` is the new section's id. See [Copying sections between documents](./drag-and-drop.mdx#copying-sections-between-documents). |
 | `canMove` | `(id: string, direction: 'up' \| 'down') => boolean` | Whether `move(id, direction)` would move the section: `false` at that end of the list, for a locked section, and for an unknown id. Disable a move control with it. |
 | `isLocked` | `(id: string) => boolean` | Whether [`isSectionLocked`](./drag-and-drop.mdx#locking-sections-issectionlocked) locks the section. `move`, `moveTo`, `duplicate` and `remove` refuse a locked section and report it through `onEditError`. `false` for an unknown id. |
 | `readOnly` | `boolean` | `true` while the document doesn't parse: `sections` is the last version that did, and every change is refused and reported through `onEditError`. |
+
+The actions that edit return what became of the edit: see
+[Knowing whether an edit worked](#knowing-whether-an-edit-worked).
 
 ```tsx
 import { useDndSections } from '@jbpark/live-editor/dnd';
@@ -357,10 +360,10 @@ for any section, and come from [`useDndSections()`](#sections-outline-usedndsect
 | Field | Type | Description |
 | --- | --- | --- |
 | `section` | `Section?` | The currently selected section, or `undefined` if none is selected. |
-| `bindings` | `PanelBinding[]` | The selected section's editable `data-binding` fields, flattened to one entry per bound property. See the table below. |
-| `onChange` | `(next: Partial<Section>) => void` | Replace the selected section's `code` directly (not through a binding). Pass its `id` too. Code that doesn't parse, or doesn't hold exactly one `<section>`, is refused and reported through `onEditError` as `'invalid-edit'`. |
-| `onNodeChange` | `(params: { id: string; label: string; property: string; value: unknown }) => void` | Commit an edit to an element addressed by its own `data-id`, rather than through a binding you were handed. Needed for the nested elements `bindings` can't reach — pass it to `Live.Dnd.Field` along with the binding. See [below](#reusing-the-built-in-control-for-one-binding). |
-| `onNodesChange` | `(changes: { id: string; label: string; property: string; value: unknown }[]) => void` | Commit several node-level edits as one change. They apply in array order, all or none: if any is refused, nothing is committed and the error names the one that failed. See [below](#writing-several-bindings-at-once). |
+| `bindings` | `DndPanelBinding[]` | The selected section's editable `data-binding` fields, flattened to one entry per bound property. See the table below. |
+| `onChange` | `(next: Partial<Section>) => DndActionResult` | Replace the selected section's `code` directly (not through a binding). Pass its `id` too. Code that doesn't parse, or doesn't hold exactly one `<section>`, is refused and reported through `onEditError` as `'invalid-edit'`. |
+| `onNodeChange` | `(params: { id: string; label: string; property: string; value: unknown }) => DndActionResult` | Commit an edit to an element addressed by its own `data-id`, rather than through a binding you were handed. Needed for the nested elements `bindings` can't reach — pass it to `Live.Dnd.Field` along with the binding. See [below](#reusing-the-built-in-control-for-one-binding). |
+| `onNodesChange` | `(changes: { id: string; label: string; property: string; value: unknown }[]) => DndActionResult` | Commit several node-level edits as one change. They apply in array order, all or none: if any is refused, nothing is committed and the error names the one that failed. See [below](#writing-several-bindings-at-once). |
 | `readOnly` | `boolean` | `true` while the document doesn't parse. `section` and `bindings` are from the last version that did, and every commit is refused and reported through `onEditError` until it parses again. Disable your controls, or say why edits aren't landing. |
 | `locked` | `boolean` | `true` when [`isSectionLocked`](./drag-and-drop.mdx#locking-sections-issectionlocked) locks `section`: every commit and section action on it is refused and reported through `onEditError`. Disable your controls, or say the section is locked. |
 | `bindingOptions` | `{ bindings?, bindingKeys? }` | `Live.Dnd`'s [component registry and key map](./data-binding.mdx#binding-by-key). Pass it to `extract()` when the panel reads a section's elements itself, so they get the same fields the built-in panel shows. |
@@ -387,7 +390,7 @@ const MyPanel = () => {
           <button disabled={!canMove(section.id, 'down')} onClick={() => move(section.id, 'down')}>
             Down
           </button>
-          <button onClick={() => remove(section.id)}>Delete</button>
+          <button onClick={() => void remove(section.id)}>Delete</button>
         </header>
       )}
       {bindings.map(binding => (
@@ -552,7 +555,7 @@ const pick = image =>
 - It's **all or none**. If any edit is refused, nothing is committed and
   `onEditError` (or the toast) reports the first one that failed.
 - On success `Live.Dnd`'s `onChange` is called **once**.
-- An empty array does nothing.
+- An empty array does nothing, and returns `'unchanged'`.
 - The edits can target any element of the selected section, by `data-id`. To
   write several keys of one object, pass the whole object to one binding's
   `onChange`: the key order you send is the order written.
@@ -923,6 +926,64 @@ failed:
 | `'locked'` | A locked section was asked to move, be duplicated, be deleted or take a panel edit. The document is unchanged. See [Locking sections](./drag-and-drop.mdx#locking-sections-issectionlocked). | `id`, `action` (`'move'`, `'duplicate'`, `'remove'` or `'edit'`) |
 | `'invalid-edit'` | A section added from the palette, or new code for a section, was refused: it doesn't parse (`'parse-error'`), or doesn't hold exactly one `<section>` (`'not-one-section'`). The document is unchanged. | `reason`, `error` (for `'parse-error'`) |
 | `'paste'` | Text pasted onto the canvas, or passed to `useDndSections().paste`, isn't one `<section>` element, so nothing was inserted. | — |
+
+### Knowing whether an edit worked
+
+`onEditError` hears about every refusal, but not which component asked for the
+edit. The action itself says: the edits from `useDndSections()`, and the
+commits from `useDndPanel()` and `useDndDocument()` (`onChange`,
+`onNodeChange`, `onNodesChange` and each binding's `onChange`), return a
+`DndActionResult`. `useDndSections().remove` returns a promise of one, since
+`onBeforeDelete` can be asynchronous.
+
+```ts
+type DndActionResult =
+  | { ok: true; sectionId?: string }
+  | { ok: false; reason: 'refused'; error: DndEditError }
+  | { ok: false; reason: 'unchanged' | 'not-found' | 'cancelled' };
+```
+
+```tsx
+const { paste, remove } = useDndSections();
+
+const pasteBelow = (code: string, id: string) => {
+  const result = paste(code, id);
+
+  if (result.ok) {
+    highlight(result.sectionId);
+  } else if (result.reason === 'refused') {
+    setMessage(result.error.title);
+  }
+};
+
+const removeAndClose = async (id: string) => {
+  const result = await remove(id);
+
+  if (result.ok) {
+    close();
+  }
+};
+```
+
+- `ok: true` means the new document was sent to `Live.Dnd`'s `onChange`. A
+  host that passes `value` still decides whether to keep it.
+- `sectionId` is the section's id in the new document, the same as in
+  [`onChange`'s second argument](./drag-and-drop.mdx#what-a-change-was).
+  Absent for a document setting.
+
+| `reason` | When | `onEditError` |
+| --- | --- | --- |
+| `'refused'` | The edit can't be applied. `error` says why. | Called, with the same `error` object. Without it, the toast shows. |
+| `'unchanged'` | The document is already as the edit would leave it: a move past either end or to the same place, the same value, an empty `onNodesChange`. | Not called |
+| `'not-found'` | No section has that id. | Not called |
+| `'cancelled'` | `remove` only: `onBeforeDelete` returned `false`, threw or rejected, so the section was kept. | Not called |
+
+A later version may add a `reason`, so give a `switch` over it a `default`.
+
+`PanelBinding`'s `onChange` and `PanelNodeChange` still return nothing. They
+are what `Live.Dnd.Field` takes, so you can pass it a function of your own. The
+type with a result is `DndPanelBinding`; `withPanelCommit(bindings,
+onNodeChange)` returns it when `onNodeChange` comes from `useDndPanel()`.
 
 ### Your own markup for an array binding: `useDndItems`
 

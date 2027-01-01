@@ -7,6 +7,7 @@ import type {
 
 import type { LiveChange } from '../context/use-live-history';
 import type { FrameProps } from '../frame';
+import type { DndActionResult } from './action-result';
 import type { DndRenderSectionFallback } from './canvas/section-fallback-context';
 import type { DndRenderSectionToolbar } from './canvas/section-toolbar';
 import type {
@@ -16,11 +17,7 @@ import type {
   DndUpload,
 } from './edit-options';
 import type { DndNodePick } from './inspector';
-import type {
-  PanelBinding,
-  PanelNodeChange,
-  PanelNodesChange,
-} from './panel-binding';
+import type { DndPanelBinding, PanelNodeEdit } from './panel-binding';
 
 // The public types of `Live.Dnd`, apart from the component, so the files
 // that use them don't import the component file.
@@ -38,7 +35,8 @@ export interface DndPalette {
 
 // What `useDndSections()` returns: the document's sections and what can be
 // done to any of them, selected or not, for a host's own outline, layers
-// list or menu (#750).
+// list or menu (#750). Each edit returns a `DndActionResult`: whether it was
+// committed and, if not, why. A refusal also reaches `onEditError` (#849).
 export interface DndSections {
   // In document order. While the document doesn't parse, the last version
   // that did (see `readOnly`).
@@ -52,30 +50,32 @@ export interface DndSections {
   select: (id: string | null) => void;
   // Adds a section at `index` in `sections`, clamped to the list, or at the
   // end without one, with the same checks as a palette drop. The selection
-  // stays as it is. Returns the new section's id, or `undefined` when it was
-  // refused, which `onEditError` hears about (#849).
+  // stays as it is. The result's `sectionId` is the new section's id.
   add: (
     section: Pick<Section, 'code'> & Partial<Section>,
     index?: number,
-  ) => string | undefined;
-  // One place up or down. Nothing happens at either end.
-  move: (id: string, direction: 'up' | 'down') => void;
+  ) => DndActionResult;
+  // One place up or down. Nothing happens at either end (`'unchanged'`).
+  move: (id: string, direction: 'up' | 'down') => DndActionResult;
   // To a position in `sections`, clamped to the list, for a host's own
   // sortable list.
-  moveTo: (id: string, index: number) => void;
-  // Copies the section below itself and selects the copy.
-  duplicate: (id: string) => void;
-  // Deletes the section, asking `onBeforeDelete` first like the toolbar.
-  remove: (id: string) => void;
+  moveTo: (id: string, index: number) => DndActionResult;
+  // Copies the section below itself and selects the copy, whose id is the
+  // result's `sectionId`.
+  duplicate: (id: string) => DndActionResult;
+  // Deletes the section, asking `onBeforeDelete` first like the toolbar. The
+  // promise resolves once that has answered, with `'cancelled'` when the
+  // section was kept, also when `onBeforeDelete` throws or rejects.
+  remove: (id: string) => Promise<DndActionResult>;
   // The section's code as written, for a host's own copy command, or
   // `undefined` for an unknown id. A locked section can be copied (#825).
   copy: (id: string) => string | undefined;
   // Inserts the section `code` holds below `afterId`, or at the end, with
   // every `data-id` in it renewed, and selects it. `code` must be one
   // `<section>` element; anything else inserts nothing and is reported
-  // through `onEditError` with `type: 'paste'`. Returns the new section's id,
-  // or `undefined` when nothing was inserted (#825).
-  paste: (code: string, afterId?: string) => string | undefined;
+  // through `onEditError` with `type: 'paste'` (#825). The result's
+  // `sectionId` is the new section's id.
+  paste: (code: string, afterId?: string) => DndActionResult;
   // Whether `move(id, direction)` would move the section: `false` at that
   // end of the list, for a locked section, and for an unknown id.
   canMove: (id: string, direction: 'up' | 'down') => boolean;
@@ -94,7 +94,7 @@ export interface DndSections {
 export interface DndDocument {
   // One per declared field, in the order of `documentBindings`. A field's
   // `id` is its settings object's name.
-  bindings: PanelBinding[];
+  bindings: DndPanelBinding[];
   // True while the document doesn't parse: the fields are from the last
   // version that did, and every edit is refused.
   readOnly: boolean;
@@ -105,23 +105,25 @@ export interface DndDocument {
 export interface DndPanel {
   // The selected section, or `undefined` when none is.
   section?: Section;
-  onChange: (next: Partial<Section>) => void;
+  // Replaces the section's code. Pass its `id` too. Returns whether it was
+  // committed, as every commit below does (#849).
+  onChange: (next: Partial<Section>) => DndActionResult;
   // The editable fields of `section`, one entry per bound property. Each has
   // the binding's `type`, its current `value`, and an `onChange` that commits
   // the same way the built-in panel does, errors included. Switch on `type`
   // to render your own control.
-  bindings: PanelBinding[];
+  bindings: DndPanelBinding[];
   // Commits one field by its element's `data-id`. It reaches elements that
   // aren't in `bindings`: data-bound JSX inside an `items` or `children`
   // value, which the top-level `extract()` doesn't read. Pass it to
   // `Live.Dnd.Field` with the binding, or edits inside those values aren't
   // saved (#308).
-  onNodeChange: PanelNodeChange;
+  onNodeChange: (change: PanelNodeEdit) => DndActionResult;
   // Several field edits as one commit, applied in order, all or none. Use it
   // when one action writes more than one binding, such as an image picker
   // that sets `src` and `alt`: the host gets one `onChange`, and a failure
   // leaves nothing half-applied (#425).
-  onNodesChange: PanelNodesChange;
+  onNodesChange: (changes: PanelNodeEdit[]) => DndActionResult;
   // True while the document doesn't parse: `section` and `bindings` are from the
   // last version that did, and every commit is refused (and reported through
   // `onEditError`) until the source parses again. Disable your controls, or

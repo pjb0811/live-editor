@@ -8,11 +8,10 @@ import { type BindingOptions, type DataAttrNode } from '~/utils/ast/types';
 import { updateAll } from '~/utils/ast/write/update';
 import { log } from '~/utils/log';
 
-import { type LiveMessages } from '../../context/messages';
-import type { DndEditError } from '../edit-options';
+import { type DndActionResult, failed } from '../action-result';
 import {
-  type PanelBinding,
-  type PanelNodeChange,
+  type DndPanelBinding,
+  type PanelNodeEdit,
   resolvePanelBindings,
   withPanelCommit,
 } from '../panel-binding';
@@ -20,6 +19,7 @@ import {
   type ReportLatest,
   blockedEditError,
   describeUpdateFailure,
+  missingContainerError,
 } from './edit-errors';
 import type { useSectionDocument } from './use-section-document';
 
@@ -32,10 +32,8 @@ interface Options {
   // The container id the document is missing, or `null`.
   missingContainer: string | null;
   getCommittedSection: SectionDocument['getCommittedSection'];
-  onChange: (next: Partial<Section>) => void;
+  onChange: (next: Partial<Section>) => DndActionResult;
   bindingOptions: BindingOptions;
-  reportError: (error: DndEditError) => void;
-  messages: LiveMessages;
   reportLatest: ReportLatest;
 }
 
@@ -51,8 +49,6 @@ export const useSectionEditing = ({
   getCommittedSection,
   onChange,
   bindingOptions,
-  reportError,
-  messages,
   reportLatest,
 }: Options) => {
   // The selected section's elements, parsed again only when its code or id
@@ -100,14 +96,7 @@ export const useSectionEditing = ({
   // state and not again for every edit that leaves it there.
   useEffect(() => {
     if (missingContainer !== null) {
-      reportLatest(m => ({
-        type: 'parse',
-        target: 'document',
-        reason: 'container-not-found',
-        containerId: missingContainer,
-        title: m.editErrors.missingContainer(missingContainer),
-        description: m.editErrors.missingContainerDetail(missingContainer),
-      }));
+      reportLatest(m => missingContainerError(missingContainer, m));
     }
   }, [missingContainer, reportLatest]);
 
@@ -125,16 +114,15 @@ export const useSectionEditing = ({
 
   // The one commit path for panel edits. A single edit is a batch of one
   // (#425).
-  const commitChanges = (changes: Parameters<PanelNodeChange>[0][]) => {
+  const commitChanges = (changes: PanelNodeEdit[]): DndActionResult => {
     if (changes.length === 0) {
-      return;
+      return failed('unchanged');
     }
 
     // The fields show the last version that parsed while the source doesn't,
     // and their ids point into that version, not the current source (#433).
     if (stale && problem?.reason === 'parse-error') {
-      reportError(blockedEditError(problem.error, messages));
-      return;
+      return reportLatest(m => blockedEditError(problem.error, m));
     }
 
     // If an earlier commit in this same tick changed this section, build on
@@ -159,15 +147,14 @@ export const useSectionEditing = ({
     if (!result.success) {
       const { id, label, property } = changes[result.index]!;
 
-      reportError({
+      return reportLatest(m => ({
         type: 'update',
         id,
         label,
         property,
         failure: result.failure,
-        ...describeUpdateFailure(result.failure, label, messages),
-      });
-      return;
+        ...describeUpdateFailure(result.failure, label, m),
+      }));
     }
 
     // `update()` writes `innerHTML` and `jsx` values as source, as written
@@ -180,24 +167,22 @@ export const useSectionEditing = ({
       const { id, label, property } = changes[0]!;
       const failure = { reason: 'parse-error' as const, error };
 
-      reportError({
+      return reportLatest(m => ({
         type: 'update',
         id,
         label,
         property,
         failure,
-        ...describeUpdateFailure(failure, label, messages),
-      });
-
-      return;
+        ...describeUpdateFailure(failure, label, m),
+      }));
     }
 
-    if (selectedSection) {
-      onChange({ ...selectedSection, code: result.code });
-    }
+    return selectedSection
+      ? onChange({ ...selectedSection, code: result.code })
+      : failed('not-found');
   };
 
-  const onFieldChange: PanelNodeChange = change => commitChanges([change]);
+  const onFieldChange = (change: PanelNodeEdit) => commitChanges([change]);
 
   // One entry per bound property, from `fields` alone. Don't add `onChange`
   // here: a callback must come from the current render, and this memo can
@@ -209,7 +194,7 @@ export const useSectionEditing = ({
 
   // Adds each binding's `onChange`, made fresh every render so a commit uses
   // the current section and code. It's a cheap walk with no parsing.
-  const bindings: PanelBinding[] = withPanelCommit(
+  const bindings: DndPanelBinding[] = withPanelCommit(
     bindingFields,
     onFieldChange,
   );

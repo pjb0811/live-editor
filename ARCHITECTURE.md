@@ -248,6 +248,10 @@ operations runs one command on the latest document through `run`.
   render's document. `usePendingCommit` remembers the last commit's output so the
   second builds on it instead of overwriting it (#450). `getCommittedSection`
   exposes this to level ②.
+- **Every edit says what became of it.** `run` returns a `DndActionResult`,
+  which the actions and the public hooks pass on: committed, refused with the
+  error `onEditError` received, or nothing to do. An edit that leaves the
+  document as it was isn't committed (#849).
 - **A commit always parses.** `useSectionDocument`'s `run` checks every edit's
   result and reports one that doesn't parse instead of committing it (#848).
 - **Ids are written only on commit.** Opening a document never rewrites the

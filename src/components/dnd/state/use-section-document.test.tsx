@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLiveLogHandler } from '~/utils/log';
 
 import { PreviewContext } from '../../context/states';
+import { refused } from '../action-result';
 import { useSectionDocument } from './use-section-document';
 
 const DOC = `const App = () => (
@@ -18,8 +19,9 @@ const setup = (value: string) => {
   setLiveLogHandler(null);
 
   const onChange = vi.fn();
-  const onBlockedEdit = vi.fn();
-  const onInvalidEdit = vi.fn();
+  const failure = refused({ type: 'items', title: 'refused' });
+  const onBlockedEdit = vi.fn(() => failure);
+  const onInvalidEdit = vi.fn(() => failure);
   const { result } = renderHook(
     () => useSectionDocument(value, onChange, { onBlockedEdit, onInvalidEdit }),
     {
@@ -40,7 +42,9 @@ describe('useSectionDocument commits', () => {
   it('never commits a document that does not parse (#848)', () => {
     const { result, onChange, onInvalidEdit } = setup(DOC);
 
-    act(() => result.current.editDocument(code => `${code} <`));
+    act(() => {
+      result.current.editDocument(code => `${code} <`);
+    });
 
     expect(onChange).not.toHaveBeenCalled();
     expect(onInvalidEdit).toHaveBeenCalledWith(
@@ -63,7 +67,9 @@ describe('useSectionDocument commits', () => {
   it('still edits a document without the container', () => {
     const { result, onChange } = setup('const settings = { a: 1 };');
 
-    act(() => result.current.editDocument(code => code.replace('1', '2')));
+    act(() => {
+      result.current.editDocument(code => code.replace('1', '2'));
+    });
 
     expect(onChange).toHaveBeenCalledWith(
       'const settings = { a: 2 };',

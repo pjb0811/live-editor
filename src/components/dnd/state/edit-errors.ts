@@ -7,6 +7,7 @@ import type { DocumentProblem } from '~/utils/ast/document/parse';
 import type { UpdateFailure } from '~/utils/ast/write/update';
 
 import { type LiveMessages, useLiveMessages } from '../../context/messages';
+import { type DndActionFailure, refused } from '../action-result';
 import { type DndEditError, toastEditError } from '../edit-options';
 
 // Turns an `update` failure into the edit error's title and description.
@@ -95,6 +96,20 @@ export const blockedEditError = (
   description: m.syntaxErrorDetail,
 });
 
+// An edit refused, or a document that can't be edited, because it has no
+// element with the container id (#449).
+export const missingContainerError = (
+  containerId: string,
+  { editErrors: m }: LiveMessages,
+): DndEditError => ({
+  type: 'parse',
+  target: 'document',
+  reason: 'container-not-found',
+  containerId,
+  title: m.missingContainer(containerId),
+  description: m.missingContainerDetail(containerId),
+});
+
 // The error for code refused because of what it would do to the document
 // (#848).
 const invalidEditError = (
@@ -110,10 +125,11 @@ const invalidEditError = (
       : m.invalidSectionCount,
 });
 
-// Builds the error from the messages current at the time it is reported.
+// Reports an error, built from the messages current at that time, and
+// returns it as an action's result (#849).
 export type ReportLatest = (
   build: (messages: LiveMessages) => DndEditError,
-) => void;
+) => DndActionFailure;
 
 // The edit-error plumbing of `Live.Dnd`: where an error goes (the host's
 // `onEditError`, else a toast) and the messages it is written in.
@@ -129,19 +145,26 @@ export const useEditErrors = (onEditError?: (error: DndEditError) => void) => {
   const messagesRef = useLatest(messages);
 
   const reportLatest = useCallback<ReportLatest>(
-    build => reportErrorRef.current(build(messagesRef.current)),
+    build => {
+      const error = build(messagesRef.current);
+
+      reportErrorRef.current(error);
+
+      return refused(error);
+    },
     [reportErrorRef, messagesRef],
   );
 
-  // Reports an edit refused because the source doesn't parse. A source that
-  // stops parsing isn't reported by itself: that happens on most keystrokes,
-  // and the canvas already says so (#433).
+  // Reports an edit refused because the source doesn't parse or has no
+  // container. A source that stops parsing isn't reported by itself: that
+  // happens on most keystrokes, and the canvas already says so (#433).
   const onBlockedEdit = useCallback(
-    (problem: DocumentProblem) => {
-      if (problem.reason === 'parse-error') {
-        reportLatest(m => blockedEditError(problem.error, m));
-      }
-    },
+    (problem: DocumentProblem) =>
+      reportLatest(m =>
+        problem.reason === 'parse-error'
+          ? blockedEditError(problem.error, m)
+          : missingContainerError(problem.containerId, m),
+      ),
     [reportLatest],
   );
 

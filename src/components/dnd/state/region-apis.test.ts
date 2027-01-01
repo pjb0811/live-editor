@@ -4,6 +4,7 @@ import { defaultMessages } from '~/components/context/messages';
 import { PALETTE_SECTIONS } from '~/constants';
 import type { Section } from '~/types';
 
+import { refused } from '../action-result';
 import { resolveDocumentBindings } from '../document-bindings';
 import {
   createDocumentApi,
@@ -130,11 +131,24 @@ export default App;`;
       }),
       actions: {
         editDocument: edit => {
-          document = edit(document) ?? document;
+          const next = edit(document);
+
+          if (typeof next !== 'string') {
+            return next;
+          }
+
+          document = next;
+
+          return { ok: true };
         },
       },
-      reportError,
-      messages: defaultMessages,
+      reportLatest: build => {
+        const error = build(defaultMessages);
+
+        reportError(error);
+
+        return refused(error);
+      },
       stale: false,
     });
 

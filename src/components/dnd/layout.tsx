@@ -91,7 +91,7 @@ const PanelFields = ({ subject }: { subject: string }) => {
   return (
     <PropertyPanel
       section={section}
-      onDelete={sections.remove}
+      onDelete={id => void sections.remove(id)}
       onMoveUp={() => section && sections.move(section.id, 'up')}
       onMoveDown={() => section && sections.move(section.id, 'down')}
       canMoveUp={section ? sections.canMove(section.id, 'up') : false}

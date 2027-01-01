@@ -13,6 +13,7 @@ import { log } from '~/utils/log';
 import { preloadScripts } from '~/utils/scripts';
 
 import { usePreview } from '../../context/states';
+import { failed } from '../action-result';
 import { resolveDocumentBindings } from '../document-bindings';
 import type { DndRegions } from '../layout-context';
 import { paletteSectionOf } from '../palette/palette-drag';
@@ -124,19 +125,19 @@ export const useDndEngine = ({
     onBeforeDelete,
     isLocked,
     onLocked: (section, action) =>
-      reportError({
+      reportLatest(m => ({
         type: 'locked',
         id: section.id,
         action,
-        title: messages.editErrors.sectionLocked(section.name),
-        description: messages.editErrors.sectionLockedDetail,
-      }),
+        title: m.editErrors.sectionLocked(section.name),
+        description: m.editErrors.sectionLockedDetail,
+      })),
     onInvalidPaste: () =>
-      reportError({
+      reportLatest(m => ({
         type: 'paste',
-        title: messages.editErrors.pasteNotSection,
-        description: messages.editErrors.pasteNotSectionDetail,
-      }),
+        title: m.editErrors.pasteNotSection,
+        description: m.editErrors.pasteNotSectionDetail,
+      })),
     onInvalidEdit,
   });
   const isLockedId = (id: string) => {
@@ -164,11 +165,10 @@ export const useDndEngine = ({
     [bindingRegistry, bindingKeys],
   );
 
-  const editSection = (next: Partial<Section>) => {
-    if (next.id) {
-      actions.edit(next as Partial<Section> & { id: string });
-    }
-  };
+  const editSection = (next: Partial<Section>) =>
+    next.id
+      ? actions.edit(next as Partial<Section> & { id: string })
+      : failed('not-found');
 
   const { bindings, onFieldChange, commitChanges } = useSectionEditing({
     selectedSection,
@@ -179,8 +179,6 @@ export const useDndEngine = ({
     getCommittedSection,
     onChange: editSection,
     bindingOptions,
-    reportError,
-    messages,
     reportLatest,
   });
 
@@ -278,8 +276,7 @@ export const useDndEngine = ({
   const documentApi = createDocumentApi({
     documentFields,
     actions,
-    reportError,
-    messages,
+    reportLatest,
     stale,
   });
 

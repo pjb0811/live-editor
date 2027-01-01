@@ -1,0 +1,92 @@
+---
+sidebar_position: 6.9
+title: Migrating to 8.0
+---
+
+# Migrating to 8.0
+
+In 8.0 the edit actions return whether they worked, and if not, why. Most code
+that calls them doesn't change. What needs a look is code that uses what
+`paste` or `add` returned, and lint rules about promises.
+
+The document format is the same as in 7.x.
+
+## `paste` and `add` return a result
+
+`useDndSections()`'s `paste` and `add` returned the new section's id, or
+`undefined`. They now return a
+[`DndActionResult`](./custom-palette-panel.mdx#knowing-whether-an-edit-worked),
+with the id in `sectionId`:
+
+```tsx
+// 7.x
+const id = paste(code);
+
+if (id) {
+  highlight(id);
+}
+
+// 8.0
+const result = paste(code);
+
+if (result.ok) {
+  highlight(result.sectionId);
+}
+```
+
+:::warning Check `if (paste(…))` by hand
+
+A result is an object, so it's truthy even when nothing was pasted. Neither
+TypeScript nor most lint rules report `if (paste(code))` or
+`paste(code) && …`. Search your code for `paste(` and `add(`, and test
+`.ok` instead.
+
+:::
+
+## `remove` returns a promise
+
+`useDndSections().remove` returns a promise of the result, since it waits for
+`onBeforeDelete`. Without one, the section is still deleted before `remove`
+returns. The promise doesn't reject when `onBeforeDelete` throws or rejects:
+the result is then `'cancelled'`.
+
+Calls that ignore it work as before. With typescript-eslint's
+`no-floating-promises` or `no-misused-promises`, mark them:
+
+```tsx
+<button onClick={() => void remove(section.id)}>Delete</button>
+```
+
+## The other actions return a result
+
+These returned nothing and now return a `DndActionResult`:
+
+- `useDndSections()`: `move`, `moveTo`, `duplicate`;
+- `useDndPanel()`: `onChange`, `onNodeChange`, `onNodesChange`, and each
+  binding's `onChange`;
+- `useDndDocument()`: each binding's `onChange`.
+
+Ignoring the result is fine, except where a function's return value means
+something:
+
+- An effect may only return a cleanup function, so write
+  `useEffect(() => { move(id, 'up'); }, …)` with braces.
+- In a test, write `act(() => { move(id, 'up'); })` with braces too. For
+  `remove`, use `await act(async () => { await remove(id); })`.
+- A `DndSections`, `DndPanel` or `DndDocument` object you build yourself, such
+  as a test double, needs actions that return a result.
+
+`PanelNodeChange`, `PanelNodesChange` and `PanelBinding` are unchanged, so a
+wrapper around `onNodeChange`, or a binding of your own passed to
+`Live.Dnd.Field`, still type-checks.
+
+## Fewer `onChange` calls
+
+`Live.Dnd` no longer calls `onChange` with a document that didn't change. It
+used to, for:
+
+- a section added or pasted into a document without the container element.
+  This is now refused, and reported through `onEditError` as `'parse'` with
+  `reason: 'container-not-found'`;
+- new code for a section id that isn't in the document;
+- a field, a document setting or a section's code set to what it already was.

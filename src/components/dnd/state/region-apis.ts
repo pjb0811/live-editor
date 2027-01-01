@@ -1,12 +1,11 @@
-import type { LiveMessages } from '~/components/context/messages';
 import { PALETTE_SECTIONS } from '~/constants';
 import type { Section } from '~/types';
 import { updateDocumentValue } from '~/utils/ast/document/settings';
 
 import { describeDocumentFailure } from '../document-bindings';
-import type { DndEditError } from '../edit-options';
 import type { PanelBindingData } from '../panel-binding';
 import type { DndDocument, DndPalette, DndPanel, DndSections } from '../types';
+import type { ReportLatest } from './edit-errors';
 import type { SectionActions } from './use-section-actions';
 
 // The data each region reads, built from the engine's state. Data, not
@@ -118,14 +117,12 @@ export const createSectionsApi = ({
 export const createDocumentApi = ({
   documentFields,
   actions,
-  reportError,
-  messages,
+  reportLatest,
   stale,
 }: {
   documentFields: PanelBindingData[];
   actions: Pick<SectionActions, 'editDocument'>;
-  reportError: (error: DndEditError) => void;
-  messages: LiveMessages;
+  reportLatest: ReportLatest;
   stale: boolean;
 }): DndDocument => ({
   bindings: documentFields.map(binding => ({
@@ -138,7 +135,7 @@ export const createDocumentApi = ({
           return result.code;
         }
 
-        reportError({
+        return reportLatest(m => ({
           type: 'document',
           name: binding.id,
           label: binding.label,
@@ -147,11 +144,9 @@ export const createDocumentApi = ({
           ...describeDocumentFailure(
             result.failure,
             binding.label,
-            messages.editErrors,
+            m.editErrors,
           ),
-        });
-
-        return null;
+        }));
       }),
   })),
   readOnly: stale,

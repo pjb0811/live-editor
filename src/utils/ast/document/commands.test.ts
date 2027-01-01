@@ -293,7 +293,7 @@ describe('editSection', () => {
   it("replaces one section's code and keeps the rest as written", () => {
     expect(
       editSection(abc, 'b', '<section data-id="b" data-name="b">B</section>')
-        .code,
+        ?.code,
     ).toBe(
       page(
         line('a'),
@@ -304,6 +304,10 @@ describe('editSection', () => {
   });
 
   it('keeps the code without a new one', () => {
-    expect(editSection(abc, 'b', undefined).code).toBe(abc);
+    expect(editSection(abc, 'b', undefined)?.code).toBe(abc);
+  });
+
+  it('does nothing for an unknown id', () => {
+    expect(editSection(abc, 'x', '<section>x</section>')).toBeNull();
   });
 });

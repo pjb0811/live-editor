@@ -441,7 +441,7 @@ describe('panel commits against the latest document', () => {
       renderTwoSections();
 
     act(() => {
-      getSections().remove('s2');
+      void getSections().remove('s2');
     });
 
     const deleted = onChange.mock.calls[0]![0] as string;
@@ -893,7 +893,9 @@ describe('removing and adding attributes from the panel', () => {
   it('removes an attribute with undefined', () => {
     const { getData, lastCommit } = renderOptional();
 
-    act(() => getData().bindings[0]!.onChange(undefined));
+    act(() => {
+      getData().bindings[0]!.onChange(undefined);
+    });
 
     expect(lastCommit()).not.toContain('title=');
     expect(lastCommit()).not.toContain('undefined');
@@ -903,12 +905,12 @@ describe('removing and adding attributes from the panel', () => {
   it('removes several attributes as one change', () => {
     const { onChange, getData, lastCommit } = renderOptional();
 
-    act(() =>
+    act(() => {
       getData().onNodesChange([
         { id: 'link', label: 'Title', property: 'title', value: undefined },
         { id: 'link', label: 'Target', property: 'target', value: undefined },
-      ]),
-    );
+      ]);
+    });
 
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(lastCommit()).not.toMatch(/title=|target=/);
@@ -917,14 +919,18 @@ describe('removing and adding attributes from the panel', () => {
   it('reports a removed attribute as absent, and adds it back on a value', () => {
     const view = renderOptional();
 
-    act(() => view.getData().bindings[0]!.onChange(undefined));
+    act(() => {
+      view.getData().bindings[0]!.onChange(undefined);
+    });
     view.rerenderWith(view.lastCommit());
 
     const title = view.getData().bindings[0]!;
 
     expect(title.present).toBe(false);
 
-    act(() => title.onChange('Back'));
+    act(() => {
+      title.onChange('Back');
+    });
 
     expect(view.lastCommit()).toContain('title="Back"');
   });
@@ -939,12 +945,12 @@ describe('onNodesChange', () => {
   it('commits several edits as one change', () => {
     const { onChange, getData, lastCommit } = renderNodes();
 
-    act(() =>
+    act(() => {
       getData().onNodesChange([
         { ...title, value: 'New title' },
         { ...body, value: 'New body' },
-      ]),
-    );
+      ]);
+    });
 
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(lastCommit()).toContain('New title');
@@ -954,12 +960,12 @@ describe('onNodesChange', () => {
   it('commits nothing when one edit is refused', () => {
     const { onChange, getData } = renderNodes();
 
-    act(() =>
+    act(() => {
       getData().onNodesChange([
         { ...title, value: 'New title' },
         { id: 'missing', label: 'Nope', property: 'innerText', value: 'x' },
-      ]),
-    );
+      ]);
+    });
 
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -967,12 +973,12 @@ describe('onNodesChange', () => {
   it('applies in array order, so a later edit to the same property wins', () => {
     const { getData, lastCommit } = renderNodes();
 
-    act(() =>
+    act(() => {
       getData().onNodesChange([
         { ...title, value: 'Alpha' },
         { ...title, value: 'Beta' },
-      ]),
-    );
+      ]);
+    });
 
     expect(lastCommit()).toContain('Beta');
     expect(lastCommit()).not.toContain('Alpha');
@@ -981,7 +987,9 @@ describe('onNodesChange', () => {
   it('does nothing for an empty batch', () => {
     const { onChange, getData } = renderNodes();
 
-    act(() => getData().onNodesChange([]));
+    act(() => {
+      getData().onNodesChange([]);
+    });
 
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -1008,7 +1016,9 @@ describe('onNodesChange', () => {
     const view = renderNodes();
 
     act(() => view.rerenderWith(twoFields.replace('</main>', '<div </main>')));
-    act(() => view.getData().onNodesChange([{ ...title, value: 'New title' }]));
+    act(() => {
+      view.getData().onNodesChange([{ ...title, value: 'New title' }]);
+    });
 
     expect(view.onChange).not.toHaveBeenCalled();
   });
@@ -1016,7 +1026,9 @@ describe('onNodesChange', () => {
   it('leaves a single onNodeChange behaving as a batch of one', () => {
     const { onChange, getData, lastCommit } = renderNodes();
 
-    act(() => getData().onNodeChange({ ...title, value: 'Only title' }));
+    act(() => {
+      getData().onNodeChange({ ...title, value: 'Only title' });
+    });
 
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(lastCommit()).toContain('Only title');
@@ -1098,9 +1110,15 @@ describe('document that stops parsing', () => {
     selectFirst(view.sortables);
     view.rerenderWith(broken);
 
-    act(() => view.getPanel().bindings[0]!.onChange('New title'));
-    act(() => view.getSections().move(view.getPanel().section!.id, 'down'));
-    act(() => view.getSections().remove('s1'));
+    act(() => {
+      view.getPanel().bindings[0]!.onChange('New title');
+    });
+    act(() => {
+      view.getSections().move(view.getPanel().section!.id, 'down');
+    });
+    act(() => {
+      void view.getSections().remove('s1');
+    });
 
     expect(view.onChange).not.toHaveBeenCalled();
     expect(view.onEditError).toHaveBeenCalledTimes(3);
@@ -1123,7 +1141,9 @@ describe('document that stops parsing', () => {
     expect(view.getPanel().readOnly).toBe(false);
     expect(view.getLayout().documentError).toBeNull();
 
-    act(() => view.getPanel().bindings[0]!.onChange('New title'));
+    act(() => {
+      view.getPanel().bindings[0]!.onChange('New title');
+    });
 
     expect(view.onChange.mock.calls.at(-1)![0]).toContain('New title');
   });
@@ -1213,7 +1233,9 @@ describe('section root bindings', () => {
   it('edits the section root through its binding', () => {
     const { onChange, getPanel } = renderRooted();
 
-    act(() => getPanel().bindings[0]!.onChange('py-16'));
+    act(() => {
+      getPanel().bindings[0]!.onChange('py-16');
+    });
 
     const committed = onChange.mock.calls.at(-1)![0] as string;
 
@@ -1225,7 +1247,9 @@ describe('section root bindings', () => {
   it('refuses to rewrite data-name, and says why', () => {
     const { onChange, onEditError, getPanel } = renderRooted();
 
-    act(() => getPanel().bindings[1]!.onChange('Renamed'));
+    act(() => {
+      getPanel().bindings[1]!.onChange('Renamed');
+    });
 
     expect(onChange).not.toHaveBeenCalled();
     expect(onEditError).toHaveBeenCalledWith(
@@ -1586,7 +1610,9 @@ describe('binding registry', () => {
   it('commits a registered field', () => {
     const { onChange, getPanel } = renderRegistry();
 
-    act(() => getPanel().bindings[0]!.onChange('Renamed'));
+    act(() => {
+      getPanel().bindings[0]!.onChange('Renamed');
+    });
 
     expect(onChange.mock.calls.at(-1)![0]).toContain(
       '<ui.Typography.Title data-id="t1">Renamed</ui.Typography.Title>',
@@ -1659,7 +1685,9 @@ describe('binding keys', () => {
   it('commits a keyed field on an HTML element', () => {
     const { onChange, getPanel } = renderKeys();
 
-    act(() => getPanel().bindings[0]!.onChange('Hello'));
+    act(() => {
+      getPanel().bindings[0]!.onChange('Hello');
+    });
 
     expect(onChange.mock.calls.at(-1)![0]).toContain(
       '<h1 data-id="t1" data-binding-key="hero-title">Hello</h1>',
@@ -2166,7 +2194,7 @@ describe('one action per operation', () => {
       runEntry(({ sortable }) =>
         fireEvent.keyDown(sortable, { key: 'Delete' }),
       ),
-      runEntry(({ sections }) => sections.remove('s2')),
+      runEntry(({ sections }) => void sections.remove('s2')),
     ];
 
     expect(results.map(result => result.asked)).toEqual(
@@ -2284,7 +2312,9 @@ describe('locked sections', () => {
   ])('refuses useDndSections() %s', (action, run) => {
     const { view, onChange, onEditError, onBeforeDelete } = renderLocked();
 
-    act(() => run(view.sections!));
+    act(() => {
+      void run(view.sections!);
+    });
 
     expect(onChange).not.toHaveBeenCalled();
     expect(onBeforeDelete).not.toHaveBeenCalled();
@@ -2325,14 +2355,14 @@ describe('locked sections', () => {
     // Disabled through the fieldset around the fields, not on itself.
     expect(getByLabelText(/Text/).matches(':disabled')).toBe(true);
 
-    act(() =>
+    act(() => {
       view.panel!.onNodeChange({
         id: view.panel!.bindings[0]!.id,
         label: 'Text',
         property: 'innerText',
         value: 'changed',
-      }),
-    );
+      });
+    });
 
     expect(onChange).not.toHaveBeenCalled();
     expect(onEditError).toHaveBeenCalledWith(lockedError('edit'));
@@ -2375,7 +2405,9 @@ describe('locked sections', () => {
   it('lets another section move past it', () => {
     const { view, onChange, onEditError } = renderLocked();
 
-    act(() => view.sections!.move('s1', 'down'));
+    act(() => {
+      view.sections!.move('s1', 'down');
+    });
 
     expect(onEditError).not.toHaveBeenCalled();
     expect(
@@ -2411,7 +2443,9 @@ describe('locked sections', () => {
     );
 
     expect(sections!.isLocked('s2')).toBe(false);
-    act(() => sections!.move('s2', 'up'));
+    act(() => {
+      sections!.move('s2', 'up');
+    });
     expect(onChange).toHaveBeenCalledTimes(1);
     error.mockRestore();
   });
@@ -2658,7 +2692,9 @@ describe('section clipboard', () => {
     let pastedId: string | undefined;
 
     act(() => {
-      pastedId = sections!.paste(code, 's1');
+      const result = sections!.paste(code, 's1');
+
+      pastedId = result.ok ? result.sectionId : undefined;
     });
 
     const next = onChange.mock.calls.at(-1)![0] as string;
@@ -2746,7 +2782,9 @@ describe('commit checks', () => {
     (_case, code, reason) => {
       const { view, onChange, onEditError } = renderChecks();
 
-      act(() => view.panel.onChange({ id: 's1', code }));
+      act(() => {
+        view.panel.onChange({ id: 's1', code });
+      });
 
       expect(onChange).not.toHaveBeenCalled();
       expect(onEditError).toHaveBeenCalledTimes(1);
@@ -2778,12 +2816,12 @@ describe('commit checks', () => {
   it('still commits valid code from both', () => {
     const { view, onChange, onEditError } = renderChecks();
 
-    act(() =>
+    act(() => {
       view.panel.onChange({
         id: 's1',
         code: '<section data-id="s1" data-name="First"><p>new</p></section>',
-      }),
-    );
+      });
+    });
     act(() =>
       view.palette.onAdd({
         id: 'z',
@@ -2804,7 +2842,9 @@ describe('commit checks', () => {
   it('reports a locked section as locked, not its code', () => {
     const { view, onEditError } = renderChecks({ locked: true });
 
-    act(() => view.panel.onChange({ id: 's1', code: '<section' }));
+    act(() => {
+      view.panel.onChange({ id: 's1', code: '<section' });
+    });
 
     expect(onEditError.mock.calls.map(([error]) => error.type)).toEqual([
       'locked',
@@ -2880,7 +2920,7 @@ describe('change details', () => {
       )!;
 
     act(() => sortable().click());
-    act(() =>
+    act(() => {
       entry({
         ...view,
         sortable: sortable(),
@@ -2888,8 +2928,8 @@ describe('change details', () => {
         paletteCard: container.querySelector<HTMLElement>(
           '[aria-roledescription="draggable"]',
         )!,
-      }),
-    );
+      });
+    });
 
     return { changes, ids: ids.at(-1) ?? [] };
   };
@@ -2914,7 +2954,7 @@ describe('change details', () => {
       'the keyboard',
       ({ sortable }) => fireEvent.keyDown(sortable, { key: 'Delete' }),
     ],
-    ['remove', 'remove()', ({ sections }) => sections.remove('s1')],
+    ['remove', 'remove()', ({ sections }) => void sections.remove('s1')],
     [
       'edit',
       'a panel field',
@@ -3112,7 +3152,9 @@ describe('onBeforeDelete', () => {
     const onBeforeDelete = vi.fn(() => true);
     const { onChange, getSections } = renderDeletable(onBeforeDelete);
 
-    act(() => getSections().remove('s2'));
+    act(() => {
+      void getSections().remove('s2');
+    });
 
     expect(onBeforeDelete).toHaveBeenCalledWith(
       expect.objectContaining({ id: 's2', name: 'Second' }),
@@ -3123,7 +3165,9 @@ describe('onBeforeDelete', () => {
   it('keeps the section when it returns false', () => {
     const { onChange, getSections } = renderDeletable(() => false);
 
-    act(() => getSections().remove('s2'));
+    act(() => {
+      void getSections().remove('s2');
+    });
 
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -3134,7 +3178,9 @@ describe('onBeforeDelete', () => {
       () => new Promise<boolean>(resolve => (answer = resolve)),
     );
 
-    act(() => getSections().remove('s2'));
+    act(() => {
+      void getSections().remove('s2');
+    });
 
     expect(onChange).not.toHaveBeenCalled();
 
@@ -3152,7 +3198,9 @@ describe('onBeforeDelete', () => {
       () => new Promise<boolean>(resolve => (answer = resolve)),
     );
 
-    act(() => getSections().remove('s2'));
+    act(() => {
+      void getSections().remove('s2');
+    });
     rerenderWith(twoSections('Edited meanwhile', 'Sibling'));
 
     await act(async () => answer(true));
@@ -3169,7 +3217,9 @@ describe('onBeforeDelete', () => {
       throw new Error('no');
     });
 
-    act(() => throwing.getSections().remove('s2'));
+    act(() => {
+      void throwing.getSections().remove('s2');
+    });
 
     const rejecting = renderDeletable(() => Promise.reject(new Error('no')));
 
